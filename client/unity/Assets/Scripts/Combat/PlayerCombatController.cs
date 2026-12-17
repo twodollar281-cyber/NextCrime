@@ -11,15 +11,24 @@ namespace NextCrime.Combat
         [SerializeField] private Transform muzzle;
         [SerializeField] private float damage=24f, range=140f, fireRate=8f, reloadSeconds=1.45f;
         [SerializeField] private int magazineSize=24, reserveAmmo=120;
-        private int ammo;private float nextShot;private bool reloading;
-        public int Ammo=>ammo;public int Reserve=>reserveAmmo;
+        private int ammo;private float nextShot;private bool reloading;private int weaponIndex;
+        private readonly string[] weaponNames={"PISTOL","SMG","RIFLE"};
+        public int Ammo=>ammo;public int Reserve=>reserveAmmo;public string CurrentWeapon=>weaponNames[weaponIndex];
         private void Awake(){ammo=magazineSize;if(aimCamera==null)aimCamera=Camera.main;}
         private void Update()
         {
             if(aimCamera==null)aimCamera=Camera.main;
             if(AndroidMobileInput.ConsumeReload()||Input.GetKeyDown(KeyCode.R))StartCoroutine(Reload());
-            if(AndroidMobileInput.ConsumeWeaponChange()) { /* weapon inventory integration point */ }
+            if(AndroidMobileInput.ConsumeWeaponChange()) CycleWeapon();
             if((AndroidMobileInput.FireHeld||Input.GetButton("Fire1"))&&!reloading&&Time.time>=nextShot)Fire();
+        }
+        private void CycleWeapon()
+        {
+            weaponIndex=(weaponIndex+1)%weaponNames.Length;
+            if(weaponIndex==0){damage=34f;fireRate=3.2f;range=95f;magazineSize=15;}
+            else if(weaponIndex==1){damage=13f;fireRate=10f;range=75f;magazineSize=32;}
+            else {damage=24f;fireRate=7f;range=160f;magazineSize=28;}
+            ammo=Mathf.Min(ammo,magazineSize);
         }
         private void Fire()
         {
