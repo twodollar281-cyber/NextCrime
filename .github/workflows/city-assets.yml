@@ -13,7 +13,7 @@ permissions:
 jobs:
   export-city-assets:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y --no-install-recommends blender
 
       - name: Generate original architectural asset pack
         run: |
