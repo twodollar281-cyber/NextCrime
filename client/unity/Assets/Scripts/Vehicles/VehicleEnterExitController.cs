@@ -40,7 +40,7 @@ namespace NextCrime.Vehicles
         private void Update()
         {
             if (busy) return;
-            bool interact=Input.GetKeyDown(interactKey)||AndroidMobileInput.InteractPressed;
+            bool interact=Input.GetKeyDown(interactKey)||AndroidMobileInput.ConsumeInteract();
             if (!occupied)
             {
                 if (player == null) FindNearbyPlayer();
