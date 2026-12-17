@@ -11,6 +11,7 @@ namespace NextCrime.Presentation
         private Light sun;
         private Light[] streetLights;
         private float clock;
+        private float refreshTimer;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -39,7 +40,8 @@ namespace NextCrime.Presentation
             if (runAutomatically)
             {
                 clock = Mathf.Repeat(clock + Time.deltaTime / (fullCycleMinutes * 60f), 1f);
-                ApplyLighting();
+                refreshTimer += Time.deltaTime;
+                if (refreshTimer >= 0.25f) { refreshTimer = 0f; ApplyLighting(); }
             }
         }
 
@@ -57,7 +59,6 @@ namespace NextCrime.Presentation
         {
             float angle = clock * 360f - 90f;
             float daylight = Mathf.Clamp01((Mathf.Sin(clock * Mathf.PI * 2f - Mathf.PI * 0.5f) + 0.12f) / 0.72f);
-            float dusk = 1f - Mathf.Clamp01(Mathf.Abs(daylight - 0.5f) * 2f);
             if (sun != null)
             {
                 sun.transform.rotation = Quaternion.Euler(angle, 28f, 0f);
@@ -82,7 +83,6 @@ namespace NextCrime.Presentation
                 foreach (var lamp in streetLights)
                     if (lamp != null) lamp.enabled = night;
 
-            DynamicGI.UpdateEnvironment();
         }
 
         public void SetTimeNormalized(float normalizedTime)
