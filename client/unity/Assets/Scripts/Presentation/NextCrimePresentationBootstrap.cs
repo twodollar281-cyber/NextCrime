@@ -71,7 +71,7 @@ namespace NextCrime.Presentation
             Vector3 center=root.InverseTransformPoint(bounds.center);
             Vector3 sizeLocal=root.InverseTransformVector(bounds.size);
             float halfWidth=Mathf.Max(.55f,Mathf.Abs(sizeLocal.x)*.5f);
-            Transform seat=FindOrCreate(root,"NC_DRIVER_SEAT",center+new Vector3(-halfWidth*.35f,Mathf.Max(.65f,sizeLocal.y*.18f),bike?0f:.15f));
+            Transform seat=FindOrCreate(root,"NC_DRIVER_SEAT",center+new Vector3(-halfWidth*.35f,-Mathf.Max(.15f,sizeLocal.y*.18f),bike?0f:.15f));
             Transform exit=FindOrCreate(root,"NC_EXIT_POINT",seat.localPosition+new Vector3(-halfWidth*1.25f,-.55f,0f));
             Transform camera=FindOrCreate(root,"NC_SEATED_CAMERA",seat.localPosition+new Vector3(0,.62f,.35f));
             if(!enter.HasSeatSetup)enter.Configure(door,seat,exit,camera);
