@@ -27,12 +27,17 @@ jobs:
         run: |
           mkdir -p build/city-assets
           NEXTCRIME_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.glb" \
+          NEXTCRIME_FBX_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.fbx" \
+          NEXTCRIME_BLEND_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.blend" \
             blender --background --factory-startup --python tools/blender/generate_city_assets.py
 
-      - name: Upload GLB asset pack
+      - name: Upload Unity-ready and source asset pack
         uses: actions/upload-artifact@v4
         with:
           name: nextcrime-city-assets
-          path: build/city-assets/nextcrime-city-assets.glb
+          path: |
+            build/city-assets/nextcrime-city-assets.fbx
+            build/city-assets/nextcrime-city-assets.glb
+            build/city-assets/nextcrime-city-assets.blend
           if-no-files-found: error
           retention-days: 14
