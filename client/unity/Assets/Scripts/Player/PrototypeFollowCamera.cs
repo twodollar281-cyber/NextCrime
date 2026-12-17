@@ -10,7 +10,7 @@ namespace NextCrime
         [SerializeField] private float lookHeight=1.45f;
         [SerializeField] private float collisionRadius=.22f;
         [SerializeField] private LayerMask collisionMask=~0;
-        [SerializeField] private float touchSensitivity=.22f;
+        [SerializeField] private float touchSensitivity=.30f;
         [SerializeField] private float minPitch=-12f,maxPitch=62f;
         private Transform target;
         private float yaw,pitch=12f;
