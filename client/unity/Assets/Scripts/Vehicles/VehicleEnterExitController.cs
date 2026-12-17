@@ -1,0 +1,152 @@
+using System.Collections;
+using UnityEngine;
+
+namespace NextCrime.Vehicles
+{
+    /// <summary>
+    /// Lightweight enter/exit interaction for an imported vehicle.
+    /// Put this on the vehicle root and assign the left door hinge, seat anchor,
+    /// exit point and player camera anchor in the Inspector.
+    /// </summary>
+    public sealed class VehicleEnterExitController : MonoBehaviour
+    {
+        [Header("Vehicle points")]
+        [SerializeField] private Transform driverDoorHinge;
+        [SerializeField] private Transform driverSeat;
+        [SerializeField] private Transform exitPoint;
+        [SerializeField] private Transform seatedCameraPoint;
+        [Header("Interaction")]
+        [SerializeField] private KeyCode interactKey = KeyCode.E;
+        [SerializeField] private float interactionRange = 3.0f;
+        [SerializeField] private float doorOpenAngle = 62f;
+        [SerializeField] private float doorSpeed = 240f;
+        [SerializeField] private float seatMoveDuration = 0.65f;
+        [SerializeField] private Animator playerAnimator;
+        [SerializeField] private string enterTrigger = "EnterVehicle";
+        [SerializeField] private string exitTrigger = "ExitVehicle";
+
+        private Transform player;
+        private CharacterController characterController;
+        private bool occupied;
+        private bool busy;
+        private Quaternion doorClosedRotation;
+        private Camera playerCamera;
+        private Transform cameraOriginalParent;
+        private Vector3 cameraOriginalLocalPosition;
+        private Quaternion cameraOriginalLocalRotation;
+
+        private void Awake()
+        {
+            if (driverDoorHinge != null) doorClosedRotation = driverDoorHinge.localRotation;
+        }
+
+        private void Update()
+        {
+            if (busy) return;
+            if (!occupied)
+            {
+                if (player == null) FindNearbyPlayer();
+                if (player != null && Vector3.Distance(player.position, transform.position) <= interactionRange &&
+                    Input.GetKeyDown(interactKey))
+                    StartCoroutine(EnterVehicle());
+            }
+            else if (Input.GetKeyDown(interactKey))
+                StartCoroutine(ExitVehicle());
+        }
+
+        private void FindNearbyPlayer()
+        {
+            var candidate = GameObject.FindGameObjectWithTag("Player");
+            if (candidate == null) return;
+            if (Vector3.Distance(candidate.transform.position, transform.position) > interactionRange) return;
+            player = candidate.transform;
+            characterController = candidate.GetComponent<CharacterController>();
+            playerAnimator = playerAnimator != null ? playerAnimator : candidate.GetComponentInChildren<Animator>();
+            playerCamera = Camera.main;
+        }
+
+        private IEnumerator EnterVehicle()
+        {
+            if (driverSeat == null || driverDoorHinge == null || player == null) yield break;
+            busy = true;
+            if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
+            yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
+            if (characterController != null) characterController.enabled = false;
+            Vector3 startPosition = player.position;
+            Quaternion startRotation = player.rotation;
+            float elapsed = 0f;
+            while (elapsed < seatMoveDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / seatMoveDuration));
+                player.position = Vector3.Lerp(startPosition, driverSeat.position, t);
+                player.rotation = Quaternion.Slerp(startRotation, driverSeat.rotation, t);
+                yield return null;
+            }
+            player.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
+            if (playerCamera != null && seatedCameraPoint != null)
+            {
+                cameraOriginalParent = playerCamera.transform.parent;
+                cameraOriginalLocalPosition = playerCamera.transform.localPosition;
+                cameraOriginalLocalRotation = playerCamera.transform.localRotation;
+                playerCamera.transform.SetParent(seatedCameraPoint, false);
+            }
+            yield return RotateDoor(doorClosedRotation);
+            occupied = true;
+            busy = false;
+        }
+
+        private IEnumerator ExitVehicle()
+        {
+            if (exitPoint == null || driverDoorHinge == null || player == null) yield break;
+            busy = true;
+            yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
+            if (playerCamera != null)
+            {
+                playerCamera.transform.SetParent(cameraOriginalParent, false);
+                playerCamera.transform.localPosition = cameraOriginalLocalPosition;
+                playerCamera.transform.localRotation = cameraOriginalLocalRotation;
+            }
+            Vector3 startPosition = player.position;
+            Quaternion startRotation = player.rotation;
+            float elapsed = 0f;
+            while (elapsed < seatMoveDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / seatMoveDuration));
+                player.position = Vector3.Lerp(startPosition, exitPoint.position, t);
+                player.rotation = Quaternion.Slerp(startRotation, exitPoint.rotation, t);
+                yield return null;
+            }
+            player.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
+            if (characterController != null) characterController.enabled = true;
+            if (playerAnimator != null && !string.IsNullOrEmpty(exitTrigger)) playerAnimator.SetTrigger(exitTrigger);
+            yield return RotateDoor(doorClosedRotation);
+            occupied = false;
+            busy = false;
+        }
+
+        private IEnumerator RotateDoor(Quaternion target)
+        {
+            if (driverDoorHinge == null) yield break;
+            Quaternion from = driverDoorHinge.localRotation;
+            float duration = Quaternion.Angle(from, target) / Mathf.Max(1f, doorSpeed);
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                driverDoorHinge.localRotation = Quaternion.Slerp(from, target, Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+            driverDoorHinge.localRotation = target;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(transform.position, interactionRange);
+            if (driverSeat != null) { Gizmos.color = Color.green; Gizmos.DrawSphere(driverSeat.position, .12f); }
+            if (exitPoint != null) { Gizmos.color = Color.yellow; Gizmos.DrawSphere(exitPoint.position, .12f); }
+        }
+    }
+}
