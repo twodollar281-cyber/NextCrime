@@ -87,7 +87,6 @@ namespace NextCrime.Vehicles
             if (characterController != null) characterController.enabled = false;
             if (followCamera != null) followCamera.enabled = false;
             if (combatController != null) combatController.enabled = false;
-            player.SetParent(null,true);
             Vector3 startPosition = player.position;Quaternion startRotation = player.rotation;float elapsed = 0f;
             while (elapsed < seatMoveDuration)
             {
@@ -120,6 +119,7 @@ namespace NextCrime.Vehicles
                 playerCamera.transform.localPosition = cameraOriginalLocalPosition;
                 playerCamera.transform.localRotation = cameraOriginalLocalRotation;
             }
+            player.SetParent(null,true);
             Vector3 startPosition = player.position;Quaternion startRotation = player.rotation;float elapsed = 0f;
             while (elapsed < seatMoveDuration)
             {
