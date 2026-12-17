@@ -126,7 +126,10 @@ pub async fn run_udp() -> io::Result<()> {
     let socket = UdpSocket::bind(&address).await?;
     println!("NextCrime UDP development endpoint listening on {address}");
     println!("Protocol v1: Hello, Input, Heartbeat, Disconnect, Welcome, Snapshot");
+    run_udp_socket(socket).await
+}
 
+async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
     let mut sessions: HashMap<SocketAddr, Session> = HashMap::new();
     let mut next_session_id = 1_u64;
     let mut receive_buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
@@ -242,6 +245,71 @@ pub async fn run_udp() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn two_clients_receive_server_authoritative_snapshots() {
+        let server_socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let server_address = server_socket.local_addr().unwrap();
+        let server_task = tokio::spawn(run_udp_socket(server_socket));
+
+        let client_a = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let client_b = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let hello = encode_packet(HELLO, 0, 0, &[]).unwrap();
+        let mut buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
+
+        client_a.send_to(&hello, server_address).await.unwrap();
+        let (length, _) = time::timeout(Duration::from_secs(1), client_a.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        let welcome_a = decode_packet(&buffer[..length]).unwrap();
+        assert_eq!(welcome_a.kind, WELCOME);
+        let player_a_id = welcome_a.session_id;
+
+        client_b.send_to(&hello, server_address).await.unwrap();
+        let (length, _) = time::timeout(Duration::from_secs(1), client_b.recv_from(&mut buffer))
+            .await
+            .unwrap()
+            .unwrap();
+        let welcome_b = decode_packet(&buffer[..length]).unwrap();
+        assert_eq!(welcome_b.kind, WELCOME);
+        assert_ne!(welcome_b.session_id, player_a_id);
+
+        time::sleep(Duration::from_millis(10)).await;
+        let movement = Vec3 { x: 1.0, y: 0.0, z: 0.0 };
+        let mut payload = Vec::with_capacity(INPUT_BYTES);
+        payload.extend_from_slice(&movement.x.to_le_bytes());
+        payload.extend_from_slice(&movement.y.to_le_bytes());
+        payload.extend_from_slice(&movement.z.to_le_bytes());
+        let input = encode_packet(INPUT, player_a_id, 1, &payload).unwrap();
+        client_a.send_to(&input, server_address).await.unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut observed_authoritative_movement = false;
+        while Instant::now() < deadline {
+            let remaining = deadline.duration_since(Instant::now());
+            let (length, _) = time::timeout(remaining, client_b.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            let Some(snapshot) = decode_packet(&buffer[..length]) else {
+                continue;
+            };
+            if snapshot.kind != SNAPSHOT || snapshot.payload.len() != SNAPSHOT_BYTES {
+                continue;
+            }
+            let player_id = u64::from_le_bytes(snapshot.payload[..8].try_into().unwrap());
+            let x = f32::from_le_bytes(snapshot.payload[8..12].try_into().unwrap());
+            if player_id == player_a_id && x > 0.0 {
+                observed_authoritative_movement = true;
+                break;
+            }
+        }
+
+        server_task.abort();
+        let _ = server_task.await;
+        assert!(observed_authoritative_movement, "second client did not receive player A's moved snapshot");
+    }
 
     #[test]
     fn packet_round_trip_preserves_header_and_payload() {
