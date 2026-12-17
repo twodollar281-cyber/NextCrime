@@ -39,13 +39,12 @@ def cube(name, loc, scale, mat, bevel=0.0):
     o = bpy.context.object
     o.name = name
     o.dimensions = scale
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if mat:
         o.data.materials.append(mat)
     if bevel:
         mod = o.modifiers.new("Soft architectural arris", "BEVEL")
         mod.width = bevel
-        mod.segments = 3
+        mod.segments = 1
         mod.profile = 0.5
         mod2 = o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return o
@@ -57,7 +56,7 @@ def cylinder(name, loc, radius, depth, mat, vertices=24):
     if mat: o.data.materials.append(mat)
     bevel=o.modifiers.new("Edge highlights","BEVEL")
     bevel.width=min(radius*0.12,0.06)
-    bevel.segments=2
+    bevel.segments=1
     o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
     return o
 
