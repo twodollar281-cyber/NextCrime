@@ -98,9 +98,9 @@ def create_residential(x,y):
     for floor in range(floors):
         z=2.0+floor*3.15
         box(root,"Continuous facade belt course",0,-depth/2-0.12,z+1.42,width+0.25,0.22,0.16,white_concrete,0.035)
-        for col in range(4):
-            wx=-5.1+col*3.4
-            window(root,"Tall apartment window",wx,-depth/2-0.095,z,1.55,2.05)
+        for col in range(3):
+            wx=-4.5+col*4.5
+            window(root,"Tall apartment window",wx,-depth/2-0.095,z,1.8,2.05)
             # Balcony slab, rails, side returns.
             if col in (1,3) and floor>0:
                 box(root,"Cantilever balcony slab",wx,-depth/2-0.72,z-0.28,2.65,1.28,0.18,white_concrete,0.045)
@@ -110,9 +110,9 @@ def create_residential(x,y):
     # Side facade windows, vertical fins and corner trim.
     for floor in range(floors):
         z=2.0+floor*3.15
-        for col in range(3):
-            wy=-3.6+col*3.6
-            window(root,"Side elevation window",width/2+0.08,wy,z,1.25,1.85)
+        for col in range(2):
+            wy=-3.0+col*6.0
+            window(root,"Side elevation window",width/2+0.08,wy,z,1.35,1.85)
     for xx in (-width/2,width/2):
         box(root,"Vertical facade corner trim",xx,-depth/2-0.12,height/2,0.22,0.25,height,white_concrete,0.035)
     # Parapet and rooftop service plant.
@@ -134,9 +134,9 @@ def create_glass_tower(x,y):
     # Repeated curtain wall bays with spandrel bands and vertical mullions.
     for floor in range(floors):
         z=1.9+floor*3.55
-        for col in range(5):
-            wx=-6.8+col*3.4
-            window(root,"Curtain wall glazed bay",wx,-depth/2-0.09,z,2.72,2.8,0.12,True)
+        for col in range(4):
+            wx=-5.7+col*3.8
+            window(root,"Curtain wall glazed bay",wx,-depth/2-0.09,z,3.0,2.8,0.12,True)
         box(root,"Aluminium spandrel band",0,-depth/2-0.18,z+1.58,width+0.16,0.18,0.17,metal,0.025)
     for side in (-1,1):
         for floor in range(floors):
@@ -288,13 +288,13 @@ for bench_x in (-6,6):
 
 # Repeated street trees, lighting columns, bins and parking bays along every corridor.
 for c in street_centres:
-    for pos in range(-108,109,18):
+    for pos in range(-108,109,36):
         for side in (-1,1):
             create_tree(pos,c+side*12.0,0.82)
             create_streetlight(pos+5,c+side*7.7)
             if pos%36==0:
                 cylinder("Street furniture | litter bin",(pos+2,c+side*7.8,0.62),0.28,1.15,dark_concrete,16)
-    for pos in range(-108,109,24):
+    for pos in range(-108,109,36):
         for side in (-1,1):
             create_tree(c+side*12.0,pos,0.82)
             create_streetlight(c+side*7.7,pos+5)
@@ -324,6 +324,8 @@ for x,y in [(-120,-120),(-60,0),(0,60),(60,-60),(120,120)]:
 # City ground extends beyond the road grid for a clean edge and future expansion.
 cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
 
+print("NEXTCRIME_CITY_GENERATED objects=" + str(len(bpy.data.objects)), flush=True)
+
 # Keep bevel modifiers live in the editable Blender source. The FBX exporter
 # evaluates modifiers during export, avoiding thousands of slow per-object
 # modifier-apply operations on this dense city scene.
@@ -333,6 +335,7 @@ bpy.ops.object.select_all(action="SELECT")
 blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
 os.makedirs(os.path.dirname(blend_out) or ".", exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=blend_out)
+print("NEXTCRIME_BLEND_EXPORTED=" + blend_out, flush=True)
 
 # FBX is Unity's native model-import path; GLB remains useful for previews/web tooling.
 fbx_out = os.environ.get("NEXTCRIME_FBX_EXPORT", OUT.rsplit(".", 1)[0] + ".fbx")
@@ -348,7 +351,7 @@ fbx_options = {
 fbx_properties = {p.identifier for p in fbx_operator.get_rna_type().properties}
 fbx_options = {key: value for key, value in fbx_options.items() if key in fbx_properties}
 fbx_operator(**fbx_options)
-print("NEXTCRIME_FBX_EXPORTED=" + fbx_out)
+print("NEXTCRIME_FBX_EXPORTED=" + fbx_out, flush=True)
 
 os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
 try:
@@ -359,7 +362,7 @@ try:
         export_apply=True,
         export_materials="EXPORT",
     )
-    print("NEXTCRIME_GLTF_EXPORTED=" + OUT)
+    print("NEXTCRIME_GLTF_EXPORTED=" + OUT, flush=True)
 except Exception as exc:
     # FBX is the required Unity deliverable. A missing optional glTF Python
     # dependency must not discard the native FBX and editable BLEND outputs.
