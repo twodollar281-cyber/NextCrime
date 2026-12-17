@@ -15,6 +15,7 @@ The Android HUD is created at runtime by `AndroidHUDAutoBootstrap`; no manually-
 - Aim, fire, reload, and weapon-switch input states exposed for the combat layer.
 - Runtime top-down minimap camera and player marker.
 - Phone quick panel, pause panel, and mobile settings panel.
+- Mission-status display and a player-roster panel with public integration methods.
 - HUD size cycling and drag-to-reposition editing; edited button positions persist in PlayerPrefs.
 - Haptics toggle persisted in PlayerPrefs.
 - Landscape orientation and screen-awake behavior.
@@ -34,7 +35,7 @@ Use `ConsumeJump()` and `ConsumeInteract()` for one-shot actions so a tap is not
 
 ## Current integration boundaries
 
-The current prototype player movement, camera orbit, and vehicle enter/exit consume Android input directly. Vehicle steering/throttle/braking are exposed for a vehicle physics controller, but a complete WheelCollider/Rigidbody driving controller is not yet present in the project. Aim/fire/reload/weapon-switch are exposed for a combat/weapon system, which is also not yet implemented. Multiplayer player lists, mission data, and cloud save are not fabricated in this HUD; they must be connected to their actual game systems.
+The current prototype player movement, camera orbit, and vehicle enter/exit consume Android input directly. Vehicle steering/throttle/braking are exposed for a vehicle physics controller, but a complete WheelCollider/Rigidbody driving controller is not yet present in the project. Aim/fire/reload/weapon-switch are exposed for a combat/weapon system, which is also not yet implemented. The mission display and player roster are UI integration points (`SetMissionStatus` / `SetPlayerRoster`), not live mission or multiplayer data until the game systems call them. Game progress auto-save/cloud persistence is not implemented; in multiplayer, authoritative progress should be saved by the server rather than trusting local PlayerPrefs.
 
 ## Scene requirements and validation
 
