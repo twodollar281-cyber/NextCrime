@@ -61,7 +61,7 @@ namespace NextCrime
             canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
             var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
-            root=MakeRect("HUD Root",canvas.transform);Stretch(root);
+            root=MakeRect("HUD Root",canvas.transform);Stretch(root);ApplySafeArea();
             BuildTopBar();
             BuildMovement();
             BuildOnFootActions();
@@ -204,7 +204,7 @@ namespace NextCrime
         {
             var b=MakeButton(text,parent,amin,amax,pos,size,color,font);
             var trigger=b.gameObject.AddComponent<EventTrigger>();
-            AddTrigger(trigger,EventTriggerType.PointerDown,_=>down());
+            AddTrigger(trigger,EventTriggerType.PointerDown,_=>{down();Pulse();});
             AddTrigger(trigger,EventTriggerType.PointerUp,_=>up());
             AddTrigger(trigger,EventTriggerType.PointerExit,_=>up());
         }
@@ -252,6 +252,14 @@ namespace NextCrime
         private RectTransform MakeRect(string name,Transform parent)
         {var g=new GameObject(name,typeof(RectTransform));g.transform.SetParent(parent,false);return g.GetComponent<RectTransform>();}
         private void Stretch(RectTransform r){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=r.offsetMax=Vector2.zero;}
+        private void ApplySafeArea()
+        {
+            if(Screen.width<=0||Screen.height<=0)return;
+            Rect safe=Screen.safeArea;
+            root.anchorMin=new Vector2(safe.xMin/Screen.width,safe.yMin/Screen.height);
+            root.anchorMax=new Vector2(safe.xMax/Screen.width,safe.yMax/Screen.height);
+            root.offsetMin=root.offsetMax=Vector2.zero;
+        }
         private void AddTrigger(EventTrigger t,EventTriggerType type,System.Action<BaseEventData> action)
         {var e=new EventTrigger.Entry{eventID=type};e.callback.AddListener(d=>action(d));t.triggers.Add(e);}
         private string GetCompass()
