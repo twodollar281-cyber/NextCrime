@@ -32,6 +32,11 @@ namespace NextCrime.Presentation
                 }
                 if(follow!=null)follow.SetTarget(player.transform);
             }
+            foreach(var animator in Object.FindObjectsOfType<Animator>())
+            {
+                if(player!=null && animator.transform.IsChildOf(player.transform))continue;
+                if(animator.GetComponentInParent<SimpleHealth>()==null)animator.gameObject.AddComponent<SimpleHealth>();
+            }
             foreach(var enter in Object.FindObjectsOfType<VehicleEnterExitController>()) WireVehicle(enter);
             foreach(var item in Object.FindObjectsOfType<Transform>())
             {
