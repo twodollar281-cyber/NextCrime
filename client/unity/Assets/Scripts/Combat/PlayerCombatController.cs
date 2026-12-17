@@ -17,7 +17,8 @@ namespace NextCrime.Combat
         private void Update()
         {
             if(aimCamera==null)aimCamera=Camera.main;
-            if(AndroidMobileInput.ReloadPressed||Input.GetKeyDown(KeyCode.R))StartCoroutine(Reload());
+            if(AndroidMobileInput.ConsumeReload()||Input.GetKeyDown(KeyCode.R))StartCoroutine(Reload());
+            if(AndroidMobileInput.ConsumeWeaponChange()) { /* weapon inventory integration point */ }
             if((AndroidMobileInput.FireHeld||Input.GetButton("Fire1"))&&!reloading&&Time.time>=nextShot)Fire();
         }
         private void Fire()
