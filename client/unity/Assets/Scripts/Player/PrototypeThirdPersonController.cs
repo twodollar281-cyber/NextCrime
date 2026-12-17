@@ -37,6 +37,7 @@ namespace NextCrime
                 transform.rotation=Quaternion.Slerp(transform.rotation,target,rotationSpeed*Time.deltaTime);
             }
             if(characterController.isGrounded&&verticalVelocity.y<0)verticalVelocity.y=-2;
+            if(characterController.isGrounded && (AndroidMobileInput.ConsumeJump() || Input.GetButtonDown("Jump"))) verticalVelocity.y=7.5f;
             verticalVelocity.y+=gravity*Time.deltaTime;
             characterController.Move((direction*speed+verticalVelocity)*Time.deltaTime);
         }
