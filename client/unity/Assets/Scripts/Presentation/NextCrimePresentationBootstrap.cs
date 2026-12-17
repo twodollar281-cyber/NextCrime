@@ -36,7 +36,7 @@ namespace NextCrime.Presentation
             foreach(var item in Object.FindObjectsOfType<Transform>())
             {
                 string n=item.name.ToLowerInvariant();
-                if(item.parent==null && (n.Contains("nextcrime vehicle")||n.Contains("police suv")||n.Contains("police interceptor")||n.Contains("hypercar")||n.Contains("sports bike")||n.Contains("motorcycle")||n.Contains("performance sedan")||n.Contains("luxury sports coupe")||n.Contains("urban suv")))
+                if((n.Contains("nextcrime vehicle")||n.Contains("police suv")||n.Contains("police interceptor")||n.Contains("hypercar")||n.Contains("sports bike")||n.Contains("motorcycle")||n.Contains("performance sedan")||n.Contains("luxury sports coupe")||n.Contains("urban suv")))
                 {
                     var enter=item.GetComponent<VehicleEnterExitController>();if(enter==null)enter=item.gameObject.AddComponent<VehicleEnterExitController>();
                     WireVehicle(enter);
@@ -65,8 +65,6 @@ namespace NextCrime.Presentation
                 box.center=root.InverseTransformPoint(bounds.center);
                 Vector3 size=root.InverseTransformVector(bounds.size);box.size=new Vector3(Mathf.Abs(size.x),Mathf.Abs(size.y),Mathf.Abs(size.z));
             }
-            var hinge=root.GetComponentInChildren<Transform>(true);
-            if(hinge!=null && hinge==root)hinge=null;
             Transform door=null;
             foreach(var child in root.GetComponentsInChildren<Transform>(true))
                 if(child.name.ToUpperInvariant().Contains("DOOR_HINGE")&&child.name.ToLowerInvariant().Contains("left")){door=child;break;}
@@ -76,7 +74,7 @@ namespace NextCrime.Presentation
             Transform seat=FindOrCreate(root,"NC_DRIVER_SEAT",center+new Vector3(-halfWidth*.35f,Mathf.Max(.65f,sizeLocal.y*.18f),bike?0f:.15f));
             Transform exit=FindOrCreate(root,"NC_EXIT_POINT",seat.localPosition+new Vector3(-halfWidth*1.25f,-.55f,0f));
             Transform camera=FindOrCreate(root,"NC_SEATED_CAMERA",seat.localPosition+new Vector3(0,.62f,.35f));
-            if(enter.driverDoorHinge==null)enter.Configure(door,seat,exit,camera);
+            if(!enter.HasSeatSetup)enter.Configure(door,seat,exit,camera);
             if(root.GetComponent<ArcadeVehicleDriveController>()==null)root.gameObject.AddComponent<ArcadeVehicleDriveController>();
         }
         private static Transform FindOrCreate(Transform parent,string name,Vector3 localPosition)
