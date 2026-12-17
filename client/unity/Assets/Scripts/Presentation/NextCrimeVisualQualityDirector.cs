@@ -1,0 +1,137 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace NextCrime.Presentation
+{
+    /// <summary>Adaptive cinematic rendering and urban atmosphere for Android.</summary>
+    public sealed class NextCrimeVisualQualityDirector : MonoBehaviour
+    {
+        private static NextCrimeVisualQualityDirector instance;
+        [SerializeField] private float highRenderScale = 1.0f;
+        [SerializeField] private float balancedRenderScale = 0.88f;
+        [SerializeField] private float performanceRenderScale = 0.72f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Install()
+        {
+            if (instance != null) return;
+            var go = new GameObject("NextCrime Visual Quality Director");
+            DontDestroyOnLoad(go);
+            instance = go.AddComponent<NextCrimeVisualQualityDirector>();
+        }
+
+        private void Awake()
+        {
+            if (instance != null && instance != this) { Destroy(gameObject); return; }
+            instance = this;
+            ApplyAdaptiveQuality();
+            ApplyCityAtmosphere();
+            BuildPostProcessing();
+            ConfigureCameras();
+        }
+
+        private void ApplyAdaptiveQuality()
+        {
+            int ram = SystemInfo.systemMemorySize;
+            int gpuMemory = SystemInfo.graphicsMemorySize;
+            int shader = SystemInfo.graphicsShaderLevel;
+            bool high = ram >= 6000 && gpuMemory >= 2048 && shader >= 45;
+            bool balanced = ram >= 3500 && gpuMemory >= 1024 && shader >= 35;
+
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = high ? 60 : 30;
+            QualitySettings.antiAliasing = high ? 4 : (balanced ? 2 : 0);
+            QualitySettings.shadows = high ? ShadowQuality.All : ShadowQuality.HardOnly;
+            QualitySettings.shadowResolution = high ? ShadowResolution.High : ShadowResolution.Medium;
+            QualitySettings.shadowDistance = high ? 105f : (balanced ? 62f : 28f);
+            QualitySettings.shadowCascades = high ? 2 : 1;
+            QualitySettings.lodBias = high ? 1.6f : (balanced ? 1.15f : 0.8f);
+            QualitySettings.maximumLODLevel = high ? 0 : 1;
+            QualitySettings.streamingMipmapsActive = true;
+            QualitySettings.streamingMipmapsMemoryBudget = high ? 768 : (balanced ? 512 : 256);
+            QualitySettings.particleRaycastBudget = high ? 256 : 64;
+
+            var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (pipeline != null)
+            {
+                pipeline.renderScale = high ? highRenderScale : (balanced ? balancedRenderScale : performanceRenderScale);
+                pipeline.shadowDistance = QualitySettings.shadowDistance;
+                pipeline.msaaSampleCount = high ? 4 : (balanced ? 2 : 1);
+            }
+            Debug.Log("[NextCrime] Adaptive graphics tier: " + (high ? "High" : balanced ? "Balanced" : "Performance") +
+                " | GPU: " + SystemInfo.graphicsDeviceName + " | RAM: " + ram + " MB");
+        }
+
+        private static void ApplyCityAtmosphere()
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.34f, 0.47f, 0.65f);
+            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.43f, 0.45f);
+            RenderSettings.ambientGroundColor = new Color(0.12f, 0.13f, 0.15f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.48f, 0.57f, 0.66f);
+            RenderSettings.fogStartDistance = 95f;
+            RenderSettings.fogEndDistance = 420f;
+
+            Light sun = RenderSettings.sun;
+            if (sun == null)
+            {
+                foreach (var candidate in FindObjectsOfType<Light>())
+                    if (candidate.type == LightType.Directional) { sun = candidate; break; }
+            }
+            if (sun == null)
+            {
+                var sunObject = new GameObject("NextCrime | City Sun");
+                sun = sunObject.AddComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+            }
+            sun.color = new Color(1f, 0.88f, 0.72f);
+            sun.intensity = 1.15f;
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
+        }
+
+        private void BuildPostProcessing()
+        {
+            var root = new GameObject("NextCrime | Global Cinematic Volume");
+            root.transform.SetParent(transform, false);
+            var volume = root.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 5f;
+            volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+
+            var bloom = volume.profile.Add<Bloom>(true);
+            bloom.threshold.Override(1.15f);
+            bloom.intensity.Override(0.22f);
+            bloom.scatter.Override(0.62f);
+
+            var color = volume.profile.Add<ColorAdjustments>(true);
+            color.postExposure.Override(0.05f);
+            color.contrast.Override(12f);
+            color.saturation.Override(8f);
+
+            var tone = volume.profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            var vignette = volume.profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.16f);
+            vignette.smoothness.Override(0.72f);
+        }
+
+        private static void ConfigureCameras()
+        {
+            foreach (var camera in FindObjectsOfType<Camera>())
+            {
+                camera.allowHDR = true;
+                camera.farClipPlane = Mathf.Max(camera.farClipPlane, 650f);
+                var data = camera.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = true;
+                data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                data.antialiasingQuality = AntialiasingQuality.High;
+            }
+        }
+    }
+}
