@@ -451,7 +451,7 @@ for index, facade in enumerate(retail_facades):
 roof_surfaces = [o for o in list(bpy.data.objects) if o.name == "Roof membrane"]
 for index, roof in enumerate(roof_surfaces):
     pos = roof.matrix_world.translation
-    x, y, z = pos.x, pos.y, pos.z + 1.35
+    x, y, z = pos.x, pos.y, pos.z + 0.9
     cylinder("Roof detail | water tank", (x+3.0, y+1.8, z), 0.82, 1.65, metal, 24)
     cylinder("Roof detail | tank top cap", (x+3.0, y+1.8, z+0.86), 0.78, 0.12, white_concrete, 24)
     cylinder("Roof detail | antenna mast", (x-3.0, y+1.8, z+0.8), 0.035, 3.6, metal, 10)
@@ -460,8 +460,12 @@ for index, roof in enumerate(roof_surfaces):
 
 # Plaza upgrades: layered paving bands, lighting plinths and seating islands.
 for ring_size in (18.0, 20.0):
-    cube("Central plaza | inlaid paving border", (0, 0, 0.225),
-         (ring_size, ring_size, 0.055), white_concrete, 0.025)
+    half = ring_size * 0.5
+    for side in (-1, 1):
+        cube("Central plaza | inlaid paving border", (side*half, 0, 0.225),
+             (0.22, ring_size, 0.055), white_concrete, 0.025)
+        cube("Central plaza | inlaid paving border", (0, side*half, 0.225),
+             (ring_size, 0.22, 0.055), white_concrete, 0.025)
 for x, y in [(-12,0), (12,0), (0,-12), (0,12)]:
     cube("Central plaza | low lighting plinth", (x, y, 0.55), (1.1, 1.1, 0.7), dark_concrete, 0.12)
     cylinder("Central plaza | light diffuser", (x, y, 0.93), 0.38, 0.08, white_concrete, 20)
