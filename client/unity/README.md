@@ -11,23 +11,27 @@ The Blender asset generator in `../../tools/blender/generate_city_assets.py` pro
 - `nextcrime-city-assets.glb` — interchange / preview copy.
 - `nextcrime-city-assets.blend` — editable Blender source scene.
 
-The GitHub Actions workflow **Generate NextCrime 3D city assets** publishes these three files as the `nextcrime-city-assets` artifact. Download and extract the artifact, then copy the FBX into `Assets/Art/Environment/Generated/` in this Unity project. Unity imports FBX natively; no GLB importer plugin is required.
+The GitHub Actions workflow **Generate NextCrime 3D city assets** publishes the FBX and BLEND files as the `nextcrime-city-assets` artifact. Download and extract that artifact, then copy `nextcrime-city-assets.fbx` into `Assets/Art/Environment/Generated/` in this Unity project. Unity imports FBX natively; no GLB importer plugin is required.
 
-## Unity import settings
+## One-click Unity preview
 
-For the generated FBX:
-- Scale factor: 1
-- Import cameras and lights: off
-- Import animation: off
-- Generate lightmap UVs: on for static architecture
-- Mesh compression: medium after visual inspection
-- Mark static building meshes as Static; do not mark movable props static
+1. Open this folder as a Unity 6.0.23f1 project.
+2. Copy the generated FBX to `Assets/Art/Environment/Generated/nextcrime-city-assets.fbx`.
+3. Let Unity finish importing. The Editor asset postprocessor applies scale, mesh optimization, lightmap UV, and non-animated model import settings.
+4. Run **NextCrime > Art Pipeline > Build City Preview Scene** from the Unity menu.
+5. Open `Assets/Scenes/NextCrime_ArtPreview.unity` and inspect the generated architectural asset pack.
 
-Use separate material/texture atlases and LOD groups before expanding the district. The current generated architecture pack is a first importable asset set, not a finished AAA city, final map, or production-ready game environment.
+The preview builder creates a clean scene with a camera, directional sun, ambient lighting, and distance fog. It does not overwrite the existing project scenes.
+
+## Current asset and quality status
+
+The current pack contains three original architectural models arranged as a small street-side showcase: a balcony residential midrise, a glass office tower, and a corner retail building. It uses separate mesh objects and named PBR materials, but it is still a first architectural asset pass—not a finished AAA city, final map, or production-ready game environment. The next art pass must add bespoke high-resolution texture sets, richer street props, terrain, vegetation, interiors, decals, and optimized LOD variants.
 
 ## Current client status
 
 - Unity project scaffold and URP package manifest exist.
+- Blender-to-Unity FBX/BLEND/GLB export pipeline is verified by GitHub Actions.
+- Unity Editor import postprocessor and one-click preview-scene builder are included in source.
 - Prototype third-person controller and follow camera exist for editor testing.
 - Optional greybox district and capsule bootstrap are disabled by default.
 - No finished rigged player, vehicle, mission gameplay, touch controls, or Unity multiplayer client is included yet.
