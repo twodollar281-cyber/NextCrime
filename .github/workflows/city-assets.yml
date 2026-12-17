@@ -1,0 +1,38 @@
+name: Generate NextCrime 3D city assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/city-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-city-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate original architectural asset pack
+        run: |
+          mkdir -p build/city-assets
+          NEXTCRIME_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.glb" \
+            blender --background --factory-startup --python tools/blender/generate_city_assets.py
+
+      - name: Upload GLB asset pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcrime-city-assets
+          path: build/city-assets/nextcrime-city-assets.glb
+          if-no-files-found: error
+          retention-days: 14
