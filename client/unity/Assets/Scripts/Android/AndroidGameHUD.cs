@@ -158,7 +158,15 @@ namespace NextCrime
             AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();});
             AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);pausePanel.SetActive(true);});
             pausePanel.SetActive(false);settingsPanel.SetActive(false);
+            phonePanel=Overlay("PHONE");
+            AddOverlayButton(phonePanel.transform,"MINI MAP  •  show / hide",()=>{if(miniMapFrame!=null)miniMapFrame.SetActive(!miniMapFrame.activeSelf);});
+            AddOverlayButton(phonePanel.transform,"EDIT CONTROLS",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
+            AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsPanel.SetActive(true);});
+            AddOverlayButton(phonePanel.transform,"CLOSE",TogglePhone);
+            phonePanel.SetActive(false);
         }
+
+        private void TogglePhone(){if(phonePanel!=null)phonePanel.SetActive(!phonePanel.activeSelf);}
 
         private GameObject Overlay(string title)
         {
