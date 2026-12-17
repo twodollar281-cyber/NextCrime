@@ -6,3 +6,4 @@ license.workspace = true
 description = "NextCrime dedicated server development skeleton"
 
 [dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time"] }
