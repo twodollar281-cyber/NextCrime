@@ -28,6 +28,7 @@ namespace NextCrime
         private bool inVehicle;
         private bool settingsOpen;
         private float lastTap;
+        private float hudScale=1f;
         private const float DoubleTapWindow=.28f;
 
         private void Awake()
@@ -145,8 +146,8 @@ namespace NextCrime
         }
         private void CycleHudScale()
         {
-            float s=canvas.scaleFactor;
-            canvas.transform.localScale=Vector3.one*(s>1.15f?1f:s+.08f);
+            hudScale = hudScale >= 1.16f ? 1f : hudScale + .08f;
+            canvas.transform.localScale=Vector3.one*hudScale;
         }
         public void SetLook(Vector2 delta){AndroidMobileInput.Look=delta;}
         public void SwitchVehicleMode(bool value)
@@ -220,3 +221,16 @@ namespace NextCrime
         public void OnDrag(PointerEventData e){if(hud!=null)hud.SetLook(e.delta*.12f);}
     }
 }
+
+    /// <summary>Ensures the Android HUD is present in a gameplay scene without manual Canvas setup.</summary>
+    public static class AndroidHUDAutoBootstrap
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void CreateHUD()
+        {
+            if (Object.FindObjectOfType<AndroidGameHUD>() != null) return;
+            var go = new GameObject("NextCrime Android HUD");
+            Object.DontDestroyOnLoad(go);
+            go.AddComponent<AndroidGameHUD>();
+        }
+    }
