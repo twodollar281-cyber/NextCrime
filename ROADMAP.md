@@ -10,7 +10,8 @@
 ## M1 — Network vertical slice
 - [x] Define versioned client/server message schema.
 - [ ] Add authenticated session handshake and reconnect lifecycle.
-- [ ] Spawn two clients in a test arena.
+- [x] Verify two UDP clients exchange server-authoritative movement snapshots in an automated integration test.
+- [ ] Spawn two Unity clients in a playable test arena.
 - [x] Server-authoritative movement and snapshot replication prototype.
 - [ ] Integration tests for malformed, stale, and unauthorized input.
 
