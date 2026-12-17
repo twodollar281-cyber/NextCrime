@@ -40,14 +40,15 @@ namespace NextCrime.Vehicles
         private void Update()
         {
             if (busy) return;
-            bool interact=Input.GetKeyDown(interactKey)||AndroidMobileInput.ConsumeInteract();
             if (!occupied)
             {
                 if (player == null) FindNearbyPlayer();
-                if (player != null && Vector3.Distance(player.position, transform.position) <= interactionRange && interact)
+                if (player != null && Vector3.Distance(player.position, transform.position) <= interactionRange &&
+                    (Input.GetKeyDown(interactKey) || AndroidMobileInput.ConsumeInteract()))
                     StartCoroutine(EnterVehicle());
             }
-            else if (interact) StartCoroutine(ExitVehicle());
+            else if (Input.GetKeyDown(interactKey) || AndroidMobileInput.ConsumeInteract())
+                StartCoroutine(ExitVehicle());
         }
 
         private void FindNearbyPlayer()
@@ -65,6 +66,7 @@ namespace NextCrime.Vehicles
         {
             if (driverSeat == null || driverDoorHinge == null || player == null) yield break;
             busy = true;
+            if(hud==null)hud=FindObjectOfType<AndroidGameHUD>();
             if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
             yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
             if (characterController != null) characterController.enabled = false;
