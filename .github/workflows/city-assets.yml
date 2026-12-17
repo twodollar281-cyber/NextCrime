@@ -22,13 +22,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Cache pinned Blender LTS
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/blender-4.5.3-linux-x64
+          key: blender-4.5.3-linux-x64-${{ runner.os }}
       - name: Install pinned Blender LTS
+        if: steps.blender-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wget xz-utils
           wget -q https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -O "$RUNNER_TEMP/blender.tar.xz"
           tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+      - name: Add Blender to PATH
+        run: echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
 
       - name: Generate original architectural asset pack
         run: |
