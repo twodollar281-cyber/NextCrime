@@ -24,6 +24,14 @@ namespace NextCrime
         {
             bool value = JumpPressed; JumpPressed = false; return value;
         }
+        public static bool ConsumeReload()
+        {
+            bool value=ReloadPressed;ReloadPressed=false;return value;
+        }
+        public static bool ConsumeWeaponChange()
+        {
+            bool value=ChangeWeaponPressed;ChangeWeaponPressed=false;return value;
+        }
         public static bool ConsumeInteract()
         {
             bool value = InteractPressed; InteractPressed = false; return value;
