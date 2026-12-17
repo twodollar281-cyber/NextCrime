@@ -31,6 +31,7 @@ namespace NextCrime
         private bool settingsOpen;
         private float lastTap;
         private float hudScale=1f;
+        private static Sprite roundedSprite;
         private const float DoubleTapWindow=.28f;
 
         private void Awake()
@@ -38,6 +39,7 @@ namespace NextCrime
             if(forceLandscape) Screen.orientation=ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout=SleepTimeout.NeverSleep;
             enableHaptics=PlayerPrefs.GetInt("NextCrime.Haptics",1)==1;
+            roundedSprite=CreateRoundedSprite();
             Build();
         }
 
@@ -212,7 +214,7 @@ namespace NextCrime
         private Button MakeButton(string title,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,int font)
         {
             var rect=MakeRect(title,parent);rect.anchorMin=amin;rect.anchorMax=amax;rect.anchoredPosition=pos;rect.sizeDelta=size;
-            var image=rect.gameObject.AddComponent<Image>();image.color=color;
+            var image=rect.gameObject.AddComponent<Image>();image.sprite=roundedSprite;image.type=Image.Type.Sliced;image.color=color;
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;
             var colors=button.colors;colors.normalColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.18f);colors.pressedColor=Color.Lerp(color,Color.black,.2f);button.colors=colors;
             var label=Label(title,rect,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,font,Color.white,TextAnchor.MiddleCenter);
@@ -224,12 +226,28 @@ namespace NextCrime
         private RectTransform Panel(string name,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color)
         {
             var r=MakeRect(name,parent);r.anchorMin=amin;r.anchorMax=amax;r.anchoredPosition=pos;r.sizeDelta=size;
-            var image=r.gameObject.AddComponent<Image>();image.color=color;return r;
+            var image=r.gameObject.AddComponent<Image>();image.sprite=roundedSprite;image.type=Image.Type.Sliced;image.color=color;return r;
         }
         private Text Label(string value,Transform parent,Vector2 amin,Vector2 pos,Vector2 size,int font,Color color,TextAnchor align)
         {
             var r=MakeRect(value,parent);r.anchorMin=amin;r.anchorMax=amin;r.anchoredPosition=pos;r.sizeDelta=size;
             var t=r.gameObject.AddComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=font;t.color=color;t.alignment=align;t.horizontalOverflow=HorizontalWrapMode.Overflow;t.verticalOverflow=VerticalWrapMode.Overflow;return t;
+        }
+        private static Sprite CreateRoundedSprite()
+        {
+            const int size=64;const float radius=13f;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,false);
+            texture.name="NextCrime Rounded UI";texture.wrapMode=TextureWrapMode.Clamp;texture.filterMode=FilterMode.Bilinear;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float cx=x<radius?radius:x>=size-radius?size-radius-1:x;
+                float cy=y<radius?radius:y>=size-radius?size-radius-1:y;
+                bool corner=(x<radius||x>=size-radius)&&(y<radius||y>=size-radius);
+                float alpha=!corner||Vector2.Distance(new Vector2(x,y),new Vector2(cx,cy))<=radius?1f:0f;
+                texture.SetPixel(x,y,new Color(1,1,1,alpha));
+            }
+            texture.Apply();
+            return Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,new Vector4(18,18,18,18));
         }
         private RectTransform MakeRect(string name,Transform parent)
         {var g=new GameObject(name,typeof(RectTransform));g.transform.SetParent(parent,false);return g.GetComponent<RectTransform>();}
