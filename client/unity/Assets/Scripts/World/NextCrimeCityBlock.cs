@@ -121,6 +121,7 @@ namespace NextCrime.World
             shell.transform.SetParent(root.transform,false);
             shell.AddComponent<MeshFilter>().sharedMesh=mesh;
             shell.AddComponent<MeshRenderer>().sharedMaterial=wall;
+            shell.AddComponent<MeshCollider>().sharedMesh=mesh;
 
             CreateWindows(root.transform,width,depth,floors);
             CreateBoxChild(root.transform,"Roof ridge",new Vector3(0,height+1.25f,0),
