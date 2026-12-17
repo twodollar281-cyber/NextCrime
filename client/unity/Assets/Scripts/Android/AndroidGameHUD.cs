@@ -119,7 +119,7 @@ namespace NextCrime
         {
             var stick=Panel("Movement joystick",root,new Vector2(0,0),new Vector2(0,0),new Vector2(178,172),new Vector2(260,260),new Color(.05f,.12f,.19f,.42f));
             var center=Panel("Joystick thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(108,108),new Color(.18f,.55f,.82f,.72f));
-            var joy=center.gameObject.AddComponent<AndroidJoystick>();
+            var joy=stick.gameObject.AddComponent<AndroidJoystick>();
             joy.Initialize(stick,center);
             Label("MOVE",stick,new Vector2(.5f,0),new Vector2(0,14),Vector2.zero,13,new Color(.72f,.84f,.94f),TextAnchor.MiddleCenter);
             // Transparent right-side swipe area controls camera without blocking buttons.
