@@ -276,7 +276,11 @@ mod tests {
         assert_ne!(welcome_b.session_id, player_a_id);
 
         time::sleep(Duration::from_millis(10)).await;
-        let movement = Vec3 { x: 1.0, y: 0.0, z: 0.0 };
+        let movement = Vec3 {
+            x: 1.0,
+            y: 0.0,
+            z: 0.0,
+        };
         let mut payload = Vec::with_capacity(INPUT_BYTES);
         payload.extend_from_slice(&movement.x.to_le_bytes());
         payload.extend_from_slice(&movement.y.to_le_bytes());
@@ -308,7 +312,10 @@ mod tests {
 
         server_task.abort();
         let _ = server_task.await;
-        assert!(observed_authoritative_movement, "second client did not receive player A's moved snapshot");
+        assert!(
+            observed_authoritative_movement,
+            "second client did not receive player A's moved snapshot"
+        );
     }
 
     #[test]
