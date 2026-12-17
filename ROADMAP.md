@@ -1,0 +1,38 @@
+# NextCrime roadmap
+
+## M0 — Genesis foundation
+- [x] Establish product direction and repository layout.
+- [x] Record initial architecture and trust boundaries.
+- [x] Add Rust workspace and health-check server skeleton.
+- [x] Add CI for Rust formatting, linting, and tests.
+- [ ] Add client project after confirming target device tier and Unity editor version.
+
+## M1 — Network vertical slice
+- [ ] Define versioned client/server message schema.
+- [ ] Add authenticated session handshake and reconnect lifecycle.
+- [ ] Spawn two clients in a test arena.
+- [ ] Server-authoritative movement and snapshot replication.
+- [ ] Integration tests for malformed, stale, and unauthorized input.
+
+## M2 — Android playable block
+- [ ] Third-person controller and touch input.
+- [ ] One optimized city block with streaming boundaries.
+- [ ] Camera, animation, collision, and one drivable vehicle.
+- [ ] Device profiling and quality tiers.
+
+## M3 — Multiplayer gameplay
+- [ ] Parties and proximity interactions.
+- [ ] Mission framework with server-owned objectives and rewards.
+- [ ] Player moderation, reports, and abuse controls.
+
+## M4 — Persistence and economy
+- [ ] Account identity integration.
+- [ ] Transactional inventory and currency ledger.
+- [ ] Save/load, idempotency, audit events, and recovery tests.
+
+## M5 — Production readiness
+- [ ] Load, soak, and chaos testing.
+- [ ] Deployment, monitoring, backups, and incident runbooks.
+- [ ] Privacy review, security review, closed beta, and release gates.
+
+A checked box means the work exists in the repository; it does not imply future milestones are implemented.
