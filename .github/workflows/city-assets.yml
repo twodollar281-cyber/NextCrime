@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Generate original architectural asset pack
         run: |
@@ -31,13 +31,20 @@ jobs:
           NEXTCRIME_BLEND_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.blend" \
             blender --background --factory-startup --python tools/blender/generate_city_assets.py
 
-      - name: Upload Unity-ready and source asset pack
+      - name: Upload Unity-ready FBX and editable Blender source
         uses: actions/upload-artifact@v4
         with:
           name: nextcrime-city-assets
           path: |
             build/city-assets/nextcrime-city-assets.fbx
-            build/city-assets/nextcrime-city-assets.glb
             build/city-assets/nextcrime-city-assets.blend
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload optional GLB preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcrime-city-glb-preview
+          path: build/city-assets/nextcrime-city-assets.glb
+          if-no-files-found: warn
           retention-days: 14
