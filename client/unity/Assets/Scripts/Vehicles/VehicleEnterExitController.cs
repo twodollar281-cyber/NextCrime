@@ -87,6 +87,7 @@ namespace NextCrime.Vehicles
             if (characterController != null) characterController.enabled = false;
             if (followCamera != null) followCamera.enabled = false;
             if (combatController != null) combatController.enabled = false;
+            player.SetParent(null,true);
             Vector3 startPosition = player.position;Quaternion startRotation = player.rotation;float elapsed = 0f;
             while (elapsed < seatMoveDuration)
             {
@@ -95,6 +96,7 @@ namespace NextCrime.Vehicles
                 player.rotation = Quaternion.Slerp(startRotation, driverSeat.rotation, t);yield return null;
             }
             player.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
+            player.SetParent(driverSeat,false);player.localPosition=Vector3.zero;player.localRotation=Quaternion.identity;
             if (playerCamera != null && seatedCameraPoint != null)
             {
                 cameraOriginalParent = playerCamera.transform.parent;
