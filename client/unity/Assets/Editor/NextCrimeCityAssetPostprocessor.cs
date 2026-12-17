@@ -23,6 +23,7 @@ namespace NextCrime.Editor
             importer.importBlendShapes = false;
             importer.importVisibility = false;
             importer.generateSecondaryUV = true;
+            importer.isReadable = false;
             importer.meshCompression = ModelImporterMeshCompression.Medium;
             importer.optimizeMeshPolygons = true;
             importer.optimizeMeshVertices = true;
