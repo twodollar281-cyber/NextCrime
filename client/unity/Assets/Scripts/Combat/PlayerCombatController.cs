@@ -1,0 +1,63 @@
+using System.Collections;
+using UnityEngine;
+using NextCrime;
+
+namespace NextCrime.Combat
+{
+    /// <summary>Prototype hitscan combat with ammo, reload, recoil and simple damage interface.</summary>
+    public sealed class PlayerCombatController : MonoBehaviour
+    {
+        [SerializeField] private Camera aimCamera;
+        [SerializeField] private Transform muzzle;
+        [SerializeField] private float damage=24f, range=140f, fireRate=8f, reloadSeconds=1.45f;
+        [SerializeField] private int magazineSize=24, reserveAmmo=120;
+        private int ammo;private float nextShot;private bool reloading;
+        public int Ammo=>ammo;public int Reserve=>reserveAmmo;
+        private void Awake(){ammo=magazineSize;if(aimCamera==null)aimCamera=Camera.main;}
+        private void Update()
+        {
+            if(aimCamera==null)aimCamera=Camera.main;
+            if(AndroidMobileInput.ReloadPressed||Input.GetKeyDown(KeyCode.R))StartCoroutine(Reload());
+            if((AndroidMobileInput.FireHeld||Input.GetButton("Fire1"))&&!reloading&&Time.time>=nextShot)Fire();
+        }
+        private void Fire()
+        {
+            nextShot=Time.time+1f/Mathf.Max(1f,fireRate);
+            if(ammo<=0){if(reserveAmmo>0)StartCoroutine(Reload());return;}
+            ammo--;
+            Vector3 origin=aimCamera.transform.position;
+            Vector3 direction=aimCamera.transform.forward;
+            if(Physics.Raycast(origin,direction,out RaycastHit hit,range,~0,QueryTriggerInteraction.Ignore))
+            {
+                var receiver=hit.collider.GetComponentInParent<IDamageable>();
+                if(receiver!=null)receiver.TakeDamage(damage,gameObject);
+            }
+            if(muzzle!=null)
+            {
+                var flash=GameObject.CreatePrimitive(PrimitiveType.Sphere);flash.name="Muzzle flash";
+                flash.transform.position=muzzle.position;flash.transform.localScale=Vector3.one*.09f;
+                var col=flash.GetComponent<Collider>();if(col!=null)Destroy(col);
+                Destroy(flash,.045f);
+            }
+        }
+        private IEnumerator Reload()
+        {
+            if(reloading||ammo==magazineSize||reserveAmmo<=0)yield break;
+            reloading=true;yield return new WaitForSeconds(reloadSeconds);
+            int needed=magazineSize-ammo;int loaded=Mathf.Min(needed,reserveAmmo);
+            ammo+=loaded;reserveAmmo-=loaded;reloading=false;
+        }
+    }
+    public interface IDamageable { void TakeDamage(float amount,GameObject source); }
+    public sealed class SimpleHealth : MonoBehaviour,IDamageable
+    {
+        [SerializeField] private float maxHealth=100f;private float health;
+        public float Current=>health;
+        private void Awake(){health=maxHealth;}
+        public void TakeDamage(float amount,GameObject source)
+        {
+            health=Mathf.Max(0,health-Mathf.Max(0,amount));
+            if(health<=0)gameObject.SendMessage("OnDefeated",source,SendMessageOptions.DontRequireReceiver);
+        }
+    }
+}
