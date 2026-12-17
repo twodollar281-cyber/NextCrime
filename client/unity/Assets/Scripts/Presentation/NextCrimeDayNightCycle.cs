@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace NextCrime.Presentation
 {
@@ -31,7 +32,8 @@ namespace NextCrime.Presentation
                 foreach (var light in FindObjectsOfType<Light>())
                     if (light.type == LightType.Directional) { sun = light; break; }
             }
-            RefreshStreetLights();
+            RefreshLightingSources();
+            SceneManager.sceneLoaded += OnSceneLoaded;
             ApplyLighting();
         }
 
@@ -43,6 +45,29 @@ namespace NextCrime.Presentation
                 refreshTimer += Time.deltaTime;
                 if (refreshTimer >= 0.25f) { refreshTimer = 0f; ApplyLighting(); }
             }
+        }
+
+        private void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            RefreshLightingSources();
+            ApplyLighting();
+        }
+
+        private void RefreshLightingSources()
+        {
+            if (sun == null)
+            {
+                sun = RenderSettings.sun;
+                if (sun == null)
+                    foreach (var light in FindObjectsOfType<Light>())
+                        if (light.type == LightType.Directional) { sun = light; break; }
+            }
+            RefreshStreetLights();
         }
 
         private void RefreshStreetLights()
