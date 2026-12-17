@@ -10,6 +10,7 @@ const MAGIC: &[u8; 4] = b"NCR1";
 const PROTOCOL_VERSION: u8 = 1;
 const HEADER_BYTES: usize = 24;
 const MAX_DATAGRAM_BYTES: usize = 1200;
+const MAX_SESSIONS: usize = 256;
 const INPUT_BYTES: usize = 12;
 const SNAPSHOT_BYTES: usize = 20;
 const TICK_INTERVAL: Duration = Duration::from_millis(50);
@@ -146,6 +147,9 @@ pub async fn run_udp() -> io::Result<()> {
                 match packet.kind {
                     HELLO if packet.session_id == 0 && packet.payload.is_empty() => {
                         if !sessions.contains_key(&peer) {
+                            if sessions.len() >= MAX_SESSIONS {
+                                continue;
+                            }
                             let id = next_session_id;
                             let Some(next_id) = next_session_id.checked_add(1) else {
                                 eprintln!("session id space exhausted");
