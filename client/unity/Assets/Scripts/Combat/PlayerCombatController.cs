@@ -17,6 +17,7 @@ namespace NextCrime.Combat
         private void Awake(){ammo=magazineSize;if(aimCamera==null)aimCamera=Camera.main;}
         private void Update()
         {
+            var hud=FindObjectOfType<AndroidGameHUD>();if(hud!=null)hud.SetCombatStatus(CurrentWeapon+"  •  "+ammo+" / "+reserveAmmo);
             if(aimCamera==null)aimCamera=Camera.main;
             if(AndroidMobileInput.ConsumeReload()||Input.GetKeyDown(KeyCode.R))StartCoroutine(Reload());
             if(AndroidMobileInput.ConsumeWeaponChange()) CycleWeapon();
