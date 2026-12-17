@@ -25,6 +25,7 @@ namespace NextCrime.Vehicles
         private CharacterController characterController;
         private PrototypeThirdPersonController playerMovement;
         private PrototypeFollowCamera followCamera;
+        private NextCrime.Combat.PlayerCombatController combatController;
         private bool occupied,busy;
         public bool IsOccupied => occupied;
         private Quaternion doorClosedRotation;
@@ -63,6 +64,7 @@ namespace NextCrime.Vehicles
             characterController = candidate.GetComponent<CharacterController>();
             playerMovement = candidate.GetComponent<PrototypeThirdPersonController>();
             followCamera = FindObjectOfType<PrototypeFollowCamera>();
+            combatController = candidate.GetComponent<NextCrime.Combat.PlayerCombatController>();
             playerAnimator = playerAnimator != null ? playerAnimator : candidate.GetComponentInChildren<Animator>();
             playerCamera = Camera.main;
         }
@@ -77,6 +79,7 @@ namespace NextCrime.Vehicles
             if (playerMovement != null) playerMovement.enabled = false;
             if (characterController != null) characterController.enabled = false;
             if (followCamera != null) followCamera.enabled = false;
+            if (combatController != null) combatController.enabled = false;
             Vector3 startPosition = player.position;Quaternion startRotation = player.rotation;float elapsed = 0f;
             while (elapsed < seatMoveDuration)
             {
@@ -119,6 +122,7 @@ namespace NextCrime.Vehicles
             if (characterController != null) characterController.enabled = true;
             if (playerMovement != null) playerMovement.enabled = true;
             if (followCamera != null) followCamera.enabled = true;
+            if (combatController != null) combatController.enabled = true;
             if (playerAnimator != null && !string.IsNullOrEmpty(exitTrigger)) playerAnimator.SetTrigger(exitTrigger);
             yield return RotateDoor(doorClosedRotation);
             occupied = false;busy = false;
