@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace NextCrime.Presentation
 {
@@ -29,6 +30,8 @@ namespace NextCrime.Presentation
             ApplyCityAtmosphere();
             BuildPostProcessing();
             ConfigureCameras();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            OptimizeStaticCity(SceneManager.GetActiveScene());
         }
 
         private void ApplyAdaptiveQuality()
@@ -119,6 +122,23 @@ namespace NextCrime.Presentation
             var vignette = volume.profile.Add<Vignette>(true);
             vignette.intensity.Override(0.16f);
             vignette.smoothness.Override(0.72f);
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            OptimizeStaticCity(scene);
+            ConfigureCameras();
+        }
+
+        private static void OptimizeStaticCity(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!root.name.Contains("Generated City") && !root.name.Contains("nextcrime-city-assets")) continue;
+                foreach (var item in root.GetComponentsInChildren<Transform>(true)) item.gameObject.isStatic = true;
+                StaticBatchingUtility.Combine(root);
+                Debug.Log("[NextCrime] Static city batching prepared: " + root.name);
+            }
         }
 
         private static void ConfigureCameras()
