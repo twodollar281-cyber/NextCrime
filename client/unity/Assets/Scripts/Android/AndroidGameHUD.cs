@@ -70,6 +70,8 @@ namespace NextCrime
             SwitchVehicleMode(false);
         }
 
+        private void OnDestroy(){if(miniMapTexture!=null){miniMapTexture.Release();Destroy(miniMapTexture);}}
+
         private void BuildTopBar()
         {
             var top=Panel("Top status",root,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-58),new Vector2(650,82),panel);
@@ -90,7 +92,7 @@ namespace NextCrime
             var raw=MakeRect("Mini map view",frame);raw.anchorMin=new Vector2(.04f,.06f);raw.anchorMax=new Vector2(.96f,.94f);raw.offsetMin=raw.offsetMax=Vector2.zero;
             var image=raw.gameObject.AddComponent<RawImage>();
             miniMapTexture=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32);miniMapTexture.name="NextCrime MiniMap";miniMapTexture.Create();image.texture=miniMapTexture;
-            var cameraObject=new GameObject("NextCrime MiniMap Camera");
+            var cameraObject=new GameObject("NextCrime MiniMap Camera");cameraObject.transform.SetParent(transform,false);
             miniMapCamera=cameraObject.AddComponent<Camera>();miniMapCamera.targetTexture=miniMapTexture;
             miniMapCamera.orthographic=true;miniMapCamera.orthographicSize=42f;miniMapCamera.nearClipPlane=.1f;miniMapCamera.farClipPlane=180f;
             miniMapCamera.clearFlags=CameraClearFlags.SolidColor;miniMapCamera.backgroundColor=new Color(.035f,.09f,.13f,1f);
