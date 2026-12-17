@@ -104,7 +104,7 @@ namespace NextCrime.Vehicles
 
         private void TryExplodeFromImpact(float impactSpeed)
         {
-            if (exploded || wrecked) return;
+            if (exploded) return;
             float critical = maximumHealth * criticalHealthFraction;
             if (health > critical) return;
 
