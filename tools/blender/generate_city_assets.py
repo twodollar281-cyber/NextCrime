@@ -75,16 +75,16 @@ def box(root,name,x,y,z,sx,sy,sz,mat,bevel=0.025):
     return parent(cube(name,(x,y,z),(sx,sy,sz),mat,bevel),root)
 
 def window(root,name,x,y,z,w,h,depth=0.10,frame=True):
-    # Recessed dark glazing with independent metal frame and horizontal transom.
-    box(root,name+" | recessed glazing",x,y,z,w,h,depth,glass,0.012)
+    # Blender uses Z-up: x is facade width, y is facade depth, z is vertical height.
+    box(root,name+" | recessed glazing",x,y,z,w,depth,h,glass,0.012)
     if frame:
         fw=max(0.045,w*0.055)
         fh=max(0.045,h*0.035)
         for dx in (-w/2,w/2):
-            box(root,name+" | vertical frame",x+dx,y,z,fw,h+0.07,depth*1.7,metal,0.008)
-        for dy in (-h/2,h/2):
-            box(root,name+" | horizontal frame",x,y+dy,z,w+0.07,fh,depth*1.7,metal,0.008)
-        box(root,name+" | transom",x,y-h*0.08,z,w,0.035,depth*1.8,metal,0.006)
+            box(root,name+" | vertical frame",x+dx,y,z,fw,depth*1.7,h+0.07,metal,0.008)
+        for dz in (-h/2,h/2):
+            box(root,name+" | horizontal frame",x,y,z+dz,w+0.07,depth*1.7,fh,metal,0.008)
+        box(root,name+" | transom",x,y,z-h*0.08,w,depth*1.8,0.035,metal,0.006)
 
 def create_residential(x,y):
     root=building_root("NC | Riverside residential midrise",x,y)
@@ -100,7 +100,7 @@ def create_residential(x,y):
         box(root,"Continuous facade belt course",0,-depth/2-0.12,z+1.42,width+0.25,0.22,0.16,white_concrete,0.035)
         for col in range(4):
             wx=-5.1+col*3.4
-            window(root,"Tall apartment window",wx,z,-depth/2-0.095,1.55,2.05)
+            window(root,"Tall apartment window",wx,-depth/2-0.095,z,1.55,2.05)
             # Balcony slab, rails, side returns.
             if col in (1,3) and floor>0:
                 box(root,"Cantilever balcony slab",wx,-depth/2-0.72,z-0.28,2.65,1.28,0.18,white_concrete,0.045)
@@ -136,7 +136,7 @@ def create_glass_tower(x,y):
         z=1.9+floor*3.55
         for col in range(5):
             wx=-6.8+col*3.4
-            window(root,"Curtain wall glazed bay",wx,z,-depth/2-0.09,2.72,2.8,0.12,True)
+            window(root,"Curtain wall glazed bay",wx,-depth/2-0.09,z,2.72,2.8,0.12,True)
         box(root,"Aluminium spandrel band",0,-depth/2-0.18,z+1.58,width+0.16,0.18,0.17,metal,0.025)
     for side in (-1,1):
         for floor in range(floors):
@@ -152,7 +152,7 @@ def create_glass_tower(x,y):
     box(root,"Podium volume",0,-depth/2-3.4,2.0,width+5.0,6.8,4.0,white_concrete,0.12)
     for col in range(6):
         xx=-7.0+col*2.8
-        window(root,"Podium storefront",xx,1.8,-depth/2-6.88,2.25,2.8,0.14,True)
+        window(root,"Podium storefront",xx,-depth/2-6.88,1.8,2.25,2.8,0.14,True)
     return root
 
 def create_corner_shop(x,y):
@@ -163,16 +163,16 @@ def create_corner_shop(x,y):
     # Double-height wraparound glazing and corner entrance.
     for col in range(5):
         xx=-6.1+col*3.05
-        window(root,"Street display window",xx,0.0,-depth/2-0.09,2.55,2.25,0.12,True)
+        window(root,"Street display window",xx,-depth/2-0.09,2.25,2.55,2.25,0.12,True)
     for col in range(3):
         yy=-3.8+col*3.8
-        window(root,"Corner return glazing",width/2+0.09,0.0,yy,3.1,2.25,0.12,True)
+        window(root,"Corner return glazing",width/2+0.09,yy,2.25,3.1,2.25,0.12,True)
     box(root,"Continuous retail sign fascia",0,-depth/2-0.18,3.05,width+0.5,0.42,0.55,wood,0.05)
     box(root,"Recessed entrance door",6.6,-depth/2-0.17,1.45,1.25,0.15,2.65,glass,0.02)
     # Upper storey recessed windows and vertical decorative fins.
     for col in range(4):
         xx=-5.6+col*3.7
-        window(root,"Upper ribbon window",xx,5.2,-depth/2-0.08,2.5,1.35,0.1,True)
+        window(root,"Upper ribbon window",xx,-depth/2-0.08,5.2,2.5,1.35,0.1,True)
         box(root,"Timber vertical sunshade",xx+1.48,-depth/2-0.2,5.2,0.12,0.35,2.1,wood,0.025)
     box(root,"Flat roof parapet",0,0,7.55,width+0.3,depth+0.3,0.3,concrete,0.05)
     return root
