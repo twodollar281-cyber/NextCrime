@@ -12,6 +12,7 @@ namespace NextCrime.Combat
         [SerializeField] private float damage=24f, range=140f, fireRate=8f, reloadSeconds=1.45f;
         [SerializeField] private int magazineSize=24, reserveAmmo=120;
         private int ammo;private float nextShot;private bool reloading;private int weaponIndex;
+        [SerializeField] private float aimFieldOfView=43f, normalFieldOfView=68f;
         private readonly string[] weaponNames={"PISTOL","SMG","RIFLE"};
         public int Ammo=>ammo;public int Reserve=>reserveAmmo;public string CurrentWeapon=>weaponNames[weaponIndex];
         private void Awake(){ammo=magazineSize;if(aimCamera==null)aimCamera=Camera.main;}
@@ -19,6 +20,7 @@ namespace NextCrime.Combat
         {
             var hud=FindObjectOfType<AndroidGameHUD>();if(hud!=null)hud.SetCombatStatus(CurrentWeapon+"  •  "+ammo+" / "+reserveAmmo);
             if(aimCamera==null)aimCamera=Camera.main;
+            if(aimCamera!=null)aimCamera.fieldOfView=Mathf.Lerp(aimCamera.fieldOfView,AndroidMobileInput.AimHeld?aimFieldOfView:normalFieldOfView,Time.deltaTime*10f);
             if(AndroidMobileInput.ConsumeReload()||Input.GetKeyDown(KeyCode.R))StartCoroutine(Reload());
             if(AndroidMobileInput.ConsumeWeaponChange()) CycleWeapon();
             if((AndroidMobileInput.FireHeld||Input.GetButton("Fire1"))&&!reloading&&Time.time>=nextShot)Fire();
