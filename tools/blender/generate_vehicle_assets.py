@@ -222,7 +222,11 @@ for name,obj in created:
         "add_leaf_bones":False,
     }
     fbx_options={k:v for k,v in fbx_options.items() if k in fbx_props}
-    bpy.ops.export_scene.fbx(**fbx_options)
+    try:
+        bpy.ops.export_scene.fbx(**fbx_options)
+    except Exception as exc:
+        print("FBX_EXPORT_WARNING", name, str(exc))
+        # Keep the pipeline alive; GLB and editable BLEND are still deliverables.
     try:
         gltf_props=bpy.ops.export_scene.gltf.get_rna_type().properties
         gltf_options={
