@@ -71,6 +71,7 @@ def parent(o, root):
     return o
 
 def box(root,name,x,y,z,sx,sy,sz,mat,bevel=0.025):
+    # Components use root-local coordinates; root placement is applied once.
     return parent(cube(name,(x,y,z),(sx,sy,sz),mat,bevel),root)
 
 def window(root,name,x,y,z,w,h,depth=0.10,frame=True):
@@ -202,14 +203,15 @@ def create_car(x,y,rotation=0,paint=None):
     root.location=(x,y,0)
     root.rotation_euler[2]=rotation
     def part(name,loc,dim,mat,bev=0.06):
-        return parent(cube(name,(x+loc[0],y+loc[1],loc[2]),dim,mat,bev),root)
+        # Vehicle parts use root-local coordinates; root placement is applied once.
+        return parent(cube(name,loc,dim,mat,bev),root)
     part("Vehicle | lower body",(0,0,0.78),(4.25,1.86,0.82),paint,0.18)
     part("Vehicle | cabin",(0.12,0,1.48),(2.35,1.62,0.78),glass,0.2)
     part("Vehicle | front bumper",(2.12,0,0.62),(0.16,1.9,0.22),metal,0.04)
     part("Vehicle | rear bumper",(-2.12,0,0.62),(0.16,1.9,0.22),metal,0.04)
     for wx in (-1.35,1.35):
         for wy in (-0.98,0.98):
-            wheel=cylinder("Vehicle | rubber tyre",(x+wx,y+wy,0.56),0.43,0.22,roofmat,20)
+            wheel=cylinder("Vehicle | rubber tyre",(wx,wy,0.56),0.43,0.22,roofmat,20)
             wheel.rotation_euler[0]=math.pi/2
             wheel.parent=root
     for hx in (-1.92,1.92):
