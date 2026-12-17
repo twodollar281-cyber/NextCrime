@@ -10,21 +10,28 @@ namespace NextCrime
         [SerializeField] private float lookHeight=1.45f;
         [SerializeField] private float collisionRadius=.22f;
         [SerializeField] private LayerMask collisionMask=~0;
+        [SerializeField] private float touchSensitivity=.22f;
+        [SerializeField] private float minPitch=-12f,maxPitch=62f;
         private Transform target;
-        public void SetTarget(Transform value){target=value;}
+        private float yaw,pitch=12f;
+        public void SetTarget(Transform value){target=value;if(value!=null)yaw=value.eulerAngles.y;}
 
         private void LateUpdate()
         {
             if(target==null)return;
+            Vector2 look=AndroidMobileInput.Look;
+            yaw+=look.x*touchSensitivity;
+            pitch=Mathf.Clamp(pitch-look.y*touchSensitivity,minPitch,maxPitch);
             Vector3 lookPoint=target.position+Vector3.up*lookHeight;
-            Vector3 desired=target.position+target.rotation*offset;
+            Quaternion orbit=Quaternion.Euler(pitch,yaw,0f);
+            Vector3 desired=lookPoint+orbit*new Vector3(0,0,-offset.magnitude);
             Vector3 ray=desired-lookPoint;float distance=ray.magnitude;
             if(distance>.001f&&Physics.SphereCast(lookPoint,collisionRadius,ray.normalized,
                 out RaycastHit hit,distance,collisionMask,QueryTriggerInteraction.Ignore))
                 desired=lookPoint+ray.normalized*Mathf.Max(.35f,hit.distance-.12f);
             float followBlend=1-Mathf.Exp(-followSharpness*Time.deltaTime);
             transform.position=Vector3.Lerp(transform.position,desired,followBlend);
-            Quaternion rotation=Quaternion.LookRotation(lookPoint-transform.position,Vector3.up);
+            Quaternion rotation=Quaternion.LookRotation(lookPoint+Vector3.up*.15f-transform.position,Vector3.up);
             float lookBlend=1-Mathf.Exp(-lookSharpness*Time.deltaTime);
             transform.rotation=Quaternion.Slerp(transform.rotation,rotation,lookBlend);
         }
