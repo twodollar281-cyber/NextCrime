@@ -1,6 +1,8 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
+pub use nextcrime_server::{InputCommand, PlayerState, Vec3};
+
 mod network;
 
 fn response_for(path: &str) -> (&'static str, &'static str) {
