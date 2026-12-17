@@ -163,7 +163,7 @@ namespace NextCrime
             phonePanel=Overlay("PHONE");
             AddOverlayButton(phonePanel.transform,"MINI MAP  •  show / hide",()=>{if(miniMapFrame!=null)miniMapFrame.SetActive(!miniMapFrame.activeSelf);});
             AddOverlayButton(phonePanel.transform,"EDIT CONTROLS",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
-            AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsPanel.SetActive(true);});
+            AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsOpen=true;settingsPanel.SetActive(true);});
             AddOverlayButton(phonePanel.transform,"CLOSE",TogglePhone);
             phonePanel.SetActive(false);
         }
@@ -184,6 +184,7 @@ namespace NextCrime
         }
         private void TogglePause()
         {
+            if(phonePanel!=null)phonePanel.SetActive(false);
             if(settingsOpen){settingsOpen=false;settingsPanel.SetActive(false);}
             bool show=!pausePanel.activeSelf;pausePanel.SetActive(show);
             Time.timeScale=show?0f:1f;
