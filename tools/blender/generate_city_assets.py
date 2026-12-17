@@ -327,7 +327,7 @@ cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
 # Keep bevel modifiers live in the editable Blender source. The FBX exporter
 # evaluates modifiers during export, avoiding thousands of slow per-object
 # modifier-apply operations on this dense city scene.
-bpy.ops.object.select_all(action="SELECT)
+bpy.ops.object.select_all(action="SELECT")
 
 # Keep an editable native source file alongside engine-ready exports.
 blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
