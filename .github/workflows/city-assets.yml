@@ -13,7 +13,7 @@ permissions:
 jobs:
   export-city-assets:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,20 +31,27 @@ jobs:
           NEXTCRIME_BLEND_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.blend" \
             blender --background --factory-startup --python tools/blender/generate_city_assets.py
 
-      - name: Upload Unity-ready FBX and editable Blender source
+      - name: Render a visual preview without Unity
+        run: |
+          NEXTCRIME_PREVIEW_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-preview.png" \
+            blender --background build/city-assets/nextcrime-city-assets.blend \
+            --python tools/blender/render_city_preview.py
+
+      - name: Upload complete city asset pack
         uses: actions/upload-artifact@v4
         with:
           name: nextcrime-city-assets
           path: |
             build/city-assets/nextcrime-city-assets.fbx
             build/city-assets/nextcrime-city-assets.blend
+            build/city-assets/nextcrime-city-assets.glb
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload optional GLB preview
+      - name: Upload phone-viewable city preview
         uses: actions/upload-artifact@v4
         with:
-          name: nextcrime-city-glb-preview
-          path: build/city-assets/nextcrime-city-assets.glb
-          if-no-files-found: warn
+          name: nextcrime-city-preview
+          path: build/city-assets/nextcrime-city-preview.png
+          if-no-files-found: error
           retention-days: 14
