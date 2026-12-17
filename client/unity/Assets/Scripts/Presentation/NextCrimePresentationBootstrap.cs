@@ -18,6 +18,7 @@ namespace NextCrime.Presentation
         private static void Wire(Scene scene)
         {
             var player=GameObject.FindGameObjectWithTag("Player");
+            if(player==null) player=CreatePrototypePlayer();
             if(player!=null)
             {
                 if(player.GetComponent<PlayerCombatController>()==null)player.AddComponent<PlayerCombatController>();
@@ -28,11 +29,29 @@ namespace NextCrime.Presentation
                 {
                     var body=enter.GetComponent<Rigidbody>();if(body==null)body=enter.gameObject.AddComponent<Rigidbody>();
                     body.mass=1350f;body.interpolation=RigidbodyInterpolation.Interpolate;
-                    if(enter.GetComponent<ArcadeVehicleDriveController>()==null)enter.gameObject.AddComponent<ArcadeVehicleDriveController>();
+                    var mesh=enter.GetComponent<MeshCollider>();
+                    if(mesh!=null)mesh.convex=true;
+                    if(enter.GetComponent<Collider>()==null)enter.gameObject.AddComponent<BoxCollider>();
+                    enter.gameObject.AddComponent<ArcadeVehicleDriveController>();
                 }
-            var cinematic=new GameObject("NextCrime Opening Sequence");
-            Object.DontDestroyOnLoad(cinematic);
-            cinematic.AddComponent<NextCrimeOpeningSequence>();
+            if(Object.FindObjectOfType<NextCrimeOpeningSequence>()==null)
+            {
+                var cinematic=new GameObject("NextCrime Opening Sequence");
+                Object.DontDestroyOnLoad(cinematic);
+                cinematic.AddComponent<NextCrimeOpeningSequence>();
+            }
+        }
+        private static GameObject CreatePrototypePlayer()
+        {
+            var player=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            player.name="NextCrime Player";player.tag="Player";player.transform.position=new Vector3(0,1.2f,-18f);
+            var capsule=player.GetComponent<CapsuleCollider>();if(capsule!=null)Object.Destroy(capsule);
+            var controller=player.AddComponent<CharacterController>();controller.height=1.9f;controller.radius=.38f;controller.center=new Vector3(0,.95f,0);
+            player.AddComponent<PrototypeThirdPersonController>();player.AddComponent<PlayerCombatController>();player.AddComponent<SimpleHealth>();
+            var cameraObject=new GameObject("NextCrime Main Camera");cameraObject.tag="MainCamera";
+            var camera=cameraObject.AddComponent<Camera>();camera.fieldOfView=68;camera.nearClipPlane=.08f;camera.farClipPlane=650;
+            cameraObject.AddComponent<AudioListener>();cameraObject.AddComponent<PrototypeFollowCamera>().SetTarget(player.transform);
+            return player;
         }
     }
 }
