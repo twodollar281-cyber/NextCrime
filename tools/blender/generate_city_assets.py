@@ -324,16 +324,10 @@ for x,y in [(-120,-120),(-60,0),(0,60),(60,-60),(120,120)]:
 # City ground extends beyond the road grid for a clean edge and future expansion.
 cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
 
-# Apply transforms and modifiers before exporting interchange formats.
-bpy.ops.object.select_all(action="SELECT")
-for obj in bpy.context.selected_objects:
-    if obj.type == "MESH":
-        bpy.context.view_layer.objects.active=obj
-        for mod in list(obj.modifiers):
-            try:
-                bpy.ops.object.modifier_apply(modifier=mod.name)
-            except Exception as exc:
-                print("MODIFIER_APPLY_WARNING", obj.name, mod.name, str(exc))
+# Keep bevel modifiers live in the editable Blender source. The FBX exporter
+# evaluates modifiers during export, avoiding thousands of slow per-object
+# modifier-apply operations on this dense city scene.
+bpy.ops.object.select_all(action="SELECT)
 
 # Keep an editable native source file alongside engine-ready exports.
 blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
