@@ -430,14 +430,16 @@ for x, y in [(-68,-52), (-8,68), (52,-52), (112,68)]:
 for x, y, rot in [(-58,-58,0), (2,62,math.pi/2), (62,-58,0), (118,62,math.pi/2)]:
     create_wayfinding_sign(x, y, rot)
 
-# Distinctive shopfront awnings and illuminated sign bands add street identity.
+# Distinctive shopfront awnings and illuminated sign bands are anchored to actual retail facades.
 shopfront_colors = [
     material("PBR | burgundy shop awning", (0.28, 0.055, 0.045), 0.0, 0.68),
     material("PBR | deep teal shop awning", (0.025, 0.20, 0.22), 0.0, 0.62),
     material("PBR | ochre shop awning", (0.58, 0.29, 0.075), 0.0, 0.72),
 ]
-for index, (x, y) in enumerate([(-78,-100), (-18,-40), (42,20), (102,80),
-                                 (-102,20), (-42,80), (18,-100), (78,-40)]):
+retail_facades = [o for o in list(bpy.data.objects) if o.name == "Retail upper facade"]
+for index, facade in enumerate(retail_facades):
+    pos = facade.matrix_world.translation
+    x, y = pos.x, pos.y
     awning_mat = shopfront_colors[index % len(shopfront_colors)]
     cube("Retail identity | projecting awning", (x, y-6.25, 3.45), (5.8, 1.15, 0.18), awning_mat, 0.06)
     for dx in (-2.65, 2.65):
@@ -445,14 +447,16 @@ for index, (x, y) in enumerate([(-78,-100), (-18,-40), (42,20), (102,80),
     cube("Retail identity | backlit sign panel", (x, y-6.15, 4.05), (4.9, 0.16, 0.52), dark_concrete, 0.035)
     cube("Retail identity | luminous sign insert", (x, y-6.245, 4.05), (4.35, 0.035, 0.10), white_concrete, 0.015)
 
-# Rooftop silhouettes: water tanks, satellite dishes and antenna masts.
-for index, (x, y) in enumerate([(-102,-82), (-42,-22), (18,38), (78,98),
-                                 (-82,98), (-22,38), (38,-22), (98,-82)]):
-    cylinder("Roof detail | water tank", (x, y, 20.0), 1.05, 2.1, metal, 24)
-    cylinder("Roof detail | tank top cap", (x, y, 21.12), 1.0, 0.14, white_concrete, 24)
-    cylinder("Roof detail | antenna mast", (x+2.2, y+1.5, 22.0), 0.035, 4.0, metal, 10)
-    for z in (21.2, 22.0, 22.8):
-        cube("Roof detail | antenna crossbar", (x+2.2, y+1.5, z), (0.9, 0.045, 0.045), metal, 0.01)
+# Rooftop silhouettes are placed relative to real roof surfaces, never floating over streets.
+roof_surfaces = [o for o in list(bpy.data.objects) if o.name == "Roof membrane"]
+for index, roof in enumerate(roof_surfaces):
+    pos = roof.matrix_world.translation
+    x, y, z = pos.x, pos.y, pos.z + 1.35
+    cylinder("Roof detail | water tank", (x+3.0, y+1.8, z), 0.82, 1.65, metal, 24)
+    cylinder("Roof detail | tank top cap", (x+3.0, y+1.8, z+0.86), 0.78, 0.12, white_concrete, 24)
+    cylinder("Roof detail | antenna mast", (x-3.0, y+1.8, z+0.8), 0.035, 3.6, metal, 10)
+    for dz in (-0.4, 0.4, 1.2):
+        cube("Roof detail | antenna crossbar", (x-3.0, y+1.8, z+0.8+dz), (0.85, 0.045, 0.045), metal, 0.01)
 
 # Plaza upgrades: layered paving bands, lighting plinths and seating islands.
 for ring_size in (18.0, 20.0):
