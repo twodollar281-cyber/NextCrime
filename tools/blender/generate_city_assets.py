@@ -224,12 +224,17 @@ bpy.ops.export_scene.fbx(
 print("NEXTCRIME_FBX_EXPORTED=" + fbx_out)
 
 os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
-bpy.ops.export_scene.gltf(
-    filepath=OUT,
-    export_format="GLB",
-    use_selection=False,
-    export_apply=True,
-    export_materials="EXPORT",
-)
-print("NEXTCRIME_GLTF_EXPORTED=" + OUT)
+try:
+    bpy.ops.export_scene.gltf(
+        filepath=OUT,
+        export_format="GLB",
+        use_selection=False,
+        export_apply=True,
+        export_materials="EXPORT",
+    )
+    print("NEXTCRIME_GLTF_EXPORTED=" + OUT)
+except Exception as exc:
+    # FBX is the required Unity deliverable. A missing optional glTF Python
+    # dependency must not discard the native FBX and editable BLEND outputs.
+    print("NEXTCRIME_GLTF_EXPORT_SKIPPED=" + str(exc))
 print("NEXTCRIME_BLEND_EXPORTED=" + blend_out)
