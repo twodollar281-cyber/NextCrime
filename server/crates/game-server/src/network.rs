@@ -271,13 +271,13 @@ mod tests {
 
     #[test]
     fn movement_decoder_rejects_non_finite_values() {
-        let payload = [f32::NAN.to_le_bytes(), 0.0_f32.to_le_bytes(), 0.0_f32.to_le_bytes()].concat();
+        let payload = [\n            f32::NAN.to_le_bytes(),\n            0.0_f32.to_le_bytes(),\n            0.0_f32.to_le_bytes(),\n        ]\n        .concat();
         assert!(decode_movement(&payload).is_none());
     }
 
     #[test]
     fn snapshot_contains_player_id_and_position() {
-        let payload = encode_snapshot(9, Vec3 { x: 1.0, y: 2.0, z: 3.0 });
+        let payload = encode_snapshot(\n            9,\n            Vec3 {\n                x: 1.0,\n                y: 2.0,\n                z: 3.0,\n            },\n        );
         assert_eq!(u64::from_le_bytes(payload[..8].try_into().unwrap()), 9);
         assert_eq!(f32::from_le_bytes(payload[8..12].try_into().unwrap()), 1.0);
         assert_eq!(f32::from_le_bytes(payload[12..16].try_into().unwrap()), 2.0);
