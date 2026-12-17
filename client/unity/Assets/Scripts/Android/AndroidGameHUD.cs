@@ -25,7 +25,7 @@ namespace NextCrime
         private Text mapLabel;
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
-        private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel;
+        private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, miniMapFrame;
         private readonly List<Selectable> hudButtons = new List<Selectable>();
         private bool inVehicle;
         private bool settingsOpen;
@@ -37,6 +37,7 @@ namespace NextCrime
         {
             if(forceLandscape) Screen.orientation=ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout=SleepTimeout.NeverSleep;
+            enableHaptics=PlayerPrefs.GetInt("NextCrime.Haptics",1)==1;
             Build();
         }
 
@@ -52,8 +53,9 @@ namespace NextCrime
         private void Build()
         {
             var existing=FindObjectOfType<EventSystem>();
-            if(existing==null){var es=new GameObject("Android EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));}
+            if(existing==null){var es=new GameObject("Android EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));DontDestroyOnLoad(es);}
             var go=new GameObject("NextCrime Android HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            go.transform.SetParent(transform,false);
             canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
             var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
@@ -72,6 +74,8 @@ namespace NextCrime
             Label("NEXTCRIME",top,new Vector2(.5f,.67f),new Vector2(0,0),new Vector2(0,0),24,Color.white,TextAnchor.MiddleCenter);
             mapLabel=Label("N  •  CITY",top,new Vector2(.5f,.25f),new Vector2(0,0),new Vector2(0,0),14,new Color(.65f,.78f,.9f),TextAnchor.MiddleCenter);
             if(showMiniMap) BuildMiniMap();
+            var phone=MakeButton("PHONE",root,new Vector2(0,1),new Vector2(0,1),new Vector2(92,-70),new Vector2(150,72),panel,15);
+            phone.onClick.AddListener(TogglePhone);
             var pause=MakeButton("Ⅱ",root,new Vector2(1,1),new Vector2(1,1),new Vector2(-72,-70),new Vector2(88,76),accent,26);
             pause.onClick.AddListener(TogglePause);
         }
@@ -80,6 +84,7 @@ namespace NextCrime
         private void BuildMiniMap()
         {
             var frame=Panel("Mini map frame",root,new Vector2(1,1),new Vector2(1,1),new Vector2(-128,-190),new Vector2(184,148),new Color(.025f,.07f,.11f,.92f));
+            miniMapFrame=frame.gameObject;
             var raw=MakeRect("Mini map view",frame);raw.anchorMin=new Vector2(.04f,.06f);raw.anchorMax=new Vector2(.96f,.94f);raw.offsetMin=raw.offsetMax=Vector2.zero;
             var image=raw.gameObject.AddComponent<RawImage>();
             miniMapTexture=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32);miniMapTexture.name="NextCrime MiniMap";miniMapTexture.Create();image.texture=miniMapTexture;
@@ -150,7 +155,7 @@ namespace NextCrime
             settingsPanel=Overlay("MOBILE SETTINGS");
             AddOverlayButton(settingsPanel.transform,"HUD SIZE  •  tap to cycle",CycleHudScale);
             AddOverlayButton(settingsPanel.transform,"EDIT HUD  •  drag controls",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
-            AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;});
+            AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();});
             AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);pausePanel.SetActive(true);});
             pausePanel.SetActive(false);settingsPanel.SetActive(false);
         }
