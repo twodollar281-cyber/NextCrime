@@ -32,22 +32,57 @@ namespace NextCrime.Presentation
                 }
                 if(follow!=null)follow.SetTarget(player.transform);
             }
-            foreach(var enter in Object.FindObjectsOfType<VehicleEnterExitController>())
-                if(enter.GetComponent<ArcadeVehicleDriveController>()==null)
+            foreach(var enter in Object.FindObjectsOfType<VehicleEnterExitController>()) WireVehicle(enter);
+            foreach(var item in Object.FindObjectsOfType<Transform>())
+            {
+                string n=item.name.ToLowerInvariant();
+                if(item.parent==null && (n.Contains("nextcrime vehicle")||n.Contains("police suv")||n.Contains("police interceptor")||n.Contains("hypercar")||n.Contains("sports bike")||n.Contains("motorcycle")||n.Contains("performance sedan")||n.Contains("luxury sports coupe")||n.Contains("urban suv")))
                 {
-                    var body=enter.GetComponent<Rigidbody>();if(body==null)body=enter.gameObject.AddComponent<Rigidbody>();
-                    body.mass=1350f;body.interpolation=RigidbodyInterpolation.Interpolate;
-                    var mesh=enter.GetComponent<MeshCollider>();
-                    if(mesh!=null)mesh.convex=true;
-                    if(enter.GetComponent<Collider>()==null)enter.gameObject.AddComponent<BoxCollider>();
-                    enter.gameObject.AddComponent<ArcadeVehicleDriveController>();
+                    var enter=item.GetComponent<VehicleEnterExitController>();if(enter==null)enter=item.gameObject.AddComponent<VehicleEnterExitController>();
+                    WireVehicle(enter);
                 }
+            }
             if(Object.FindObjectOfType<NextCrimeOpeningSequence>()==null)
             {
                 var cinematic=new GameObject("NextCrime Opening Sequence");
                 Object.DontDestroyOnLoad(cinematic);
                 cinematic.AddComponent<NextCrimeOpeningSequence>();
             }
+        }
+        private static void WireVehicle(VehicleEnterExitController enter)
+        {
+            var root=enter.transform;
+            var renderers=root.GetComponentsInChildren<Renderer>();
+            Bounds bounds=new Bounds(Vector3.zero,new Vector3(2f,1.5f,4.5f));
+            if(renderers.Length>0){bounds=renderers[0].bounds;for(int n=1;n<renderers.Length;n++)bounds.Encapsulate(renderers[n].bounds);}
+            var body=root.GetComponent<Rigidbody>();if(body==null)body=root.gameObject.AddComponent<Rigidbody>();
+            bool bike=root.name.ToLowerInvariant().Contains("bike")||root.name.ToLowerInvariant().Contains("motorcycle");
+            body.mass=bike?240f:1350f;body.interpolation=RigidbodyInterpolation.Interpolate;
+            var rootCollider=root.GetComponent<Collider>();
+            if(rootCollider==null)
+            {
+                var box=root.gameObject.AddComponent<BoxCollider>();
+                box.center=root.InverseTransformPoint(bounds.center);
+                Vector3 size=root.InverseTransformVector(bounds.size);box.size=new Vector3(Mathf.Abs(size.x),Mathf.Abs(size.y),Mathf.Abs(size.z));
+            }
+            var hinge=root.GetComponentInChildren<Transform>(true);
+            if(hinge!=null && hinge==root)hinge=null;
+            Transform door=null;
+            foreach(var child in root.GetComponentsInChildren<Transform>(true))
+                if(child.name.ToUpperInvariant().Contains("DOOR_HINGE")&&child.name.ToLowerInvariant().Contains("left")){door=child;break;}
+            Vector3 center=root.InverseTransformPoint(bounds.center);
+            Vector3 sizeLocal=root.InverseTransformVector(bounds.size);
+            float halfWidth=Mathf.Max(.55f,Mathf.Abs(sizeLocal.x)*.5f);
+            Transform seat=FindOrCreate(root,"NC_DRIVER_SEAT",center+new Vector3(-halfWidth*.35f,Mathf.Max(.65f,sizeLocal.y*.18f),bike?0f:.15f));
+            Transform exit=FindOrCreate(root,"NC_EXIT_POINT",seat.localPosition+new Vector3(-halfWidth*1.25f,-.55f,0f));
+            Transform camera=FindOrCreate(root,"NC_SEATED_CAMERA",seat.localPosition+new Vector3(0,.62f,.35f));
+            if(enter.driverDoorHinge==null)enter.Configure(door,seat,exit,camera);
+            if(root.GetComponent<ArcadeVehicleDriveController>()==null)root.gameObject.AddComponent<ArcadeVehicleDriveController>();
+        }
+        private static Transform FindOrCreate(Transform parent,string name,Vector3 localPosition)
+        {
+            var found=parent.Find(name);if(found!=null)return found;
+            var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=localPosition;go.transform.localRotation=Quaternion.identity;return go.transform;
         }
         private static GameObject CreatePrototypePlayer()
         {
