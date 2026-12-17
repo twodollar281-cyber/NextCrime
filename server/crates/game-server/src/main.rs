@@ -5,7 +5,7 @@ mod network;
 
 fn response_for(path: &str) -> (&'static str, &'static str) {
     match path {
-        "/" => ("200 OK", r#"{"service":"nextcrime-server","stage":"multiplayer-prototype","udp":true}"#),
+        "/" => (\n            "200 OK",\n            r#"{"service":"nextcrime-server","stage":"multiplayer-prototype","udp":true}"#,\n        ),
         "/health" => ("200 OK", r#"{"status":"ok"}"#),
         _ => ("404 Not Found", r#"{"error":"not_found"}"#),
     }
