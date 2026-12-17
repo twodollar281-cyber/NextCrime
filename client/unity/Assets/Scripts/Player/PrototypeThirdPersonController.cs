@@ -24,10 +24,13 @@ namespace NextCrime
         {
             if(view==null)return;
             float h=Input.GetAxisRaw("Horizontal"),v=Input.GetAxisRaw("Vertical");
+            Vector2 touch=AndroidMobileInput.Move;
+            if(touch.sqrMagnitude>.0025f){h=touch.x;v=touch.y;}
             Vector3 forward=Vector3.ProjectOnPlane(view.forward,Vector3.up).normalized;
             Vector3 right=Vector3.ProjectOnPlane(view.right,Vector3.up).normalized;
             Vector3 direction=Vector3.ClampMagnitude(forward*v+right*h,1f);
-            float speed=Input.GetKey(KeyCode.LeftShift)?sprintSpeed:moveSpeed;
+            bool sprint=AndroidMobileInput.SprintHeld||Input.GetKey(KeyCode.LeftShift);
+            float speed=sprint?sprintSpeed:moveSpeed;
             if(direction.sqrMagnitude>.001f)
             {
                 Quaternion target=Quaternion.LookRotation(direction,Vector3.up);
