@@ -208,19 +208,17 @@ bpy.ops.wm.save_as_mainfile(filepath=blend_out)
 # FBX is Unity's native model-import path; GLB remains useful for previews/web tooling.
 fbx_out = os.environ.get("NEXTCRIME_FBX_EXPORT", OUT.rsplit(".", 1)[0] + ".fbx")
 os.makedirs(os.path.dirname(fbx_out) or ".", exist_ok=True)
-bpy.ops.export_scene.fbx(
-    filepath=fbx_out,
-    use_selection=False,
-    object_types={"MESH", "EMPTY"},
-    use_mesh_modifiers=True,
-    apply_scale_options="FBX_SCALE_ALL",
-    axis_forward="-Z",
-    axis_up="Y",
-    add_leaf_bones=False,
-    bake_anim=False,
-    path_mode="COPY",
-    embed_textures=True,
-)
+fbx_operator = bpy.ops.export_scene.fbx
+fbx_options = {
+    "filepath": fbx_out, "use_selection": False,
+    "object_types": {"MESH", "EMPTY"}, "use_mesh_modifiers": True,
+    "apply_scale_options": "FBX_SCALE_ALL", "axis_forward": "-Z",
+    "axis_up": "Y", "add_leaf_bones": False, "bake_anim": False,
+    "path_mode": "COPY", "embed_textures": True,
+}
+fbx_properties = {p.identifier for p in fbx_operator.get_rna_type().properties}
+fbx_options = {key: value for key, value in fbx_options.items() if key in fbx_properties}
+fbx_operator(**fbx_options)
 print("NEXTCRIME_FBX_EXPORTED=" + fbx_out)
 
 os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
