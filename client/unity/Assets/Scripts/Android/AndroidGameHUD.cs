@@ -1,0 +1,222 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using System.Collections.Generic;
+
+namespace NextCrime
+{
+    /// <summary>
+    /// Builds a responsive, landscape-first Android HUD at runtime.
+    /// Add once to the gameplay scene; no hand-authored canvas is required.
+    /// </summary>
+    [DefaultExecutionOrder(-100)]
+    public sealed class AndroidGameHUD : MonoBehaviour
+    {
+        [Header("Presentation")]
+        [SerializeField] private bool forceLandscape = true;
+        [SerializeField] private bool showMiniMap = true;
+        [SerializeField] private bool enableHaptics = true;
+        [SerializeField] private Color accent = new Color(.12f,.62f,.96f,1f);
+        [SerializeField] private Color panel = new Color(.035f,.065f,.10f,.78f);
+
+        private Canvas canvas;
+        private RectTransform root;
+        private Text modeLabel;
+        private Text mapLabel;
+        private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel;
+        private readonly List<Selectable> hudButtons = new List<Selectable>();
+        private bool inVehicle;
+        private bool settingsOpen;
+        private float lastTap;
+        private const float DoubleTapWindow=.28f;
+
+        private void Awake()
+        {
+            if(forceLandscape) Screen.orientation=ScreenOrientation.LandscapeLeft;
+            Screen.sleepTimeout=SleepTimeout.NeverSleep;
+            Build();
+        }
+
+        private void Update()
+        {
+            if(Input.GetKeyDown(KeyCode.Escape)) TogglePause();
+            if(Input.GetKeyDown(KeyCode.JoystickButton7)) TogglePause();
+            if(AndroidMobileInput.PausePressed) TogglePause();
+            if(showMiniMap && mapLabel!=null)
+                mapLabel.text=GetCompass()+"  •  CITY";
+        }
+
+        private void Build()
+        {
+            var existing=FindObjectOfType<EventSystem>();
+            if(existing==null){var es=new GameObject("Android EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));}
+            var go=new GameObject("NextCrime Android HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
+            var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
+            root=MakeRect("HUD Root",canvas.transform);Stretch(root);
+            BuildTopBar();
+            BuildMovement();
+            BuildOnFootActions();
+            BuildVehicleControls();
+            BuildPauseAndSettings();
+            SwitchVehicleMode(false);
+        }
+
+        private void BuildTopBar()
+        {
+            var top=Panel("Top status",root,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-58),new Vector2(650,82),panel);
+            Label("NEXTCRIME",top,new Vector2(.5f,.67f),new Vector2(0,0),new Vector2(0,0),24,Color.white,TextAnchor.MiddleCenter);
+            mapLabel=Label("N  •  CITY",top,new Vector2(.5f,.25f),new Vector2(0,0),new Vector2(0,0),14,new Color(.65f,.78f,.9f),TextAnchor.MiddleCenter);
+            var pause=MakeButton("Ⅱ",root,new Vector2(1,1),new Vector2(1,1),new Vector2(-72,-70),new Vector2(88,76),accent,26);
+            pause.onClick.AddListener(TogglePause);
+        }
+
+        private void BuildMovement()
+        {
+            var stick=Panel("Movement joystick",root,new Vector2(0,0),new Vector2(0,0),new Vector2(178,172),new Vector2(260,260),new Color(.05f,.12f,.19f,.42f));
+            var center=Panel("Joystick thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(108,108),new Color(.18f,.55f,.82f,.72f));
+            var joy=center.gameObject.AddComponent<AndroidJoystick>();
+            joy.Initialize(stick,center);
+            Label("MOVE",stick,new Vector2(.5f,0),new Vector2(0,14),Vector2.zero,13,new Color(.72f,.84f,.94f),TextAnchor.MiddleCenter);
+            // Transparent right-side swipe area controls camera without blocking buttons.
+            var look=MakeRect("Camera swipe area",root);
+            look.anchorMin=new Vector2(.43f,.12f);look.anchorMax=new Vector2(.98f,.88f);
+            look.offsetMin=Vector2.zero;look.offsetMax=Vector2.zero;
+            var image=look.gameObject.AddComponent<Image>();image.color=new Color(1,1,1,.001f);image.raycastTarget=true;
+            var swipe=look.gameObject.AddComponent<AndroidLookSwipe>();swipe.SetHUD(this);
+        }
+
+        private void BuildOnFootActions()
+        {
+            onFootGroup=new GameObject("On foot actions",typeof(RectTransform));onFootGroup.transform.SetParent(root,false);
+            var rt=onFootGroup.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
+            HoldButton("SPRINT",onFootGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(380,115),new Vector2(142,76),new Color(.12f,.42f,.67f,.88f),()=>AndroidMobileInput.SprintHeld=true,()=>AndroidMobileInput.SprintHeld=false,14);
+            ActionButton("JUMP",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-150,145),new Vector2(112,92),accent,()=>AndroidMobileInput.JumpPressed=true,15);
+            HoldButton("AIM",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-285,80),new Vector2(102,74),panel,()=>AndroidMobileInput.AimHeld=true,()=>AndroidMobileInput.AimHeld=false,13);
+            HoldButton("FIRE",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-155,265),new Vector2(118,100),new Color(.78f,.20f,.19f,.92f),()=>AndroidMobileInput.FireHeld=true,()=>AndroidMobileInput.FireHeld=false,16);
+            ActionButton("RELOAD",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-300,280),new Vector2(104,66),panel,()=>AndroidMobileInput.ReloadPressed=true,12);
+            ActionButton("WEAPON",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-300,190),new Vector2(104,66),panel,()=>AndroidMobileInput.ChangeWeaponPressed=true,12);
+            ActionButton("USE",onFootGroup.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,80),new Vector2(108,68),new Color(.12f,.48f,.35f,.9f),()=>AndroidMobileInput.InteractPressed=true,14);
+        }
+
+        private void BuildVehicleControls()
+        {
+            vehicleGroup=new GameObject("Vehicle controls",typeof(RectTransform));vehicleGroup.transform.SetParent(root,false);
+            var rt=vehicleGroup.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
+            HoldButton("STEER ◀",vehicleGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(155,150),new Vector2(118,82),panel,()=>AndroidMobileInput.Steering=-1,()=>AndroidMobileInput.Steering=0,13);
+            HoldButton("STEER ▶",vehicleGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(285,150),new Vector2(118,82),panel,()=>AndroidMobileInput.Steering=1,()=>AndroidMobileInput.Steering=0,13);
+            HoldButton("BRAKE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-285,120),new Vector2(126,82),new Color(.75f,.28f,.18f,.9f),()=>AndroidMobileInput.BrakeHeld=true,()=>AndroidMobileInput.BrakeHeld=false,14);
+            HoldButton("THROTTLE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-145,190),new Vector2(126,112),accent,()=>AndroidMobileInput.Throttle=1,()=>AndroidMobileInput.Throttle=0,14);
+            HoldButton("HANDBRAKE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-285,225),new Vector2(126,72),panel,()=>AndroidMobileInput.HandbrakeHeld=true,()=>AndroidMobileInput.HandbrakeHeld=false,12);
+            ActionButton("EXIT",vehicleGroup.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,80),new Vector2(112,68),new Color(.72f,.22f,.18f,.94f),()=>AndroidMobileInput.InteractPressed=true,14);
+        }
+
+        private void BuildPauseAndSettings()
+        {
+            pausePanel=Overlay("PAUSED");
+            AddOverlayButton(pausePanel.transform,"RESUME",()=>TogglePause());
+            AddOverlayButton(pausePanel.transform,"SETTINGS",()=>{settingsOpen=true;settingsPanel.SetActive(true);pausePanel.SetActive(false);});
+            AddOverlayButton(pausePanel.transform,"CLOSE",()=>TogglePause());
+            settingsPanel=Overlay("MOBILE SETTINGS");
+            AddOverlayButton(settingsPanel.transform,"HUD SIZE  •  tap to cycle",CycleHudScale);
+            AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;});
+            AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);pausePanel.SetActive(true);});
+            pausePanel.SetActive(false);settingsPanel.SetActive(false);
+        }
+
+        private GameObject Overlay(string title)
+        {
+            var overlay=Panel(title,root,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(520,500),new Color(.025f,.045f,.075f,.97f)).gameObject;
+            Label(title,overlay.transform,new Vector2(.5f,1),new Vector2(0,-55),Vector2.zero,26,Color.white,TextAnchor.MiddleCenter);
+            return overlay;
+        }
+        private void AddOverlayButton(Transform parent,string title,UnityEngine.Events.UnityAction action)
+        {
+            int index=parent.childCount-1;
+            var b=MakeButton(title,parent,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-130-index*92),new Vector2(390,70),new Color(.10f,.23f,.34f,.98f),17);
+            b.onClick.AddListener(action);
+        }
+        private void TogglePause()
+        {
+            if(settingsOpen){settingsOpen=false;settingsPanel.SetActive(false);}
+            bool show=!pausePanel.activeSelf;pausePanel.SetActive(show);
+            Time.timeScale=show?0f:1f;
+        }
+        private void CycleHudScale()
+        {
+            float s=canvas.scaleFactor;
+            canvas.transform.localScale=Vector3.one*(s>1.15f?1f:s+.08f);
+        }
+        public void SetLook(Vector2 delta){AndroidMobileInput.Look=delta;}
+        public void SwitchVehicleMode(bool value)
+        {
+            inVehicle=value;
+            if(onFootGroup!=null)onFootGroup.SetActive(!value);
+            if(vehicleGroup!=null)vehicleGroup.SetActive(value);
+        }
+        private void HoldButton(string text,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,UnityEngine.Events.UnityAction down,UnityEngine.Events.UnityAction up,int font)
+        {
+            var b=MakeButton(text,parent,amin,amax,pos,size,color,font);
+            var trigger=b.gameObject.AddComponent<EventTrigger>();
+            AddTrigger(trigger,EventTriggerType.PointerDown,_=>down());
+            AddTrigger(trigger,EventTriggerType.PointerUp,_=>up());
+            AddTrigger(trigger,EventTriggerType.PointerExit,_=>up());
+        }
+        private void ActionButton(string text,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,UnityEngine.Events.UnityAction action,int font)
+        {MakeButton(text,parent,amin,amax,pos,size,color,font).onClick.AddListener(()=>{action();Pulse();});}
+        private void Pulse(){if(enableHaptics && Time.unscaledTime-lastTap>DoubleTapWindow){Handheld.Vibrate();lastTap=Time.unscaledTime;}}
+        private Button MakeButton(string title,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,int font)
+        {
+            var rect=MakeRect(title,parent);rect.anchorMin=amin;rect.anchorMax=amax;rect.anchoredPosition=pos;rect.sizeDelta=size;
+            var image=rect.gameObject.AddComponent<Image>();image.color=color;
+            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;
+            var colors=button.colors;colors.normalColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.18f);colors.pressedColor=Color.Lerp(color,Color.black,.2f);button.colors=colors;
+            var label=Label(title,rect,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,font,Color.white,TextAnchor.MiddleCenter);
+            label.fontStyle=FontStyle.Bold;label.raycastTarget=false;
+            hudButtons.Add(button);return button;
+        }
+        private RectTransform Panel(string name,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color)
+        {
+            var r=MakeRect(name,parent);r.anchorMin=amin;r.anchorMax=amax;r.anchoredPosition=pos;r.sizeDelta=size;
+            var image=r.gameObject.AddComponent<Image>();image.color=color;return r;
+        }
+        private Text Label(string value,Transform parent,Vector2 amin,Vector2 pos,Vector2 size,int font,Color color,TextAnchor align)
+        {
+            var r=MakeRect(value,parent);r.anchorMin=amin;r.anchorMax=amin;r.anchoredPosition=pos;r.sizeDelta=size;
+            var t=r.gameObject.AddComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=font;t.color=color;t.alignment=align;t.horizontalOverflow=HorizontalWrapMode.Overflow;t.verticalOverflow=VerticalWrapMode.Overflow;return t;
+        }
+        private RectTransform MakeRect(string name,Transform parent)
+        {var g=new GameObject(name,typeof(RectTransform));g.transform.SetParent(parent,false);return g.GetComponent<RectTransform>();}
+        private void Stretch(RectTransform r){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=r.offsetMax=Vector2.zero;}
+        private void AddTrigger(EventTrigger t,EventTriggerType type,System.Action<BaseEventData> action)
+        {var e=new EventTrigger.Entry{eventID=type};e.callback.AddListener(d=>action(d));t.triggers.Add(e);}
+        private string GetCompass()
+        {
+            var cam=Camera.main;if(cam==null)return "N";
+            float y=cam.transform.eulerAngles.y;string[] dirs={"N","NE","E","SE","S","SW","W","NW"};
+            return dirs[Mathf.RoundToInt(y/45f)%8];
+        }
+    }
+
+    public sealed class AndroidJoystick : MonoBehaviour,IPointerDownHandler,IPointerUpHandler,IDragHandler
+    {
+        private RectTransform area,thumb;private Vector2 origin;private float radius;
+        public void Initialize(RectTransform a,RectTransform t){area=a;thumb=t;radius=Mathf.Min(a.sizeDelta.x,a.sizeDelta.y)*.34f;}
+        public void OnPointerDown(PointerEventData e){OnDrag(e);}
+        public void OnDrag(PointerEventData e)
+        {
+            if(area==null)return;RectTransformUtility.ScreenPointToLocalPointInRectangle(area,e.position,e.pressEventCamera,out var p);
+            origin=Vector2.zero;Vector2 v=Vector2.ClampMagnitude(p-origin,radius);thumb.anchoredPosition=v;
+            AndroidMobileInput.Move=v/radius;
+        }
+        public void OnPointerUp(PointerEventData e){AndroidMobileInput.Move=Vector2.zero;if(thumb!=null)thumb.anchoredPosition=Vector2.zero;}
+    }
+
+    public sealed class AndroidLookSwipe : MonoBehaviour,IBeginDragHandler,IDragHandler
+    {
+        private AndroidGameHUD hud;public void SetHUD(AndroidGameHUD value){hud=value;}
+        public void OnBeginDrag(PointerEventData e){}
+        public void OnDrag(PointerEventData e){if(hud!=null)hud.SetLook(e.delta*.12f);}
+    }
+}
