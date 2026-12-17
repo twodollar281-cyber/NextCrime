@@ -20,6 +20,7 @@ namespace NextCrime
         {
             if(target==null)return;
             Vector2 look=AndroidMobileInput.Look;
+            AndroidMobileInput.Look=Vector2.zero;
             yaw+=look.x*touchSensitivity;
             pitch=Mathf.Clamp(pitch-look.y*touchSensitivity,minPitch,maxPitch);
             Vector3 lookPoint=target.position+Vector3.up*lookHeight;
