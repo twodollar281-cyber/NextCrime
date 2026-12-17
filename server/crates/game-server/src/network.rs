@@ -1,5 +1,5 @@
 use crate::{InputCommand, PlayerState, Vec3};
-use std::collections::HashMap;
+use std::collections::{hash_map::Entry, HashMap};
 use std::io;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
@@ -146,24 +146,29 @@ pub async fn run_udp() -> io::Result<()> {
 
                 match packet.kind {
                     HELLO if packet.session_id == 0 && packet.payload.is_empty() => {
-                        if !sessions.contains_key(&peer) {
-                            if sessions.len() >= MAX_SESSIONS {
-                                continue;
+                        let at_capacity = sessions.len() >= MAX_SESSIONS;
+                        let session_id = match sessions.entry(peer) {
+                            Entry::Occupied(entry) => entry.get().id,
+                            Entry::Vacant(entry) => {
+                                if at_capacity {
+                                    continue;
+                                }
+                                let id = next_session_id;
+                                let Some(next_id) = next_session_id.checked_add(1) else {
+                                    eprintln!("session id space exhausted");
+                                    continue;
+                                };
+                                next_session_id = next_id;
+                                entry.insert(Session::new(id, now));
+                                id
                             }
-                            let id = next_session_id;
-                            let Some(next_id) = next_session_id.checked_add(1) else {
-                                eprintln!("session id space exhausted");
-                                continue;
-                            };
-                            next_session_id = next_id;
-                            sessions.insert(peer, Session::new(id, now));
-                        }
+                        };
                         if let Some(session) = sessions.get_mut(&peer) {
                             session.last_packet_at = now;
-                            let response = encode_packet(WELCOME, session.id, 0, &[])
-                                .expect("empty welcome packet is within protocol limits");
-                            let _ = socket.send_to(&response, peer).await;
                         }
+                        let response = encode_packet(WELCOME, session_id, 0, &[])
+                            .expect("empty welcome packet is within protocol limits");
+                        let _ = socket.send_to(&response, peer).await;
                     }
                     INPUT => {
                         let Some(movement) = decode_movement(packet.payload) else {
