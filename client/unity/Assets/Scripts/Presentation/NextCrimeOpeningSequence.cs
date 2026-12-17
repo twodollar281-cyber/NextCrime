@@ -22,22 +22,22 @@ namespace NextCrime.Presentation
             follow=gameCamera.GetComponent<PrototypeFollowCamera>();
             if(follow!=null)follow.enabled=false;
             Vector3 focus=player!=null?player.position:Vector3.zero;
-            Vector3 end=focus+new Vector3(0,3.2f,-7f);
-            Vector3 start=focus+new Vector3(-46f,31f,-58f);
-            Quaternion startRot=Quaternion.LookRotation(focus+Vector3.up*2f-start);
-            gameCamera.transform.SetPositionAndRotation(start,startRot);
+            Vector3[] shotStarts={focus+new Vector3(-58f,42f,-74f),focus+new Vector3(-34f,12f,-32f),focus+new Vector3(5f,4.5f,-15f)};
+            Vector3[] shotEnds={focus+new Vector3(38f,28f,-52f),focus+new Vector3(26f,10f,-24f),focus+new Vector3(-1.5f,3.2f,-7f)};
             BuildTitle();
             float elapsed=0;
             while(elapsed<duration&&!finished)
             {
                 elapsed+=Time.deltaTime;float t=Mathf.Clamp01(elapsed/duration);
-                float cinematic=Mathf.SmoothStep(0,1,t);
-                Vector3 orbit=start+(end-start)*cinematic;
-                orbit+=new Vector3(Mathf.Sin(t*Mathf.PI*1.25f)*8f,Mathf.Sin(t*Mathf.PI)*5f,0);
-                Vector3 look=focus+Vector3.up*Mathf.Lerp(5f,1.5f,t);
+                int shot=t<.36f?0:(t<.69f?1:2);
+                float local=shot==0?t/.36f:(shot==1?(t-.36f)/.33f:(t-.69f)/.31f);
+                float cinematic=Mathf.SmoothStep(0,1,Mathf.Clamp01(local));
+                Vector3 orbit=Vector3.Lerp(shotStarts[shot],shotEnds[shot],cinematic);
+                orbit+=new Vector3(Mathf.Sin(local*Mathf.PI)*4f,Mathf.Sin(local*Mathf.PI)*2f,0);
+                Vector3 look=focus+Vector3.up*(shot==0?7f:(shot==1?4f:1.6f));
                 gameCamera.transform.position=orbit;
-                gameCamera.transform.rotation=Quaternion.Slerp(startRot,Quaternion.LookRotation(look-orbit),cinematic);
-                if(t>.43f){float reveal=Mathf.Clamp01((t-.43f)/.22f);title.color=new Color(1,1,1,reveal);tagline.color=new Color(.63f,.82f,1,reveal);}
+                gameCamera.transform.rotation=Quaternion.LookRotation(look-orbit);
+                if(t>.55f){float reveal=Mathf.Clamp01((t-.55f)/.18f);title.color=new Color(1,1,1,reveal);tagline.color=new Color(.63f,.82f,1,reveal);}
                 if(t>.82f)group.alpha=Mathf.Clamp01((1-t)/.18f);
                 yield return null;
             }
