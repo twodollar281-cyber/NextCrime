@@ -47,29 +47,34 @@ namespace NextCrime.Editor
             city.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             city.transform.localScale = Vector3.one;
 
-            var camera = scene.GetRootGameObjects()
-                .Find(go => go.GetComponent<Camera>() != null);
-            if (camera == null)
+            var roots = scene.GetRootGameObjects();
+            var cameraObject = System.Array.Find(
+                roots, go => go.GetComponent<Camera>() != null);
+            if (cameraObject == null)
             {
-                camera = new GameObject("Art Preview Camera");
-                camera.AddComponent<Camera>();
-                camera.AddComponent<AudioListener>();
+                cameraObject = new GameObject("Art Preview Camera");
+                SceneManager.MoveGameObjectToScene(cameraObject, scene);
+                cameraObject.AddComponent<Camera>();
+                cameraObject.AddComponent<AudioListener>();
             }
 
-            var previewCamera = camera.GetComponent<Camera>();
+            var previewCamera = cameraObject.GetComponent<Camera>();
             previewCamera.clearFlags = CameraClearFlags.Skybox;
             previewCamera.fieldOfView = 48f;
             previewCamera.nearClipPlane = 0.1f;
             previewCamera.farClipPlane = 1000f;
-            camera.transform.position = new Vector3(72f, 52f, -92f);
-            camera.transform.rotation = Quaternion.LookRotation(
-                new Vector3(0f, 14f, 0f) - camera.transform.position,
+            cameraObject.transform.position = new Vector3(72f, 52f, -92f);
+            cameraObject.transform.rotation = Quaternion.LookRotation(
+                new Vector3(0f, 14f, 0f) - cameraObject.transform.position,
                 Vector3.up);
 
-            var directional = scene.GetRootGameObjects()
-                .Find(go => go.GetComponent<Light>() != null);
+            var directional = System.Array.Find(
+                roots, go => go.GetComponent<Light>() != null);
             if (directional == null)
+            {
                 directional = new GameObject("NextCrime | Art Preview Sun");
+                SceneManager.MoveGameObjectToScene(directional, scene);
+            }
 
             var sun = directional.GetComponent<Light>();
             if (sun == null)
@@ -100,7 +105,7 @@ namespace NextCrime.Editor
                 "The generated city FBX has been placed in a new art-preview scene:\n\n" +
                 ScenePath + "\n\n" +
                 "Open the scene and press Play to inspect the asset pack.",
-                "Open scene");
+                "OK");
         }
     }
 }
