@@ -40,10 +40,14 @@ namespace NextCrime.Combat
             ammo--;
             Vector3 origin=aimCamera.transform.position;
             Vector3 direction=aimCamera.transform.forward;
-            if(Physics.Raycast(origin,direction,out RaycastHit hit,range,~0,QueryTriggerInteraction.Ignore))
+            var hits=Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+            foreach(var hit in hits)
             {
+                if(hit.collider.transform.IsChildOf(transform))continue;
                 var receiver=hit.collider.GetComponentInParent<IDamageable>();
                 if(receiver!=null)receiver.TakeDamage(damage,gameObject);
+                break;
             }
             if(muzzle!=null)
             {
