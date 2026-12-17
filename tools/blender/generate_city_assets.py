@@ -63,11 +63,22 @@ def cube(name, loc, scale, mat, bevel=0.0):
         o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return o
 
+_cylinder_mesh_cache = {}
 def cylinder(name, loc, radius, depth, mat, vertices=24):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc)
-    o=bpy.context.object
-    o.name=name
-    if mat: o.data.materials.append(mat)
+    # Repeated poles, trunks, bins and wheels share mesh datablocks.
+    key=(round(float(radius),5),round(float(depth),5),int(vertices),mat.name if mat else "")
+    mesh=_cylinder_mesh_cache.get(key)
+    if mesh is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=(0,0,0))
+        template=bpy.context.object
+        mesh=template.data
+        mesh.name="NC shared cylinder | "+str(key)
+        if mat: mesh.materials.append(mat)
+        _cylinder_mesh_cache[key]=mesh
+        bpy.data.objects.remove(template,do_unlink=True)
+    o=bpy.data.objects.new(name,mesh)
+    bpy.context.collection.objects.link(o)
+    o.location=loc
     bevel=o.modifiers.new("Edge highlights","BEVEL")
     bevel.width=min(radius*0.12,0.06)
     bevel.segments=1
@@ -341,10 +352,61 @@ cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
 
 print("NEXTCRIME_CITY_GENERATED objects=" + str(len(bpy.data.objects)), flush=True)
 
-# Keep bevel modifiers live in the editable Blender source. The FBX exporter
-# evaluates modifiers during export, avoiding thousands of slow per-object
-# modifier-apply operations on this dense city scene.
-bpy.ops.object.select_all(action="SELECT")
+# Export-only optimization: evaluate exact original geometry (including
+# bevel/normal modifiers), then batch by 60m city sector and material.
+# The editable .blend remains untouched; no facade detail is removed.
+def build_sector_export_meshes(sector_size=60.0):
+    depsgraph=bpy.context.evaluated_depsgraph_get()
+    buckets={}
+    source_objects=[o for o in list(bpy.context.scene.objects) if o.type=="MESH"]
+    for obj in source_objects:
+        evaluated=obj.evaluated_get(depsgraph)
+        mesh=evaluated.to_mesh()
+        if not mesh:
+            continue
+        try:
+            world=evaluated.matrix_world
+            center=world.translation
+            sx=math.floor(center.x/sector_size)
+            sy=math.floor(center.y/sector_size)
+            transformed=[world @ v.co for v in mesh.vertices]
+            slots=list(mesh.materials)
+            for poly in mesh.polygons:
+                mat=slots[poly.material_index] if poly.material_index < len(slots) else None
+                mat_key=mat.name if mat else "__NC_DEFAULT__"
+                key=(sx,sy,mat_key)
+                bucket=buckets.setdefault(key,{"material":mat,"verts":[],"faces":[]})
+                base=len(bucket["verts"])
+                bucket["verts"].extend((v.x,v.y,v.z) for v in transformed)
+                bucket["faces"].append(tuple(base+i for i in poly.vertices))
+        finally:
+            evaluated.to_mesh_clear()
+    export_collection=bpy.data.collections.new("NEXTCRIME | optimized sector export")
+    bpy.context.scene.collection.children.link(export_collection)
+    created=[]
+    for (sx,sy,mat_key),data in buckets.items():
+        if not data["faces"]:
+            continue
+        mesh=bpy.data.meshes.new("NC sector mesh | %s | %d,%d"%(mat_key,sx,sy))
+        mesh.from_pydata(data["verts"],[],data["faces"])
+        if data["material"]:
+            mesh.materials.append(data["material"])
+        mesh.update()
+        obj=bpy.data.objects.new("NC_EXPORT_SECTOR_%d_%d_%s"%(sx,sy,mat_key),mesh)
+        export_collection.objects.link(obj)
+        created.append(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in created:
+        obj.select_set(True)
+    if created:
+        bpy.context.view_layer.objects.active=created[0]
+    print("NEXTCRIME_SECTOR_BATCHES="+str(len(created))+" SOURCE_OBJECTS="+str(len(source_objects)),flush=True)
+    return created
+
+optimized_export_objects=build_sector_export_meshes()
+
+# Export only the batched meshes; all original objects remain editable in .blend.
+
 
 # Keep an editable native source file alongside engine-ready exports.
 blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
@@ -357,7 +419,7 @@ fbx_out = os.environ.get("NEXTCRIME_FBX_EXPORT", OUT.rsplit(".", 1)[0] + ".fbx")
 os.makedirs(os.path.dirname(fbx_out) or ".", exist_ok=True)
 fbx_operator = bpy.ops.export_scene.fbx
 fbx_options = {
-    "filepath": fbx_out, "use_selection": False,
+    "filepath": fbx_out, "use_selection": True,
     "object_types": {"MESH", "EMPTY"}, "use_mesh_modifiers": True,
     "apply_scale_options": "FBX_SCALE_ALL", "axis_forward": "-Z",
     "axis_up": "Y", "add_leaf_bones": False, "bake_anim": False,
@@ -373,7 +435,7 @@ try:
     bpy.ops.export_scene.gltf(
         filepath=OUT,
         export_format="GLB",
-        use_selection=False,
+        use_selection=True,
         export_apply=True,
         export_materials="EXPORT",
     )
