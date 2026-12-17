@@ -23,9 +23,10 @@ namespace NextCrime
         private RectTransform root;
         private Text modeLabel;
         private Text mapLabel;
+        private Text missionLabel, playersLabel;
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
-        private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, miniMapFrame;
+        private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
         private readonly List<Selectable> hudButtons = new List<Selectable>();
         private bool inVehicle;
         private bool settingsOpen;
@@ -78,6 +79,9 @@ namespace NextCrime
             var top=Panel("Top status",root,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-58),new Vector2(650,82),panel);
             Label("NEXTCRIME",top,new Vector2(.5f,.67f),new Vector2(0,0),new Vector2(0,0),24,Color.white,TextAnchor.MiddleCenter);
             mapLabel=Label("N  •  CITY",top,new Vector2(.5f,.25f),new Vector2(0,0),new Vector2(0,0),14,new Color(.65f,.78f,.9f),TextAnchor.MiddleCenter);
+            missionFrame=Panel("Mission status",root,new Vector2(0,1),new Vector2(0,1),new Vector2(245,-160),new Vector2(390,54),panel).gameObject;
+            missionLabel=Label("",missionFrame.transform,new Vector2(.5f,.5f),Vector2.zero,new Vector2(360,44),15,Color.white,TextAnchor.MiddleLeft);
+            missionFrame.SetActive(false);
             if(showMiniMap) BuildMiniMap();
             var phone=MakeButton("PHONE",root,new Vector2(0,1),new Vector2(0,1),new Vector2(92,-70),new Vector2(150,72),panel,15);
             phone.onClick.AddListener(TogglePhone);
@@ -165,13 +169,29 @@ namespace NextCrime
             pausePanel.SetActive(false);settingsPanel.SetActive(false);
             phonePanel=Overlay("PHONE");
             AddOverlayButton(phonePanel.transform,"MINI MAP  •  show / hide",()=>{if(miniMapFrame!=null)miniMapFrame.SetActive(!miniMapFrame.activeSelf);});
+            AddOverlayButton(phonePanel.transform,"PLAYERS",()=>{phonePanel.SetActive(false);playersPanel.SetActive(true);});
             AddOverlayButton(phonePanel.transform,"EDIT CONTROLS",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
             AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsOpen=true;settingsReturnToPhone=true;settingsPanel.SetActive(true);});
             AddOverlayButton(phonePanel.transform,"CLOSE",TogglePhone);
-            phonePanel.SetActive(false);
+            playersPanel=Overlay("PLAYERS");
+            playersLabel=Label("Waiting for multiplayer roster",playersPanel.transform,new Vector2(.5f,.5f),new Vector2(0,-25),new Vector2(420,250),17,new Color(.78f,.86f,.94f),TextAnchor.UpperLeft);
+            AddOverlayButton(playersPanel.transform,"BACK",()=>{playersPanel.SetActive(false);phonePanel.SetActive(true);});
+            phonePanel.SetActive(false);playersPanel.SetActive(false);
         }
 
         private void TogglePhone(){if(phonePanel!=null)phonePanel.SetActive(!phonePanel.activeSelf);}
+        public void SetMissionStatus(string objective)
+        {
+            if(missionLabel==null||missionFrame==null)return;
+            missionLabel.text=objective;
+            missionFrame.SetActive(!string.IsNullOrEmpty(objective));
+        }
+        public void SetPlayerRoster(string[] playerNames)
+        {
+            if(playersLabel==null)return;
+            if(playerNames==null||playerNames.Length==0){playersLabel.text="No players connected";return;}
+            playersLabel.text=string.Join("\\n",playerNames);
+        }
 
         private GameObject Overlay(string title)
         {
