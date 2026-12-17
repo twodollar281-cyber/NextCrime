@@ -36,7 +36,7 @@ namespace NextCrime.Presentation
             foreach(var item in Object.FindObjectsOfType<Transform>())
             {
                 string n=item.name.ToLowerInvariant();
-                if((n.Contains("nextcrime vehicle")||n.Contains("police suv")||n.Contains("police interceptor")||n.Contains("hypercar")||n.Contains("sports bike")||n.Contains("motorcycle")||n.Contains("performance sedan")||n.Contains("luxury sports coupe")||n.Contains("urban suv")))
+                if(n.Contains("nextcrime vehicle"))
                 {
                     var enter=item.GetComponent<VehicleEnterExitController>();if(enter==null)enter=item.gameObject.AddComponent<VehicleEnterExitController>();
                     WireVehicle(enter);
