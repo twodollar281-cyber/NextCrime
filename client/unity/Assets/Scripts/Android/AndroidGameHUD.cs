@@ -23,7 +23,7 @@ namespace NextCrime
         private RectTransform root;
         private Text modeLabel;
         private Text mapLabel;
-        private Text missionLabel, playersLabel;
+        private Text missionLabel, playersLabel, vehicleSpeedLabel, combatLabel;
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
@@ -79,6 +79,9 @@ namespace NextCrime
             var top=Panel("Top status",root,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-58),new Vector2(650,82),panel);
             Label("NEXTCRIME",top,new Vector2(.5f,.67f),new Vector2(0,0),new Vector2(0,0),24,Color.white,TextAnchor.MiddleCenter);
             mapLabel=Label("N  •  CITY",top,new Vector2(.5f,.25f),new Vector2(0,0),new Vector2(0,0),14,new Color(.65f,.78f,.9f),TextAnchor.MiddleCenter);
+            combatLabel=Label("PISTOL  •  24 / 120",root,new Vector2(0,1),new Vector2(230,-108),new Vector2(300,42),17,Color.white,TextAnchor.MiddleLeft);
+            vehicleSpeedLabel=Label("0 KM/H",root,new Vector2(.5f,0),new Vector2(0,150),new Vector2(240,62),28,Color.white,TextAnchor.MiddleCenter);
+            vehicleSpeedLabel.gameObject.SetActive(false);
             missionFrame=Panel("Mission status",root,new Vector2(0,1),new Vector2(0,1),new Vector2(245,-160),new Vector2(390,54),panel).gameObject;
             missionLabel=Label("",missionFrame.transform,new Vector2(.5f,.5f),Vector2.zero,new Vector2(360,44),15,Color.white,TextAnchor.MiddleLeft);
             missionFrame.SetActive(false);
@@ -180,6 +183,8 @@ namespace NextCrime
         }
 
         private void TogglePhone(){if(phonePanel!=null)phonePanel.SetActive(!phonePanel.activeSelf);}
+        public void SetVehicleSpeed(float speed){if(vehicleSpeedLabel!=null)vehicleSpeedLabel.text=Mathf.RoundToInt(speed)+" KM/H";}
+        public void SetCombatStatus(string value){if(combatLabel!=null)combatLabel.text=value;}
         public void SetMissionStatus(string objective)
         {
             if(missionLabel==null||missionFrame==null)return;
@@ -223,6 +228,8 @@ namespace NextCrime
             inVehicle=value;
             if(onFootGroup!=null)onFootGroup.SetActive(!value);
             if(vehicleGroup!=null)vehicleGroup.SetActive(value);
+            if(vehicleSpeedLabel!=null)vehicleSpeedLabel.gameObject.SetActive(value);
+            if(combatLabel!=null)combatLabel.gameObject.SetActive(!value);
         }
         private void HoldButton(string text,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,UnityEngine.Events.UnityAction down,UnityEngine.Events.UnityAction up,int font)
         {
