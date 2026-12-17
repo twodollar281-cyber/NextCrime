@@ -360,6 +360,15 @@ cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
 
 print("NEXTCRIME_CITY_GENERATED objects=" + str(len(bpy.data.objects)), flush=True)
 
+# Export only the batched meshes; all original objects remain editable in .blend.
+
+
+# Keep an editable native source file alongside engine-ready exports.
+blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
+os.makedirs(os.path.dirname(blend_out) or ".", exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=blend_out)
+print("NEXTCRIME_BLEND_EXPORTED=" + blend_out, flush=True)
+
 # Export-only optimization: evaluate exact original geometry (including
 # bevel/normal modifiers), then batch by 60m city sector and material.
 # The editable .blend remains untouched; no facade detail is removed.
@@ -413,14 +422,7 @@ def build_sector_export_meshes(sector_size=60.0):
 
 optimized_export_objects=build_sector_export_meshes()
 
-# Export only the batched meshes; all original objects remain editable in .blend.
 
-
-# Keep an editable native source file alongside engine-ready exports.
-blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
-os.makedirs(os.path.dirname(blend_out) or ".", exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=blend_out)
-print("NEXTCRIME_BLEND_EXPORTED=" + blend_out, flush=True)
 
 # FBX is Unity's native model-import path; GLB remains useful for previews/web tooling.
 fbx_out = os.environ.get("NEXTCRIME_FBX_EXPORT", OUT.rsplit(".", 1)[0] + ".fbx")
