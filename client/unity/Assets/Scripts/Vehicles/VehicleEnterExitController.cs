@@ -35,6 +35,12 @@ namespace NextCrime.Vehicles
         private Quaternion cameraOriginalLocalRotation;
         private AndroidGameHUD hud;
 
+        public void Configure(Transform hinge,Transform seat,Transform exit,Transform cameraPoint)
+        {
+            driverDoorHinge=hinge;driverSeat=seat;exitPoint=exit;seatedCameraPoint=cameraPoint;
+            if(driverDoorHinge!=null)doorClosedRotation=driverDoorHinge.localRotation;
+        }
+
         private void Awake()
         {
             if (driverDoorHinge != null) doorClosedRotation = driverDoorHinge.localRotation;
@@ -71,7 +77,7 @@ namespace NextCrime.Vehicles
 
         private IEnumerator EnterVehicle()
         {
-            if (driverSeat == null || driverDoorHinge == null || player == null) yield break;
+            if (driverSeat == null || player == null) yield break;
             busy = true;
             if(hud==null)hud=FindObjectOfType<AndroidGameHUD>();
             if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
@@ -102,7 +108,7 @@ namespace NextCrime.Vehicles
 
         private IEnumerator ExitVehicle()
         {
-            if (exitPoint == null || driverDoorHinge == null || player == null) yield break;
+            if (exitPoint == null || player == null) yield break;
             busy = true;
             yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
             if (playerCamera != null)
