@@ -1,0 +1,202 @@
+import bpy
+import math
+import os
+from mathutils import Vector
+
+# NextCrime original modular urban asset pack.
+# Generated in Blender as real mesh geometry with PBR materials, bevels and facade detailing.
+OUT = os.environ.get("NEXTCRIME_EXPORT", "/tmp/nextcrime-city-assets.glb")
+
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+for datablocks in (bpy.data.materials, bpy.data.meshes, bpy.data.curves):
+    pass
+
+def material(name, color, metallic=0.0, roughness=0.55):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1.0)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1.0)
+    p.inputs["Metallic"].default_value = metallic
+    p.inputs["Roughness"].default_value = roughness
+    return m
+
+concrete = material("PBR | warm architectural limestone", (0.48, 0.43, 0.35), 0.0, 0.78)
+white_concrete = material("PBR | pale facade render", (0.72, 0.70, 0.64), 0.0, 0.72)
+dark_concrete = material("PBR | charcoal stone", (0.12, 0.15, 0.17), 0.0, 0.7)
+glass = material("PBR | blue tinted architectural glass", (0.045, 0.16, 0.21), 0.72, 0.16)
+glass_dark = material("PBR | dark storefront glass", (0.018, 0.045, 0.055), 0.62, 0.12)
+metal = material("PBR | brushed anodized aluminium", (0.28, 0.32, 0.34), 0.82, 0.28)
+wood = material("PBR | warm timber", (0.22, 0.105, 0.045), 0.0, 0.58)
+roofmat = material("PBR | roof membrane", (0.075, 0.085, 0.09), 0.12, 0.82)
+green = material("PBR | planted greenery", (0.055, 0.19, 0.095), 0.0, 0.9)
+asphalt = material("PBR | asphalt", (0.055, 0.065, 0.073), 0.0, 0.95)
+stone = material("PBR | sidewalk stone", (0.36, 0.35, 0.32), 0.0, 0.88)
+
+def cube(name, loc, scale, mat, bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.dimensions = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if mat:
+        o.data.materials.append(mat)
+    if bevel:
+        mod = o.modifiers.new("Soft architectural arris", "BEVEL")
+        mod.width = bevel
+        mod.segments = 3
+        mod.profile = 0.5
+        mod2 = o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    return o
+
+def cylinder(name, loc, radius, depth, mat, vertices=24):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc)
+    o=bpy.context.object
+    o.name=name
+    if mat: o.data.materials.append(mat)
+    bevel=o.modifiers.new("Edge highlights","BEVEL")
+    bevel.width=min(radius*0.12,0.06)
+    bevel.segments=2
+    o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+    return o
+
+def building_root(name, x, y):
+    root=bpy.data.objects.new(name,None)
+    bpy.context.collection.objects.link(root)
+    root.location=(x,y,0)
+    return root
+
+def parent(o, root):
+    o.parent=root
+    return o
+
+def box(root,name,x,y,z,sx,sy,sz,mat,bevel=0.025):
+    return parent(cube(name,(x,y,z),(sx,sy,sz),mat,bevel),root)
+
+def window(root,name,x,y,z,w,h,depth=0.10,frame=True):
+    # Recessed dark glazing with independent metal frame and horizontal transom.
+    box(root,name+" | recessed glazing",x,y,z,w,h,depth,glass,0.012)
+    if frame:
+        fw=max(0.045,w*0.055)
+        fh=max(0.045,h*0.035)
+        for dx in (-w/2,w/2):
+            box(root,name+" | vertical frame",x+dx,y,z,fw,h+0.07,depth*1.7,metal,0.008)
+        for dy in (-h/2,h/2):
+            box(root,name+" | horizontal frame",x,y+dy,z,w+0.07,fh,depth*1.7,metal,0.008)
+        box(root,name+" | transom",x,y-h*0.08,z,w,0.035,depth*1.8,metal,0.006)
+
+def create_residential(x,y):
+    root=building_root("NC | Riverside residential midrise",x,y)
+    width,depth,floors=14.0,12.0,6
+    height=floors*3.15
+    box(root,"Limestone facade mass",0,0,height/2,width,depth,height,concrete,0.16)
+    # Ground floor plinth and a detailed street entrance.
+    box(root,"Dark stone plinth",0,-0.015,0.72,width+0.12,depth+0.12,1.42,dark_concrete,0.05)
+    box(root,"Recessed entrance",0,-depth/2-0.075,1.28,2.1,0.16,2.15,glass_dark,0.025)
+    box(root,"Entrance canopy",0,-depth/2-0.55,2.42,3.2,1.0,0.18,metal,0.055)
+    for floor in range(floors):
+        z=2.0+floor*3.15
+        box(root,"Continuous facade belt course",0,-depth/2-0.12,z+1.42,width+0.25,0.22,0.16,white_concrete,0.035)
+        for col in range(4):
+            wx=-5.1+col*3.4
+            window(root,"Tall apartment window",wx,z,-depth/2-0.095,1.55,2.05)
+            # Balcony slab, rails, side returns.
+            if col in (1,3) and floor>0:
+                box(root,"Cantilever balcony slab",wx,-depth/2-0.72,z-0.28,2.65,1.28,0.18,white_concrete,0.045)
+                box(root,"Balcony glass balustrade",wx,-depth/2-1.31,z+0.28,2.55,0.055,0.95,glass,0.025)
+                for post in (-1.22,1.22):
+                    box(root,"Balcony metal post",wx+post,-depth/2-1.31,z+0.28,0.055,0.07,1.0,metal,0.012)
+    # Side facade windows, vertical fins and corner trim.
+    for floor in range(floors):
+        z=2.0+floor*3.15
+        for col in range(3):
+            wy=-3.6+col*3.6
+            window(root,"Side elevation window",width/2+0.08,wy,z,1.25,1.85)
+    for xx in (-width/2,width/2):
+        box(root,"Vertical facade corner trim",xx,-depth/2-0.12,height/2,0.22,0.25,height,white_concrete,0.035)
+    # Parapet and rooftop service plant.
+    box(root,"Roof parapet front",0,-depth/2,height+0.38,width+0.25,0.35,0.76,white_concrete,0.06)
+    box(root,"Roof parapet rear",0,depth/2,height+0.38,width+0.25,0.35,0.76,white_concrete,0.06)
+    box(root,"Roof membrane",0,0,height+0.04,width,depth,0.12,roofmat,0.02)
+    for i in range(3):
+        px=-3.8+i*3.8
+        box(root,"Rooftop HVAC cabinet",px,1.0,height+0.82,1.55,1.5,1.45,metal,0.1)
+        for vent in range(4):
+            box(root,"HVAC louvre",px-0.42+vent*0.28,0.22,height+0.82,0.055,0.035,0.95,dark_concrete,0.008)
+    return root
+
+def create_glass_tower(x,y):
+    root=building_root("NC | Meridian glass office tower",x,y)
+    width,depth,floors=17.0,14.0,11
+    height=floors*3.55
+    box(root,"Office tower core",0,0,height/2,width,depth,height,dark_concrete,0.12)
+    # Repeated curtain wall bays with spandrel bands and vertical mullions.
+    for floor in range(floors):
+        z=1.9+floor*3.55
+        for col in range(5):
+            wx=-6.8+col*3.4
+            window(root,"Curtain wall glazed bay",wx,z,-depth/2-0.09,2.72,2.8,0.12,True)
+        box(root,"Aluminium spandrel band",0,-depth/2-0.18,z+1.58,width+0.16,0.18,0.17,metal,0.025)
+    for side in (-1,1):
+        for floor in range(floors):
+            z=1.9+floor*3.55
+            for col in range(4):
+                wy=-5.1+col*3.4
+                window(root,"Tower side curtain wall",side*(width/2+0.09),wy,z,2.55,2.8,0.12,True)
+    # Crown setback and rooftop crown fins.
+    box(root,"Tower crown setback",0,0,height+0.65,width-2.0,depth-2.0,1.3,metal,0.08)
+    for i in range(9):
+        xx=-7.2+i*1.8
+        box(root,"Crown vertical fin",xx,-depth/2-0.22,height+1.9,0.12,0.32,2.5,metal,0.025)
+    box(root,"Podium volume",0,-depth/2-3.4,2.0,width+5.0,6.8,4.0,white_concrete,0.12)
+    for col in range(6):
+        xx=-7.0+col*2.8
+        window(root,"Podium storefront",xx,1.8,-depth/2-6.88,2.25,2.8,0.14,True)
+    return root
+
+def create_corner_shop(x,y):
+    root=building_root("NC | Boulevard retail corner",x,y)
+    width,depth,height=16.0,12.0,7.4
+    box(root,"Retail upper facade",0,0,5.2,width,depth,4.4,white_concrete,0.12)
+    box(root,"Retail dark base",0,0,1.45,width+0.1,depth+0.1,2.9,dark_concrete,0.06)
+    # Double-height wraparound glazing and corner entrance.
+    for col in range(5):
+        xx=-6.1+col*3.05
+        window(root,"Street display window",xx,0.0,-depth/2-0.09,2.55,2.25,0.12,True)
+    for col in range(3):
+        yy=-3.8+col*3.8
+        window(root,"Corner return glazing",width/2+0.09,0.0,yy,3.1,2.25,0.12,True)
+    box(root,"Continuous retail sign fascia",0,-depth/2-0.18,3.05,width+0.5,0.42,0.55,wood,0.05)
+    box(root,"Recessed entrance door",6.6,-depth/2-0.17,1.45,1.25,0.15,2.65,glass,0.02)
+    # Upper storey recessed windows and vertical decorative fins.
+    for col in range(4):
+        xx=-5.6+col*3.7
+        window(root,"Upper ribbon window",xx,5.2,-depth/2-0.08,2.5,1.35,0.1,True)
+        box(root,"Timber vertical sunshade",xx+1.48,-depth/2-0.2,5.2,0.12,0.35,2.1,wood,0.025)
+    box(root,"Flat roof parapet",0,0,7.55,width+0.3,depth+0.3,0.3,concrete,0.05)
+    return root
+
+# Three authored architectural silhouettes, arranged as a small asset showcase.
+create_residential(-23,0)
+create_glass_tower(0,0)
+create_corner_shop(23,0)
+
+# A road/sidewalk showcase base for scale and presentation.
+cube("Asphalt presentation ground",(0,0,-0.35),(76,34,0.55),asphalt,0.08)
+cube("Raised stone pedestrian walk",(0,-12.2,0.02),(76,9.2,0.42),stone,0.08)
+cube("Raised stone pedestrian walk",(0,12.2,0.02),(76,9.2,0.42),stone,0.08)
+for x in range(-36,37,6):
+    cube("Broken lane dash",(x,0,-0.055),(2.8,0.16,0.025),white_concrete,0.01)
+
+# Apply transforms, select all assets, and export a single glTF binary.
+bpy.ops.object.select_all(action="SELECT")
+for obj in bpy.context.selected_objects:
+    if obj.type == "MESH":
+        bpy.context.view_layer.objects.active=obj
+        for mod in list(obj.modifiers):
+            try: bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception: pass
+bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=False,
+                           export_apply=True, export_materials="EXPORT")
+print("NEXTCRIME_GLTF_EXPORTED=" + OUT)
