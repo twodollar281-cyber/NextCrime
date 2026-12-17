@@ -13,6 +13,7 @@ The real-time prototype uses UDP with Tokio's asynchronous `UdpSocket` `recv_fro
 - Server simulation cadence: 20 Hz (50 ms).
 - Input is considered stale after 250 ms; idle input is reset to zero.
 - Sessions expire after 15 seconds without a valid packet.
+- The development server caps active sessions at 256.
 
 ## Binary envelope
 
