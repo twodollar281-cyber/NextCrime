@@ -5,7 +5,7 @@
 - [x] Record initial architecture and trust boundaries.
 - [x] Add Rust workspace and HTTP health-check server.
 - [x] Add CI for Rust formatting, linting, and tests.
-- [ ] Add client project after confirming target device tier and Unity editor version.
+- [x] Add Unity client source scaffold for the first visual slice.
 
 ## M1 — Network vertical slice
 - [x] Define versioned client/server message schema.
@@ -16,8 +16,12 @@
 - [ ] Integration tests for malformed, stale, and unauthorized input.
 
 ## M2 — Android playable block
-- [ ] Third-person controller and touch input.
-- [ ] One optimized city block with streaming boundaries.
+- [x] First non-voxel procedural city-block visual prototype.
+- [x] Third-person camera and keyboard movement prototype for editor testing.
+- [ ] Android touch controls and Input System integration.
+- [ ] Replace temporary player capsule with an original rigged character and animation controller.
+- [ ] Replace procedural greybox buildings with authored modular art assets and materials.
+- [ ] One optimized city block with streaming boundaries, LODs, and occlusion culling.
 - [ ] Camera, animation, collision, and one drivable vehicle.
 - [ ] Device profiling and quality tiers.
 
@@ -36,4 +40,4 @@
 - [ ] Deployment, monitoring, backups, and incident runbooks.
 - [ ] Privacy review, security review, closed beta, and release gates.
 
-A checked box means the work exists in the repository; it does not imply future milestones are implemented. The current UDP endpoint is local-development only and is not production-secure.
+A checked box means the work exists in the repository; it does not imply future milestones are implemented. The Unity client is currently source-only and has not been built with the Unity editor. The UDP endpoint is local-development only and is not production-secure.
