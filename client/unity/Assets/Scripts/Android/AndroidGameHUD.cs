@@ -29,6 +29,7 @@ namespace NextCrime
         private readonly List<Selectable> hudButtons = new List<Selectable>();
         private bool inVehicle;
         private bool settingsOpen;
+        private bool settingsReturnToPhone;
         private float lastTap;
         private float hudScale=1f;
         private static Sprite roundedSprite;
@@ -70,7 +71,7 @@ namespace NextCrime
             SwitchVehicleMode(false);
         }
 
-        private void OnDestroy(){if(miniMapTexture!=null){miniMapTexture.Release();Destroy(miniMapTexture);}}
+        private void OnDestroy(){Time.timeScale=1f;if(miniMapTexture!=null){miniMapTexture.Release();Destroy(miniMapTexture);}}
 
         private void BuildTopBar()
         {
@@ -154,18 +155,18 @@ namespace NextCrime
         {
             pausePanel=Overlay("PAUSED");
             AddOverlayButton(pausePanel.transform,"RESUME",()=>TogglePause());
-            AddOverlayButton(pausePanel.transform,"SETTINGS",()=>{settingsOpen=true;settingsPanel.SetActive(true);pausePanel.SetActive(false);});
+            AddOverlayButton(pausePanel.transform,"SETTINGS",()=>{settingsOpen=true;settingsReturnToPhone=false;settingsPanel.SetActive(true);pausePanel.SetActive(false);});
             AddOverlayButton(pausePanel.transform,"CLOSE",()=>TogglePause());
             settingsPanel=Overlay("MOBILE SETTINGS");
             AddOverlayButton(settingsPanel.transform,"HUD SIZE  •  tap to cycle",CycleHudScale);
             AddOverlayButton(settingsPanel.transform,"EDIT HUD  •  drag controls",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
             AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();});
-            AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);pausePanel.SetActive(true);});
+            AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);if(settingsReturnToPhone)phonePanel.SetActive(true);else pausePanel.SetActive(true);});
             pausePanel.SetActive(false);settingsPanel.SetActive(false);
             phonePanel=Overlay("PHONE");
             AddOverlayButton(phonePanel.transform,"MINI MAP  •  show / hide",()=>{if(miniMapFrame!=null)miniMapFrame.SetActive(!miniMapFrame.activeSelf);});
             AddOverlayButton(phonePanel.transform,"EDIT CONTROLS",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
-            AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsOpen=true;settingsPanel.SetActive(true);});
+            AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsOpen=true;settingsReturnToPhone=true;settingsPanel.SetActive(true);});
             AddOverlayButton(phonePanel.transform,"CLOSE",TogglePhone);
             phonePanel.SetActive(false);
         }
@@ -319,7 +320,7 @@ namespace NextCrime
         private string saveKey;
         public void Initialize(RectTransform target,string key)
         {
-            rect=target;saveKey="NextCrime.HUD."+key;
+            rect=target;saveKey="NextCrime.HUD."+target.parent.name+"."+key;
             if(PlayerPrefs.HasKey(saveKey+"X"))
                 rect.anchoredPosition=new Vector2(PlayerPrefs.GetFloat(saveKey+"X"),PlayerPrefs.GetFloat(saveKey+"Y"));
         }
