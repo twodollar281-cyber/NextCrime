@@ -25,11 +25,12 @@ The preview builder creates a clean scene with a camera, directional sun, ambien
 
 ## Current asset and quality status
 
-The current pack contains three original architectural models arranged as a small street-side showcase: a balcony residential midrise, a glass office tower, and a corner retail building. It uses separate mesh objects and named PBR materials, but it is still a first architectural asset pass—not a finished AAA city, final map, or production-ready game environment. The next art pass must add bespoke high-resolution texture sets, richer street props, terrain, vegetation, interiors, decals, and optimized LOD variants.
+The procedural city generator lays out a 4x4 mixed-use district with residential mid-rises, glass office towers, retail corners, road corridors, intersections, sidewalks, a central plaza, street trees, lights, parking, bus shelters and parked vehicles. This is a substantial procedural city blockout with facade detailing, not yet a finished AAA environment with bespoke texture atlases, interiors, traffic AI or tested LODs. It uses separate mesh objects and named PBR materials, but it is still a first architectural asset pass—not a finished AAA city, final map, or production-ready game environment. The next art pass must add bespoke high-resolution texture sets, richer street props, terrain, vegetation, interiors, decals, and optimized LOD variants.
 
 ## Current client status
 
-- Unity project scaffold and URP package manifest exist.
+- Unity project scaffold and URP 17.0.3 package manifest exist.
+- Adaptive Android graphics director configures device-tier rendering, shadows, render scale, urban fog, HDR cameras and cinematic post-processing.
 - Blender-to-Unity FBX/BLEND/GLB export pipeline is verified by GitHub Actions.
 - Unity Editor import postprocessor and one-click preview-scene builder are included in source.
 - Prototype third-person controller and follow camera exist for editor testing.
