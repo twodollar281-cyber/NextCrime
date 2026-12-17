@@ -26,6 +26,7 @@ namespace NextCrime.Vehicles
         private PrototypeThirdPersonController playerMovement;
         private PrototypeFollowCamera followCamera;
         private bool occupied,busy;
+        public bool IsOccupied => occupied;
         private Quaternion doorClosedRotation;
         private Camera playerCamera;
         private Transform cameraOriginalParent;
