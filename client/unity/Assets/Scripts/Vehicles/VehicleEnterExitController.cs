@@ -23,6 +23,8 @@ namespace NextCrime.Vehicles
 
         private Transform player;
         private CharacterController characterController;
+        private PrototypeThirdPersonController playerMovement;
+        private PrototypeFollowCamera followCamera;
         private bool occupied,busy;
         private Quaternion doorClosedRotation;
         private Camera playerCamera;
@@ -58,6 +60,8 @@ namespace NextCrime.Vehicles
             if (Vector3.Distance(candidate.transform.position, transform.position) > interactionRange) return;
             player = candidate.transform;
             characterController = candidate.GetComponent<CharacterController>();
+            playerMovement = candidate.GetComponent<PrototypeThirdPersonController>();
+            followCamera = FindObjectOfType<PrototypeFollowCamera>();
             playerAnimator = playerAnimator != null ? playerAnimator : candidate.GetComponentInChildren<Animator>();
             playerCamera = Camera.main;
         }
@@ -69,7 +73,9 @@ namespace NextCrime.Vehicles
             if(hud==null)hud=FindObjectOfType<AndroidGameHUD>();
             if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
             yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
+            if (playerMovement != null) playerMovement.enabled = false;
             if (characterController != null) characterController.enabled = false;
+            if (followCamera != null) followCamera.enabled = false;
             Vector3 startPosition = player.position;Quaternion startRotation = player.rotation;float elapsed = 0f;
             while (elapsed < seatMoveDuration)
             {
@@ -110,6 +116,8 @@ namespace NextCrime.Vehicles
             }
             player.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
             if (characterController != null) characterController.enabled = true;
+            if (playerMovement != null) playerMovement.enabled = true;
+            if (followCamera != null) followCamera.enabled = true;
             if (playerAnimator != null && !string.IsNullOrEmpty(exitTrigger)) playerAnimator.SetTrigger(exitTrigger);
             yield return RotateDoor(doorClosedRotation);
             occupied = false;busy = false;
