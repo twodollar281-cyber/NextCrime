@@ -1,25 +1,34 @@
-# NextCrime Unity client prototype
+# NextCrime Unity client
 
-This folder contains the first Unity-side visual slice.
+Unity 6.0.23f1 project using URP 17.0.3.
 
-## Implemented in source
+## Art-first environment workflow
 
-- Deterministic procedural district with road grid, broken lane markings, sidewalks, chamfered architectural building shells, window grids, roof details, trees, and street lighting.
-- Runtime bootstrap, third-person follow camera, basic outdoor lighting, and a temporary player controller.
-- The environment is not voxel-based. Building silhouettes are generated as architectural meshes; a few small street-furniture elements use primitives.
+The old runtime-generated city block and capsule are retained only as optional greybox tools. They are disabled by default so they cannot be mistaken for the intended game art.
 
-## Open in Unity
+The Blender asset generator in `../../tools/blender/generate_city_assets.py` produces:
+- `nextcrime-city-assets.fbx` — native Unity model import.
+- `nextcrime-city-assets.glb` — interchange / preview copy.
+- `nextcrime-city-assets.blend` — editable Blender source scene.
 
-1. Install Unity 6.0.23f1 with Android Build Support (SDK/NDK and OpenJDK modules). The project uses URP 17.0.3 and UGUI 2.0.0.
-2. Open this folder as a Unity project.
-3. Create an empty scene and an empty GameObject named NextCrimeBootstrap.
-4. Attach NextCrimeWorldBootstrap and press Play.
-5. Switch Build Settings to Android after installing Android Build Support.
+The GitHub Actions workflow **Generate NextCrime 3D city assets** publishes these three files as the `nextcrime-city-assets` artifact. Download and extract the artifact, then copy the FBX into `Assets/Art/Environment/Generated/` in this Unity project. Unity imports FBX natively; no GLB importer plugin is required.
 
-## Prototype limitations
+## Unity import settings
 
-- The player capsule is temporary; no final rigged character model is included.
-- Procedural buildings are visual greybox shells, not finished high-detail art assets.
-- The controller currently uses legacy Input Manager axes for editor testing. Android needs Input System touch controls.
-- No vehicle, missions, production UI, or multiplayer client integration exists yet.
+For the generated FBX:
+- Scale factor: 1
+- Import cameras and lights: off
+- Import animation: off
+- Generate lightmap UVs: on for static architecture
+- Mesh compression: medium after visual inspection
+- Mark static building meshes as Static; do not mark movable props static
+
+Use separate material/texture atlases and LOD groups before expanding the district. The current generated architecture pack is a first importable asset set, not a finished AAA city, final map, or production-ready game environment.
+
+## Current client status
+
+- Unity project scaffold and URP package manifest exist.
+- Prototype third-person controller and follow camera exist for editor testing.
+- Optional greybox district and capsule bootstrap are disabled by default.
+- No finished rigged player, vehicle, mission gameplay, touch controls, or Unity multiplayer client is included yet.
 - Unity editor compilation and Android APK build have not been run in CI; Unity editor installation and licensing are required.
