@@ -81,6 +81,7 @@ namespace NextCrime.Presentation
             Transform camera=FindOrCreate(root,"NC_SEATED_CAMERA",seat.localPosition+new Vector3(0,.62f,.35f));
             if(!enter.HasSeatSetup)enter.Configure(door,seat,exit,camera);
             if(root.GetComponent<ArcadeVehicleDriveController>()==null)root.gameObject.AddComponent<ArcadeVehicleDriveController>();
+            if(root.GetComponent<VehicleDamageController>()==null)root.gameObject.AddComponent<VehicleDamageController>();
         }
         private static Transform FindOrCreate(Transform parent,string name,Vector3 localPosition)
         {
