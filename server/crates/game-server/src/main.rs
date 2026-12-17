@@ -1,9 +1,11 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
+mod network;
+
 fn response_for(path: &str) -> (&'static str, &'static str) {
     match path {
-        "/" => ("200 OK", r#"{"service":"nextcrime-server","stage":"genesis","gameplay_networking":false}"#),
+        "/" => ("200 OK", r#"{"service":"nextcrime-server","stage":"multiplayer-prototype","udp":true}"#),
         "/health" => ("200 OK", r#"{"status":"ok"}"#),
         _ => ("404 Not Found", r#"{"error":"not_found"}"#),
     }
@@ -27,24 +29,33 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     stream.flush()
 }
 
-fn main() -> std::io::Result<()> {
+fn run_http() -> std::io::Result<()> {
     let address = std::env::var("NEXTCRIME_BIND")
         .unwrap_or_else(|_| "127.0.0.1:8080".to_string());
     let listener = TcpListener::bind(&address)?;
-    println!("NextCrime development server listening on http://{address}");
-    println!("GET /health returns a process health check; gameplay networking is not implemented.");
+    println!("NextCrime health endpoint listening on http://{address}");
 
     for incoming in listener.incoming() {
         match incoming {
             Ok(stream) => {
                 if let Err(error) = handle(stream) {
-                    eprintln!("request failed: {error}");
+                    eprintln!("HTTP request failed: {error}");
                 }
             }
-            Err(error) => eprintln!("connection failed: {error}"),
+            Err(error) => eprintln!("HTTP connection failed: {error}"),
         }
     }
     Ok(())
+}
+
+#[tokio::main]
+async fn main() -> std::io::Result<()> {
+    tokio::task::spawn_blocking(|| {
+        if let Err(error) = run_http() {
+            eprintln!("HTTP server stopped: {error}");
+        }
+    });
+    network::run_udp().await
 }
 
 #[cfg(test)]
@@ -62,10 +73,10 @@ mod tests {
     }
 
     #[test]
-    fn root_identifies_development_stage() {
+    fn root_identifies_multiplayer_prototype() {
         let (status, body) = response_for("/");
         assert_eq!(status, "200 OK");
-        assert!(body.contains("genesis"));
-        assert!(body.contains("gameplay_networking"));
+        assert!(body.contains("multiplayer-prototype"));
+        assert!(body.contains("udp"));
     }
 }
