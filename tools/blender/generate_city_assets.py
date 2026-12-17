@@ -189,14 +189,47 @@ cube("Raised stone pedestrian walk",(0,12.2,0.02),(76,9.2,0.42),stone,0.08)
 for x in range(-36,37,6):
     cube("Broken lane dash",(x,0,-0.055),(2.8,0.16,0.025),white_concrete,0.01)
 
-# Apply transforms, select all assets, and export a single glTF binary.
+# Apply transforms and modifiers before exporting interchange formats.
 bpy.ops.object.select_all(action="SELECT")
 for obj in bpy.context.selected_objects:
     if obj.type == "MESH":
         bpy.context.view_layer.objects.active=obj
         for mod in list(obj.modifiers):
-            try: bpy.ops.object.modifier_apply(modifier=mod.name)
-            except Exception: pass
-bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=False,
-                           export_apply=True, export_materials="EXPORT")
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception as exc:
+                print("MODIFIER_APPLY_WARNING", obj.name, mod.name, str(exc))
+
+# Keep an editable native source file alongside engine-ready exports.
+blend_out = os.environ.get("NEXTCRIME_BLEND_EXPORT", OUT.rsplit(".", 1)[0] + ".blend")
+os.makedirs(os.path.dirname(blend_out) or ".", exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=blend_out)
+
+# FBX is Unity's native model-import path; GLB remains useful for previews/web tooling.
+fbx_out = os.environ.get("NEXTCRIME_FBX_EXPORT", OUT.rsplit(".", 1)[0] + ".fbx")
+os.makedirs(os.path.dirname(fbx_out) or ".", exist_ok=True)
+bpy.ops.export_scene.fbx(
+    filepath=fbx_out,
+    use_selection=False,
+    object_types={"MESH", "EMPTY"},
+    use_mesh_modifiers=True,
+    apply_scale_options="FBX_SCALE_ALL",
+    axis_forward="-Z",
+    axis_up="Y",
+    add_leaf_bones=False,
+    bake_anim=False,
+    path_mode="COPY",
+    embed_textures=True,
+)
+print("NEXTCRIME_FBX_EXPORTED=" + fbx_out)
+
+os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
+bpy.ops.export_scene.gltf(
+    filepath=OUT,
+    export_format="GLB",
+    use_selection=False,
+    export_apply=True,
+    export_materials="EXPORT",
+)
 print("NEXTCRIME_GLTF_EXPORTED=" + OUT)
+print("NEXTCRIME_BLEND_EXPORTED=" + blend_out)
