@@ -312,7 +312,7 @@ namespace NextCrime
     {
         private AndroidGameHUD hud;public void SetHUD(AndroidGameHUD value){hud=value;}
         public void OnBeginDrag(PointerEventData e){}
-        public void OnDrag(PointerEventData e){if(hud!=null)hud.SetLook(e.delta*.12f);}
+        public void OnDrag(PointerEventData e){if(hud!=null)hud.SetLook(e.delta*.7f);}
     }
 }
 
