@@ -212,9 +212,29 @@ for name,obj in created:
     bpy.context.view_layer.objects.active=obj
     safe=name.lower().replace(" ","_")
     # Keep per-vehicle FBX and GLB exports, plus one master blend.
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT_DIR,safe+".fbx"),use_selection=True,object_types={"MESH","EMPTY"},bake_anim=True,add_leaf_bones=False)
-    try:bpy.ops.export_scene.gltf(filepath=os.path.join(OUT_DIR,safe+".glb"),export_format="GLB",use_selection=True,export_animations=True)
-    except Exception as e:print("GLB_OPTIONAL_SKIP",name,str(e))
+    # Blender exporter properties vary between versions; filter unsupported options.
+    fbx_props=bpy.ops.export_scene.fbx.get_rna_type().properties
+    fbx_options={
+        "filepath":os.path.join(OUT_DIR,safe+".fbx"),
+        "use_selection":True,
+        "object_types":{"MESH","EMPTY"},
+        "bake_anim":True,
+        "add_leaf_bones":False,
+    }
+    fbx_options={k:v for k,v in fbx_options.items() if k in fbx_props}
+    bpy.ops.export_scene.fbx(**fbx_options)
+    try:
+        gltf_props=bpy.ops.export_scene.gltf.get_rna_type().properties
+        gltf_options={
+            "filepath":os.path.join(OUT_DIR,safe+".glb"),
+            "export_format":"GLB",
+            "use_selection":True,
+            "export_animations":True,
+        }
+        gltf_options={k:v for k,v in gltf_options.items() if k in gltf_props}
+        bpy.ops.export_scene.gltf(**gltf_options)
+    except Exception as e:
+        print("GLB_OPTIONAL_SKIP",name,str(e))
 # Combined scene and preview camera.
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR,"nextcrime-vehicle-catalog.blend"))
