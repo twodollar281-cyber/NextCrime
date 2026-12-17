@@ -198,10 +198,11 @@ pub async fn run_udp() -> io::Result<()> {
                             }
                         }
                     }
-                    DISCONNECT if packet.payload.is_empty() => {
-                        if sessions.get(&peer).is_some_and(|session| packet.session_id == session.id) {
-                            sessions.remove(&peer);
-                        }
+                    DISCONNECT
+                        if packet.payload.is_empty()
+                            && sessions.get(&peer).is_some_and(|session| packet.session_id == session.id) =>
+                    {
+                        sessions.remove(&peer);
                     }
                     _ => {}
                 }
