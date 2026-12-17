@@ -23,6 +23,14 @@ namespace NextCrime.Presentation
             {
                 if(player.GetComponent<PlayerCombatController>()==null)player.AddComponent<PlayerCombatController>();
                 if(player.GetComponent<SimpleHealth>()==null)player.AddComponent<SimpleHealth>();
+                var follow=Object.FindObjectOfType<PrototypeFollowCamera>();
+                if(Camera.main==null)
+                {
+                    var cameraObject=new GameObject("NextCrime Main Camera");cameraObject.tag="MainCamera";
+                    var camera=cameraObject.AddComponent<Camera>();camera.fieldOfView=68;camera.farClipPlane=650;
+                    cameraObject.AddComponent<AudioListener>();follow=cameraObject.AddComponent<PrototypeFollowCamera>();
+                }
+                if(follow!=null)follow.SetTarget(player.transform);
             }
             foreach(var enter in Object.FindObjectsOfType<VehicleEnterExitController>())
                 if(enter.GetComponent<ArcadeVehicleDriveController>()==null)
