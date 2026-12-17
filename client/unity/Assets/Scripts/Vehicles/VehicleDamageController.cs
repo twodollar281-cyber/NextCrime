@@ -31,6 +31,7 @@ namespace NextCrime.Vehicles
         [SerializeField] private ParticleSystem explosionEffect;
 
         private Rigidbody body;
+        private AndroidGameHUD hud;
         private ArcadeVehicleDriveController drive;
         private float health;
         private bool wrecked;
@@ -47,6 +48,7 @@ namespace NextCrime.Vehicles
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            hud = FindObjectOfType<AndroidGameHUD>();
             drive = GetComponent<ArcadeVehicleDriveController>();
             health = maximumHealth;
             block = new MaterialPropertyBlock();
@@ -78,6 +80,8 @@ namespace NextCrime.Vehicles
         {
             if (wrecked || amount <= 0f) return;
             health = Mathf.Max(0f, health - amount);
+            if (hud == null) hud = FindObjectOfType<AndroidGameHUD>();
+            if (hud != null) hud.SetVehicleCondition(Health01);
             UpdateDamagePresentation();
             if (health <= 0f) BecomeWreck();
         }
