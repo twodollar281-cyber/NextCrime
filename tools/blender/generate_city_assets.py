@@ -177,17 +177,152 @@ def create_corner_shop(x,y):
     box(root,"Flat roof parapet",0,0,7.55,width+0.3,depth+0.3,0.3,concrete,0.05)
     return root
 
-# Three authored architectural silhouettes, arranged as a small asset showcase.
-create_residential(-23,0)
-create_glass_tower(0,0)
-create_corner_shop(23,0)
+# Build a compact but genuinely urban district, not an isolated three-building showcase.
+# Four-by-four blocks, continuous road grid, sidewalks, intersections and street furniture.
+# All dimensions are metres; Blender Z-up.
 
-# A road/sidewalk showcase base for scale and presentation.
-cube("Asphalt presentation ground",(0,0,-0.35),(76,34,0.55),asphalt,0.08)
-cube("Raised stone pedestrian walk",(0,-12.2,0.02),(76,9.2,0.42),stone,0.08)
-cube("Raised stone pedestrian walk",(0,12.2,0.02),(76,9.2,0.42),stone,0.08)
-for x in range(-36,37,6):
-    cube("Broken lane dash",(x,0,-0.055),(2.8,0.16,0.025),white_concrete,0.01)
+def create_tree(x, y, scale=1.0):
+    cylinder("Street tree | trunk", (x,y,1.35*scale), 0.18*scale, 2.7*scale, wood, 12)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0*scale, location=(x,y,3.5*scale))
+    crown=bpy.context.object
+    crown.name="Street tree | dense foliage crown"
+    crown.scale=(1.35*scale,1.25*scale,1.55*scale)
+    crown.data.materials.append(green)
+    crown.modifiers.new("Foliage weighted normals","WEIGHTED_NORMAL")
+    return crown
+
+def create_streetlight(x,y):
+    cylinder("Streetlight | graphite pole",(x,y,4.2),0.075,8.4,metal,12)
+    box(None,"Streetlight | outreach arm",x+0.55,y,8.2,1.2,0.09,0.09,metal,0.025)
+    box(None,"Streetlight | LED luminaire",x+1.05,y,8.08,0.55,0.28,0.16,white_concrete,0.05)
+
+def create_car(x,y,rotation=0,paint=None):
+    paint = paint or metal
+    root=bpy.data.objects.new("NC | parked urban vehicle",None)
+    bpy.context.collection.objects.link(root)
+    root.location=(x,y,0)
+    root.rotation_euler[2]=rotation
+    def part(name,loc,dim,mat,bev=0.06):
+        return parent(cube(name,(x+loc[0],y+loc[1],loc[2]),dim,mat,bev),root)
+    part("Vehicle | lower body",(0,0,0.78),(4.25,1.86,0.82),paint,0.18)
+    part("Vehicle | cabin",(0.12,0,1.48),(2.35,1.62,0.78),glass,0.2)
+    part("Vehicle | front bumper",(2.12,0,0.62),(0.16,1.9,0.22),metal,0.04)
+    part("Vehicle | rear bumper",(-2.12,0,0.62),(0.16,1.9,0.22),metal,0.04)
+    for wx in (-1.35,1.35):
+        for wy in (-0.98,0.98):
+            wheel=cylinder("Vehicle | rubber tyre",(x+wx,y+wy,0.56),0.43,0.22,roofmat,20)
+            wheel.rotation_euler[0]=math.pi/2
+            wheel.parent=root
+    for hx in (-1.92,1.92):
+        part("Vehicle | headlamp or tail lamp",(hx,-0.02,0.86),(0.12,0.5,0.22),white_concrete if hx>0 else dark_concrete,0.035)
+    return root
+
+def create_road_x(y):
+    cube("Road | asphalt carriageway",(0,y,-0.24),(250,13,0.42),asphalt,0.04)
+    for x in range(-120,121,8):
+        cube("Road | broken centre lane marking",(x,y,-0.015),(4.0,0.13,0.025),white_concrete,0.008)
+    for side in (-1,1):
+        cube("Road | edge line",(0,y+side*5.55,-0.005),(250,0.12,0.025),white_concrete,0.008)
+        cube("Sidewalk | continuous paving",(0,y+side*9.1,0.05),(250,5.8,0.5),stone,0.07)
+        cube("Kerb | raised curb",(0,y+side*6.25,0.22),(250,0.34,0.42),white_concrete,0.045)
+
+def create_road_y(x):
+    cube("Road | asphalt carriageway",(x,0,-0.24),(13,250,0.42),asphalt,0.04)
+    for y in range(-120,121,8):
+        cube("Road | broken centre lane marking",(x,y,-0.015),(0.13,4.0,0.025),white_concrete,0.008)
+    for side in (-1,1):
+        cube("Road | edge line",(x+side*5.55,0,-0.005),(0.12,250,0.025),white_concrete,0.008)
+        cube("Sidewalk | continuous paving",(x+side*9.1,0,0.05),(5.8,250,0.5),stone,0.07)
+        cube("Kerb | raised curb",(x+side*6.25,0,0.22),(0.34,250,0.42),white_concrete,0.045)
+
+# Main road corridors and junctions.
+street_centres=(-120,-60,0,60,120)
+for c in street_centres:
+    create_road_x(c)
+    create_road_y(c)
+
+# Intersections: zebra crossings, stop bars and corner tactile paving.
+for ix in street_centres:
+    for iy in street_centres:
+        for side in (-1,1):
+            for stripe in range(7):
+                offset=-4.2+stripe*1.4
+                cube("Intersection | zebra crossing",(ix+offset,iy+side*9.0,0.025),(0.78,4.4,0.035),white_concrete,0.015)
+                cube("Intersection | zebra crossing",(ix+side*9.0,iy+offset,0.025),(4.4,0.78,0.035),white_concrete,0.015)
+        cube("Intersection | stop line",(ix,iy-7.1,0.02),(12.8,0.16,0.035),white_concrete,0.01)
+
+# Sixteen distinct city blocks with mixed-use buildings and service alleys.
+block_centres=(-90,-30,30,90)
+for bi,bx in enumerate(block_centres):
+    for bj,by in enumerate(block_centres):
+        pattern=(bi*3+bj)%4
+        # Each block contains multiple footprints, varied heights and street-facing entrances.
+        if pattern==0:
+            create_glass_tower(bx-10,by+2)
+            create_corner_shop(bx+12,by-10)
+            create_residential(bx+12,by+10)
+        elif pattern==1:
+            create_residential(bx-11,by-10)
+            create_residential(bx+10,by+10)
+            create_corner_shop(bx+12,by-10)
+        elif pattern==2:
+            create_corner_shop(bx-11,by-10)
+            create_glass_tower(bx+11,by+8)
+        else:
+            create_residential(bx-11,by+8)
+            create_corner_shop(bx+11,by-10)
+            create_residential(bx+11,by+10)
+
+# A central public square with planted beds, benches, paths and a water feature.
+cube("Central plaza | stone forecourt",(0,0,0.02),(28,28,0.35),stone,0.08)
+cube("Central plaza | reflecting pool",(0,0,0.24),(9,5,0.16),glass,0.12)
+for px in (-10,10):
+    for py in (-10,10):
+        cube("Plaza | raised planter",(px,py,0.48),(4.4,4.4,0.85),dark_concrete,0.12)
+        for tx in (-1.1,0,1.1):
+            create_tree(px+tx,py,0.65)
+for bench_x in (-6,6):
+    cube("Plaza | timber bench seat",(bench_x,0,0.72),(3.0,0.62,0.16),wood,0.08)
+    for leg in (-1.1,1.1):
+        cube("Plaza | bench support",(bench_x+leg,0,0.42),(0.14,0.5,0.55),metal,0.035)
+
+# Repeated street trees, lighting columns, bins and parking bays along every corridor.
+for c in street_centres:
+    for pos in range(-108,109,18):
+        for side in (-1,1):
+            create_tree(pos,c+side*12.0,0.82)
+            create_streetlight(pos+5,c+side*7.7)
+            if pos%36==0:
+                cylinder("Street furniture | litter bin",(pos+2,c+side*7.8,0.62),0.28,1.15,dark_concrete,16)
+    for pos in range(-108,109,24):
+        for side in (-1,1):
+            create_tree(c+side*12.0,pos,0.82)
+            create_streetlight(c+side*7.7,pos+5)
+
+# Parked cars and marked parking bays make the streets read as usable city streets.
+vehicle_paints=[dark_concrete,white_concrete,metal,glass]
+for i in range(24):
+    px=-108+(i%8)*28
+    py=-112+(i//8)*34
+    create_car(px,py,0 if i%2==0 else math.pi/2,vehicle_paints[i%len(vehicle_paints)])
+    cube("Parking | bay divider",(px+3.0,py,0.025),(0.12,5.0,0.035),white_concrete,0.008)
+
+# Roadside details: bus stops, traffic signals, signs and hydrants.
+for x,y in [(-66,-52),(-6,68),(54,-52),(114,68)]:
+    cube("Bus stop | platform",(x,y,0.34),(7.5,2.0,0.55),stone,0.06)
+    for dx in (-2.6,2.6):
+        cylinder("Bus stop | shelter post",(x+dx,y,1.8),0.07,3.0,metal,12)
+    cube("Bus stop | glass shelter",(x,y,1.75),(5.4,0.10,2.5),glass,0.025)
+    cube("Bus stop | roof",(x,y,3.2),(6.0,1.7,0.18),metal,0.045)
+    cube("Bus stop | bench",(x,y-0.45,0.95),(2.8,0.48,0.16),wood,0.04)
+for x,y in [(-120,-120),(-60,0),(0,60),(60,-60),(120,120)]:
+    cylinder("Traffic signal | pole",(x+7,y+7,3.1),0.09,6.2,metal,12)
+    box(None,"Traffic signal | housing",x+7,y+7,5.8,0.42,0.42,1.25,dark_concrete,0.07)
+    for z,mat in ((6.2,dark_concrete),(5.82,dark_concrete),(5.44,green)):
+        cylinder("Traffic signal | lamp",(x+7,y+6.76,z),0.13,0.08,mat,16)
+
+# City ground extends beyond the road grid for a clean edge and future expansion.
+cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
 
 # Apply transforms and modifiers before exporting interchange formats.
 bpy.ops.object.select_all(action="SELECT")
