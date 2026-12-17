@@ -14,10 +14,12 @@ namespace NextCrime.Vehicles
         [SerializeField] private float groundRay=1.15f, downForce=18f;
         private Rigidbody body;
         private float throttle,steer;
+        private VehicleEnterExitController seat;
         private bool brake,handbrake;
         public float SpeedKph => body==null?0f:body.velocity.magnitude*3.6f;
         private void Awake()
         {
+            seat=GetComponent<VehicleEnterExitController>();
             body=GetComponent<Rigidbody>();body.mass=Mathf.Max(body.mass,1150f);
             body.drag=.08f;body.angularDrag=2.8f;body.interpolation=RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
@@ -25,6 +27,7 @@ namespace NextCrime.Vehicles
         }
         private void Update()
         {
+            if(seat!=null&&!seat.IsOccupied){throttle=steer=0;return;}
             throttle=Mathf.Clamp(AndroidMobileInput.Throttle+Input.GetAxisRaw("Vertical"),-1f,1f);
             steer=Mathf.Clamp(AndroidMobileInput.Steering+Input.GetAxisRaw("Horizontal"),-1f,1f);
             brake=AndroidMobileInput.BrakeHeld||Input.GetKey(KeyCode.Space);
