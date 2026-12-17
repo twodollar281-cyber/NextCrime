@@ -20,6 +20,10 @@ namespace NextCrime
         public static bool ChangeWeaponPressed { get; internal set; }
         public static bool PausePressed { get; internal set; }
 
+        public static bool ConsumeJump()
+        {
+            bool value = JumpPressed; JumpPressed = false; return value;
+        }
         public static bool ConsumeInteract()
         {
             bool value = InteractPressed; InteractPressed = false; return value;
