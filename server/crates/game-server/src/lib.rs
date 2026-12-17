@@ -15,7 +15,11 @@ pub struct Vec3 {
 }
 
 impl Vec3 {
-    pub const ZERO: Self = Self {\n        x: 0.0,\n        y: 0.0,\n        z: 0.0,\n    };
+    pub const ZERO: Self = Self {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+    };
 
     fn is_finite(self) -> bool {
         self.x.is_finite() && self.y.is_finite() && self.z.is_finite()
@@ -57,7 +61,10 @@ pub struct PlayerState {
 
 impl Default for PlayerState {
     fn default() -> Self {
-        Self {\n            position: Vec3::ZERO,\n            last_processed_sequence: None,\n        }
+        Self {
+            position: Vec3::ZERO,
+            last_processed_sequence: None,
+        }
     }
 }
 
@@ -72,7 +79,10 @@ impl PlayerState {
     /// Apply one input using the fixed server tick. Client-provided delta time
     /// is deliberately absent so clients cannot speed up their simulation.
     pub fn apply_input(&mut self, command: InputCommand) -> Result<(), InputError> {
-        if self\n            .last_processed_sequence\n            .is_some_and(|last| command.sequence <= last)\n        {
+        if self
+            .last_processed_sequence
+            .is_some_and(|last| command.sequence <= last)
+        {
             return Err(InputError::StaleSequence);
         }
         if !command.movement.is_finite() {
@@ -106,7 +116,10 @@ mod tests {
     use super::*;
 
     fn command(sequence: u64, x: f32, y: f32, z: f32) -> InputCommand {
-        InputCommand {\n            sequence,\n            movement: Vec3 { x, y, z },\n        }
+        InputCommand {
+            sequence,
+            movement: Vec3 { x, y, z },
+        }
     }
 
     #[test]
@@ -136,8 +149,14 @@ mod tests {
     fn duplicate_or_old_sequences_are_rejected() {
         let mut player = PlayerState::default();
         player.apply_input(command(4, 1.0, 0.0, 0.0)).unwrap();
-        assert_eq!(\n            player.apply_input(command(4, 1.0, 0.0, 0.0)),\n            Err(InputError::StaleSequence)\n        );
-        assert_eq!(\n            player.apply_input(command(3, 1.0, 0.0, 0.0)),\n            Err(InputError::StaleSequence)\n        );
+        assert_eq!(
+            player.apply_input(command(4, 1.0, 0.0, 0.0)),
+            Err(InputError::StaleSequence)
+        );
+        assert_eq!(
+            player.apply_input(command(3, 1.0, 0.0, 0.0)),
+            Err(InputError::StaleSequence)
+        );
     }
 
     #[test]
@@ -163,7 +182,11 @@ mod tests {
     #[test]
     fn world_boundary_is_enforced() {
         let mut player = PlayerState {
-            position: Vec3 {\n                x: WORLD_COORDINATE_LIMIT,\n                y: 0.0,\n                z: 0.0,\n            },
+            position: Vec3 {
+                x: WORLD_COORDINATE_LIMIT,
+                y: 0.0,
+                z: 0.0,
+            },
             last_processed_sequence: None,
         };
         assert_eq!(
