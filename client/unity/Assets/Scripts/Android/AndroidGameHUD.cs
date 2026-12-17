@@ -23,6 +23,8 @@ namespace NextCrime
         private RectTransform root;
         private Text modeLabel;
         private Text mapLabel;
+        private Camera miniMapCamera;
+        private RenderTexture miniMapTexture;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel;
         private readonly List<Selectable> hudButtons = new List<Selectable>();
         private bool inVehicle;
@@ -43,8 +45,8 @@ namespace NextCrime
             if(Input.GetKeyDown(KeyCode.Escape)) TogglePause();
             if(Input.GetKeyDown(KeyCode.JoystickButton7)) TogglePause();
             if(AndroidMobileInput.PausePressed) TogglePause();
-            if(showMiniMap && mapLabel!=null)
-                mapLabel.text=GetCompass()+"  •  CITY";
+            if(showMiniMap && mapLabel!=null) mapLabel.text=GetCompass()+"  •  CITY";
+            UpdateMiniMap();
         }
 
         private void Build()
@@ -69,8 +71,34 @@ namespace NextCrime
             var top=Panel("Top status",root,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-58),new Vector2(650,82),panel);
             Label("NEXTCRIME",top,new Vector2(.5f,.67f),new Vector2(0,0),new Vector2(0,0),24,Color.white,TextAnchor.MiddleCenter);
             mapLabel=Label("N  •  CITY",top,new Vector2(.5f,.25f),new Vector2(0,0),new Vector2(0,0),14,new Color(.65f,.78f,.9f),TextAnchor.MiddleCenter);
+            if(showMiniMap) BuildMiniMap();
             var pause=MakeButton("Ⅱ",root,new Vector2(1,1),new Vector2(1,1),new Vector2(-72,-70),new Vector2(88,76),accent,26);
             pause.onClick.AddListener(TogglePause);
+        }
+
+
+        private void BuildMiniMap()
+        {
+            var frame=Panel("Mini map frame",root,new Vector2(1,1),new Vector2(1,1),new Vector2(-128,-190),new Vector2(184,148),new Color(.025f,.07f,.11f,.92f));
+            var raw=MakeRect("Mini map view",frame);raw.anchorMin=new Vector2(.04f,.06f);raw.anchorMax=new Vector2(.96f,.94f);raw.offsetMin=raw.offsetMax=Vector2.zero;
+            var image=raw.gameObject.AddComponent<RawImage>();
+            miniMapTexture=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32);miniMapTexture.name="NextCrime MiniMap";miniMapTexture.Create();image.texture=miniMapTexture;
+            var cameraObject=new GameObject("NextCrime MiniMap Camera");
+            miniMapCamera=cameraObject.AddComponent<Camera>();miniMapCamera.targetTexture=miniMapTexture;
+            miniMapCamera.orthographic=true;miniMapCamera.orthographicSize=42f;miniMapCamera.nearClipPlane=.1f;miniMapCamera.farClipPlane=180f;
+            miniMapCamera.clearFlags=CameraClearFlags.SolidColor;miniMapCamera.backgroundColor=new Color(.035f,.09f,.13f,1f);
+            miniMapCamera.depth=-20;miniMapCamera.cullingMask=~(1<<5);miniMapCamera.allowHDR=false;miniMapCamera.allowMSAA=false;
+            var marker=Label("▲",frame,new Vector2(.5f,.5f),Vector2.zero,new Vector2(28,28),22,new Color(.2f,.8f,1f),TextAnchor.MiddleCenter);
+            marker.raycastTarget=false;
+        }
+        private void UpdateMiniMap()
+        {
+            if(miniMapCamera==null)return;
+            var player=GameObject.FindGameObjectWithTag("Player");
+            if(player==null)return;
+            Vector3 p=player.transform.position;
+            miniMapCamera.transform.position=p+Vector3.up*75f;
+            miniMapCamera.transform.rotation=Quaternion.Euler(90f,player.transform.eulerAngles.y,0f);
         }
 
         private void BuildMovement()
@@ -223,6 +251,8 @@ namespace NextCrime
 }
 
     /// <summary>Ensures the Android HUD is present in a gameplay scene without manual Canvas setup.</summary>
+    namespace NextCrime
+    {
     public static class AndroidHUDAutoBootstrap
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -233,4 +263,6 @@ namespace NextCrime
             Object.DontDestroyOnLoad(go);
             go.AddComponent<AndroidGameHUD>();
         }
+    }
+
     }
