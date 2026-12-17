@@ -15,11 +15,12 @@ namespace NextCrime.Vehicles
         private Rigidbody body;
         private float throttle,steer;
         private VehicleEnterExitController seat;
+        private AndroidGameHUD hud;
         private bool brake,handbrake;
         public float SpeedKph => body==null?0f:body.velocity.magnitude*3.6f;
         private void Awake()
         {
-            seat=GetComponent<VehicleEnterExitController>();
+            seat=GetComponent<VehicleEnterExitController>();hud=FindObjectOfType<AndroidGameHUD>();
             body=GetComponent<Rigidbody>();body.mass=Mathf.Max(body.mass,100f);
             body.drag=.08f;body.angularDrag=2.8f;body.interpolation=RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
@@ -36,6 +37,8 @@ namespace NextCrime.Vehicles
         private void FixedUpdate()
         {
             if(body==null)return;
+            if(hud==null)hud=FindObjectOfType<AndroidGameHUD>();
+            if(seat!=null&&seat.IsOccupied&&hud!=null)hud.SetVehicleSpeed(SpeedKph);
             Vector3 velocity=body.velocity;float forward=Vector3.Dot(velocity,transform.forward);
             bool grounded=Physics.Raycast(transform.position+Vector3.up*.25f,Vector3.down,groundRay,~0,QueryTriggerInteraction.Ignore);
             if(grounded)
