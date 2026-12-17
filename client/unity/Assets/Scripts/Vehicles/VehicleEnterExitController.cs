@@ -28,6 +28,7 @@ namespace NextCrime.Vehicles
         private NextCrime.Combat.PlayerCombatController combatController;
         private bool occupied,busy;
         public bool IsOccupied => occupied;
+        public bool HasSeatSetup => driverSeat != null && exitPoint != null;
         private Quaternion doorClosedRotation;
         private Camera playerCamera;
         private Transform cameraOriginalParent;
