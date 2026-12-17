@@ -1,0 +1,286 @@
+use crate::{InputCommand, PlayerState, Vec3};
+use std::collections::HashMap;
+use std::io;
+use std::net::SocketAddr;
+use std::time::{Duration, Instant};
+use tokio::net::UdpSocket;
+use tokio::time;
+
+const MAGIC: &[u8; 4] = b"NCR1";
+const PROTOCOL_VERSION: u8 = 1;
+const HEADER_BYTES: usize = 24;
+const MAX_DATAGRAM_BYTES: usize = 1200;
+const INPUT_BYTES: usize = 12;
+const SNAPSHOT_BYTES: usize = 20;
+const TICK_INTERVAL: Duration = Duration::from_millis(50);
+const INPUT_TIMEOUT: Duration = Duration::from_millis(250);
+const SESSION_TIMEOUT: Duration = Duration::from_secs(15);
+const MIN_INPUT_INTERVAL: Duration = Duration::from_millis(5);
+
+const HELLO: u8 = 1;
+const INPUT: u8 = 2;
+const HEARTBEAT: u8 = 3;
+const DISCONNECT: u8 = 4;
+const WELCOME: u8 = 0x81;
+const SNAPSHOT: u8 = 0x82;
+
+#[derive(Debug, PartialEq, Eq)]
+struct Packet<'a> {
+    kind: u8,
+    session_id: u64,
+    sequence: u64,
+    payload: &'a [u8],
+}
+
+fn decode_packet(bytes: &[u8]) -> Option<Packet<'_>> {
+    if bytes.len() < HEADER_BYTES || bytes.len() > MAX_DATAGRAM_BYTES {
+        return None;
+    }
+    if &bytes[..4] != MAGIC || bytes[4] != PROTOCOL_VERSION {
+        return None;
+    }
+
+    let kind = bytes[5];
+    let session_id = u64::from_le_bytes(bytes[6..14].try_into().ok()?);
+    let sequence = u64::from_le_bytes(bytes[14..22].try_into().ok()?);
+    let payload_len = u16::from_le_bytes(bytes[22..24].try_into().ok()?) as usize;
+    if HEADER_BYTES + payload_len != bytes.len() {
+        return None;
+    }
+
+    Some(Packet {
+        kind,
+        session_id,
+        sequence,
+        payload: &bytes[HEADER_BYTES..],
+    })
+}
+
+fn encode_packet(kind: u8, session_id: u64, sequence: u64, payload: &[u8]) -> Option<Vec<u8>> {
+    if payload.len() > u16::MAX as usize || HEADER_BYTES + payload.len() > MAX_DATAGRAM_BYTES {
+        return None;
+    }
+
+    let mut bytes = Vec::with_capacity(HEADER_BYTES + payload.len());
+    bytes.extend_from_slice(MAGIC);
+    bytes.push(PROTOCOL_VERSION);
+    bytes.push(kind);
+    bytes.extend_from_slice(&session_id.to_le_bytes());
+    bytes.extend_from_slice(&sequence.to_le_bytes());
+    bytes.extend_from_slice(&(payload.len() as u16).to_le_bytes());
+    bytes.extend_from_slice(payload);
+    Some(bytes)
+}
+
+#[derive(Debug)]
+struct Session {
+    id: u64,
+    player: PlayerState,
+    latest_input: Vec3,
+    last_client_sequence: Option<u64>,
+    server_tick: u64,
+    last_input_at: Instant,
+    last_packet_at: Instant,
+}
+
+impl Session {
+    fn new(id: u64, now: Instant) -> Self {
+        Self {
+            id,
+            player: PlayerState::default(),
+            latest_input: Vec3::ZERO,
+            last_client_sequence: None,
+            server_tick: 0,
+            last_input_at: now,
+            last_packet_at: now,
+        }
+    }
+}
+
+fn decode_movement(payload: &[u8]) -> Option<Vec3> {
+    if payload.len() != INPUT_BYTES {
+        return None;
+    }
+    let x = f32::from_le_bytes(payload[0..4].try_into().ok()?);
+    let y = f32::from_le_bytes(payload[4..8].try_into().ok()?);
+    let z = f32::from_le_bytes(payload[8..12].try_into().ok()?);
+    if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+        return None;
+    }
+    Some(Vec3 { x, y, z })
+}
+
+fn encode_snapshot(player_id: u64, position: Vec3) -> [u8; SNAPSHOT_BYTES] {
+    let mut payload = [0_u8; SNAPSHOT_BYTES];
+    payload[..8].copy_from_slice(&player_id.to_le_bytes());
+    payload[8..12].copy_from_slice(&position.x.to_le_bytes());
+    payload[12..16].copy_from_slice(&position.y.to_le_bytes());
+    payload[16..20].copy_from_slice(&position.z.to_le_bytes());
+    payload
+}
+
+pub async fn run_udp() -> io::Result<()> {
+    let address = std::env::var("NEXTCRIME_UDP_BIND")
+        .unwrap_or_else(|_| "127.0.0.1:9000".to_string());
+    let socket = UdpSocket::bind(&address).await?;
+    println!("NextCrime UDP development endpoint listening on {address}");
+    println!("Protocol v1: Hello, Input, Heartbeat, Disconnect, Welcome, Snapshot");
+
+    let mut sessions: HashMap<SocketAddr, Session> = HashMap::new();
+    let mut next_session_id = 1_u64;
+    let mut receive_buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
+    let mut ticker = time::interval(TICK_INTERVAL);
+
+    loop {
+        tokio::select! {
+            received = socket.recv_from(&mut receive_buffer) => {
+                let (length, peer) = received?;
+                if length > MAX_DATAGRAM_BYTES {
+                    continue;
+                }
+                let Some(packet) = decode_packet(&receive_buffer[..length]) else {
+                    continue;
+                };
+                let now = Instant::now();
+
+                match packet.kind {
+                    HELLO if packet.session_id == 0 && packet.payload.is_empty() => {
+                        if !sessions.contains_key(&peer) {
+                            let id = next_session_id;
+                            let Some(next_id) = next_session_id.checked_add(1) else {
+                                eprintln!("session id space exhausted");
+                                continue;
+                            };
+                            next_session_id = next_id;
+                            sessions.insert(peer, Session::new(id, now));
+                        }
+                        if let Some(session) = sessions.get_mut(&peer) {
+                            session.last_packet_at = now;
+                            let response = encode_packet(WELCOME, session.id, 0, &[])
+                                .expect("empty welcome packet is within protocol limits");
+                            let _ = socket.send_to(&response, peer).await;
+                        }
+                    }
+                    INPUT => {
+                        let Some(movement) = decode_movement(packet.payload) else {
+                            continue;
+                        };
+                        let Some(session) = sessions.get_mut(&peer) else {
+                            continue;
+                        };
+                        if packet.session_id != session.id {
+                            continue;
+                        }
+                        if session.last_client_sequence.is_some_and(|last| packet.sequence <= last) {
+                            continue;
+                        }
+                        if now.duration_since(session.last_input_at) < MIN_INPUT_INTERVAL {
+                            continue;
+                        }
+                        session.last_client_sequence = Some(packet.sequence);
+                        session.latest_input = movement;
+                        session.last_input_at = now;
+                        session.last_packet_at = now;
+                    }
+                    HEARTBEAT if packet.payload.is_empty() => {
+                        if let Some(session) = sessions.get_mut(&peer) {
+                            if packet.session_id == session.id {
+                                session.last_packet_at = now;
+                            }
+                        }
+                    }
+                    DISCONNECT if packet.payload.is_empty() => {
+                        if sessions.get(&peer).is_some_and(|session| packet.session_id == session.id) {
+                            sessions.remove(&peer);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            _ = ticker.tick() => {
+                let now = Instant::now();
+                sessions.retain(|_, session| now.duration_since(session.last_packet_at) <= SESSION_TIMEOUT);
+
+                let mut world_snapshot = Vec::with_capacity(sessions.len());
+                for session in sessions.values_mut() {
+                    if now.duration_since(session.last_input_at) > INPUT_TIMEOUT {
+                        session.latest_input = Vec3::ZERO;
+                    }
+                    session.server_tick = session.server_tick.wrapping_add(1);
+                    let command = InputCommand {
+                        sequence: session.server_tick,
+                        movement: session.latest_input,
+                    };
+                    if session.player.apply_input(command).is_ok() {
+                        world_snapshot.push((session.id, session.player.position, session.server_tick));
+                    }
+                }
+
+                for (recipient, _) in sessions.iter() {
+                    for (player_id, position, server_tick) in &world_snapshot {
+                        let payload = encode_snapshot(*player_id, *position);
+                        if let Some(packet) = encode_packet(SNAPSHOT, *recipient_session_id(recipient, &sessions), *server_tick, &payload) {
+                            let _ = socket.send_to(&packet, recipient).await;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn recipient_session_id(peer: &SocketAddr, sessions: &HashMap<SocketAddr, Session>) -> Option<u64> {
+    sessions.get(peer).map(|session| session.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packet_round_trip_preserves_header_and_payload() {
+        let payload = [1_u8, 2, 3];
+        let encoded = encode_packet(INPUT, 42, 7, &payload).unwrap();
+        let decoded = decode_packet(&encoded).unwrap();
+        assert_eq!(decoded.kind, INPUT);
+        assert_eq!(decoded.session_id, 42);
+        assert_eq!(decoded.sequence, 7);
+        assert_eq!(decoded.payload, payload);
+    }
+
+    #[test]
+    fn packet_rejects_wrong_magic_version_and_length() {
+        let mut encoded = encode_packet(HELLO, 0, 0, &[]).unwrap();
+        encoded[0] = b'X';
+        assert!(decode_packet(&encoded).is_none());
+
+        let mut encoded = encode_packet(HELLO, 0, 0, &[]).unwrap();
+        encoded[4] = 99;
+        assert!(decode_packet(&encoded).is_none());
+
+        let mut encoded = encode_packet(HELLO, 0, 0, &[]).unwrap();
+        encoded[23] = 1;
+        assert!(decode_packet(&encoded).is_none());
+    }
+
+    #[test]
+    fn packet_rejects_oversized_datagrams() {
+        let bytes = vec![0_u8; MAX_DATAGRAM_BYTES + 1];
+        assert!(decode_packet(&bytes).is_none());
+    }
+
+    #[test]
+    fn movement_decoder_rejects_non_finite_values() {
+        let payload = [f32::NAN.to_le_bytes(), 0.0_f32.to_le_bytes(), 0.0_f32.to_le_bytes()].concat();
+        assert!(decode_movement(&payload).is_none());
+    }
+
+    #[test]
+    fn snapshot_contains_player_id_and_position() {
+        let payload = encode_snapshot(9, Vec3 { x: 1.0, y: 2.0, z: 3.0 });
+        assert_eq!(u64::from_le_bytes(payload[..8].try_into().unwrap()), 9);
+        assert_eq!(f32::from_le_bytes(payload[8..12].try_into().unwrap()), 1.0);
+        assert_eq!(f32::from_le_bytes(payload[12..16].try_into().unwrap()), 2.0);
+        assert_eq!(f32::from_le_bytes(payload[16..20].try_into().unwrap()), 3.0);
+    }
+}
