@@ -35,18 +35,32 @@ asphalt = material("PBR | asphalt", (0.055, 0.065, 0.073), 0.0, 0.95)
 stone = material("PBR | sidewalk stone", (0.36, 0.35, 0.32), 0.0, 0.88)
 
 def cube(name, loc, scale, mat, bevel=0.0):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
-    o = bpy.context.object
-    o.name = name
-    o.dimensions = scale
+    # Direct mesh construction avoids a context-sensitive bpy.ops call for
+    # every road marking, facade module and piece of street furniture.
+    hx, hy, hz = (float(v) * 0.5 for v in scale)
+    verts = [
+        (-hx,-hy,-hz), (hx,-hy,-hz), (hx,hy,-hz), (-hx,hy,-hz),
+        (-hx,-hy,hz), (hx,-hy,hz), (hx,hy,hz), (-hx,hy,hz),
+    ]
+    faces = [
+        (0,3,2,1), (4,5,6,7), (0,1,5,4),
+        (1,2,6,5), (2,3,7,6), (3,0,4,7),
+    ]
+    mesh = bpy.data.meshes.new(name + " | mesh")
+    mesh.from_pydata(verts, [], faces)
     if mat:
-        o.data.materials.append(mat)
-    if bevel:
+        mesh.materials.append(mat)
+    mesh.update()
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(o)
+    o.location = loc
+    # Keep tiny road paint and trim lightweight; bevel only larger details.
+    if bevel >= 0.06:
         mod = o.modifiers.new("Soft architectural arris", "BEVEL")
-        mod.width = bevel
+        mod.width = min(bevel, min(scale) * 0.2)
         mod.segments = 1
         mod.profile = 0.5
-        mod2 = o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+        o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return o
 
 def cylinder(name, loc, radius, depth, mat, vertices=24):
