@@ -3,15 +3,15 @@
 ## M0 — Genesis foundation
 - [x] Establish product direction and repository layout.
 - [x] Record initial architecture and trust boundaries.
-- [x] Add Rust workspace and health-check server skeleton.
+- [x] Add Rust workspace and HTTP health-check server.
 - [x] Add CI for Rust formatting, linting, and tests.
 - [ ] Add client project after confirming target device tier and Unity editor version.
 
 ## M1 — Network vertical slice
-- [ ] Define versioned client/server message schema.
+- [x] Define versioned client/server message schema.
 - [ ] Add authenticated session handshake and reconnect lifecycle.
 - [ ] Spawn two clients in a test arena.
-- [ ] Server-authoritative movement and snapshot replication.
+- [x] Server-authoritative movement and snapshot replication prototype.
 - [ ] Integration tests for malformed, stale, and unauthorized input.
 
 ## M2 — Android playable block
@@ -35,4 +35,4 @@
 - [ ] Deployment, monitoring, backups, and incident runbooks.
 - [ ] Privacy review, security review, closed beta, and release gates.
 
-A checked box means the work exists in the repository; it does not imply future milestones are implemented.
+A checked box means the work exists in the repository; it does not imply future milestones are implemented. The current UDP endpoint is local-development only and is not production-secure.
