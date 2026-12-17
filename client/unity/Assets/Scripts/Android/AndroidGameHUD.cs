@@ -23,7 +23,7 @@ namespace NextCrime
         private RectTransform root;
         private Text modeLabel;
         private Text mapLabel;
-        private Text missionLabel, playersLabel, vehicleSpeedLabel, combatLabel;
+        private Text missionLabel, playersLabel, vehicleSpeedLabel, combatLabel, vehicleConditionLabel;
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
@@ -81,6 +81,7 @@ namespace NextCrime
             mapLabel=Label("N  •  CITY",top,new Vector2(.5f,.25f),new Vector2(0,0),new Vector2(0,0),14,new Color(.65f,.78f,.9f),TextAnchor.MiddleCenter);
             combatLabel=Label("PISTOL  •  24 / 120",root,new Vector2(0,1),new Vector2(230,-108),new Vector2(300,42),17,Color.white,TextAnchor.MiddleLeft);
             vehicleSpeedLabel=Label("0 KM/H",root,new Vector2(.5f,0),new Vector2(0,150),new Vector2(240,62),28,Color.white,TextAnchor.MiddleCenter);
+            vehicleConditionLabel=Label("VEHICLE  100%",root,new Vector2(.5f,0),new Vector2(0,112),new Vector2(280,34),15,new Color(.55f,.9f,.68f),TextAnchor.MiddleCenter);
             vehicleSpeedLabel.gameObject.SetActive(false);
             missionFrame=Panel("Mission status",root,new Vector2(0,1),new Vector2(0,1),new Vector2(245,-160),new Vector2(390,54),panel).gameObject;
             missionLabel=Label("",missionFrame.transform,new Vector2(.5f,.5f),Vector2.zero,new Vector2(360,44),15,Color.white,TextAnchor.MiddleLeft);
@@ -184,6 +185,7 @@ namespace NextCrime
 
         private void TogglePhone(){if(phonePanel!=null)phonePanel.SetActive(!phonePanel.activeSelf);}
         public void SetVehicleSpeed(float speed){if(vehicleSpeedLabel!=null)vehicleSpeedLabel.text=Mathf.RoundToInt(speed)+" KM/H";}
+        public void SetVehicleCondition(float health01){if(vehicleConditionLabel==null)return;int percent=Mathf.RoundToInt(Mathf.Clamp01(health01)*100f);vehicleConditionLabel.text="VEHICLE  "+percent+"%";vehicleConditionLabel.color=Color.Lerp(new Color(1f,.25f,.16f),new Color(.55f,.9f,.68f),percent/100f);}
         public void SetCombatStatus(string value){if(combatLabel!=null)combatLabel.text=value;}
         public void SetMissionStatus(string objective)
         {
@@ -229,6 +231,7 @@ namespace NextCrime
             if(onFootGroup!=null)onFootGroup.SetActive(!value);
             if(vehicleGroup!=null)vehicleGroup.SetActive(value);
             if(vehicleSpeedLabel!=null)vehicleSpeedLabel.gameObject.SetActive(value);
+            if(vehicleConditionLabel!=null)vehicleConditionLabel.gameObject.SetActive(value);
             if(combatLabel!=null)combatLabel.gameObject.SetActive(!value);
         }
         private void HoldButton(string text,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,UnityEngine.Events.UnityAction down,UnityEngine.Events.UnityAction up,int font)
