@@ -149,6 +149,7 @@ namespace NextCrime
             AddOverlayButton(pausePanel.transform,"CLOSE",()=>TogglePause());
             settingsPanel=Overlay("MOBILE SETTINGS");
             AddOverlayButton(settingsPanel.transform,"HUD SIZE  •  tap to cycle",CycleHudScale);
+            AddOverlayButton(settingsPanel.transform,"EDIT HUD  •  drag controls",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
             AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;});
             AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);pausePanel.SetActive(true);});
             pausePanel.SetActive(false);settingsPanel.SetActive(false);
@@ -203,7 +204,9 @@ namespace NextCrime
             var colors=button.colors;colors.normalColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.18f);colors.pressedColor=Color.Lerp(color,Color.black,.2f);button.colors=colors;
             var label=Label(title,rect,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,font,Color.white,TextAnchor.MiddleCenter);
             label.fontStyle=FontStyle.Bold;label.raycastTarget=false;
-            hudButtons.Add(button);return button;
+            hudButtons.Add(button);
+            var draggable=rect.gameObject.AddComponent<AndroidHudDraggable>();draggable.Initialize(rect,title);
+            return button;
         }
         private RectTransform Panel(string name,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color)
         {
@@ -265,4 +268,30 @@ namespace NextCrime
         }
     }
 
+    }
+
+    public sealed class AndroidHudDraggable : MonoBehaviour,IBeginDragHandler,IDragHandler,IEndDragHandler
+    {
+        public static bool EditMode { get; set; }
+        private RectTransform rect;
+        private string saveKey;
+        public void Initialize(RectTransform target,string key)
+        {
+            rect=target;saveKey="NextCrime.HUD."+key;
+            if(PlayerPrefs.HasKey(saveKey+"X"))
+                rect.anchoredPosition=new Vector2(PlayerPrefs.GetFloat(saveKey+"X"),PlayerPrefs.GetFloat(saveKey+"Y"));
+        }
+        public void OnBeginDrag(PointerEventData eventData){}
+        public void OnDrag(PointerEventData eventData)
+        {
+            if(!EditMode||rect==null)return;
+            rect.anchoredPosition+=eventData.delta;
+        }
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if(!EditMode||rect==null)return;
+            PlayerPrefs.SetFloat(saveKey+"X",rect.anchoredPosition.x);
+            PlayerPrefs.SetFloat(saveKey+"Y",rect.anchoredPosition.y);
+            PlayerPrefs.Save();
+        }
     }
