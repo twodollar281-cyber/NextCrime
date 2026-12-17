@@ -18,10 +18,10 @@ namespace NextCrime.Vehicles
         [SerializeField] private float damageMultiplier = 1f;
         [SerializeField] private float criticalHealthFraction = .12f;
         [Header("Explosion rules")]
-        [SerializeField, Range(0f,1f)] private float criticalImpactExplosionChance = .18f;
+        [SerializeField, Range(0f,1f)] private float criticalImpactExplosionChance = .12f;
         [SerializeField] private float criticalImpactSpeed = 19f;
         [SerializeField] private float extremeImpactSpeed = 29f;
-        [SerializeField, Range(0f,1f)] private float extremeImpactExplosionChance = .08f;
+        [SerializeField, Range(0f,1f)] private float extremeImpactExplosionChance = .30f;
         [SerializeField] private float explosionRadius = 8f;
         [SerializeField] private float explosionForce = 950f;
         [Header("Visual damage")]
@@ -59,8 +59,14 @@ namespace NextCrime.Vehicles
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (wrecked || collision == null || collision.contactCount == 0) return;
+            if (exploded || collision == null || collision.contactCount == 0) return;
             float impactSpeed = collision.relativeVelocity.magnitude;
+            if (wrecked)
+            {
+                // A wreck can still ignite after another sufficiently violent impact.
+                TryExplodeFromImpact(impactSpeed);
+                return;
+            }
             if (impactSpeed < minimumImpactSpeed) return;
 
             // Estimate impact severity from speed above the safe threshold and the vehicle's mass.
