@@ -121,8 +121,8 @@ fn encode_snapshot(player_id: u64, position: Vec3) -> [u8; SNAPSHOT_BYTES] {
 }
 
 pub async fn run_udp() -> io::Result<()> {
-    let address = std::env::var("NEXTCRIME_UDP_BIND")
-        .unwrap_or_else(|_| "127.0.0.1:9000".to_string());
+    let address =
+        std::env::var("NEXTCRIME_UDP_BIND").unwrap_or_else(|_| "127.0.0.1:9000".to_string());
     let socket = UdpSocket::bind(&address).await?;
     println!("NextCrime UDP development endpoint listening on {address}");
     println!("Protocol v1: Hello, Input, Heartbeat, Disconnect, Welcome, Snapshot");
