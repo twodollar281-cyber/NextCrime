@@ -1,6 +1,7 @@
 import bpy
 import math
 import os
+import random
 from mathutils import Vector
 
 # NextCrime original modular urban asset pack.
@@ -127,7 +128,7 @@ def create_residential(x,y):
             wx=-4.5+col*4.5
             window(root,"Tall apartment window",wx,-depth/2-0.095,z,1.8,2.05)
             # Balcony slab, rails, side returns.
-            if col in (1,3) and floor>0:
+            if col in (0,2) and floor>0:
                 box(root,"Cantilever balcony slab",wx,-depth/2-0.72,z-0.28,2.65,1.28,0.18,white_concrete,0.045)
                 box(root,"Balcony glass balustrade",wx,-depth/2-1.31,z+0.28,2.55,0.055,0.95,glass,0.025)
                 for post in (-1.22,1.22):
@@ -357,6 +358,111 @@ for x,y in [(-120,-120),(-60,0),(0,60),(60,-60),(120,120)]:
 
 # City ground extends beyond the road grid for a clean edge and future expansion.
 cube("City district | terrain base",(0,0,-0.62),(270,270,0.45),green,0.08)
+
+
+# ---------------------------------------------------------------------------
+# NEXTCRIME ART PASS 02 — richer material response and street-level identity.
+# This adds detail; it does not remove or simplify any existing geometry.
+# ---------------------------------------------------------------------------
+def add_micro_surface(material_data, scale=38.0, strength=0.12, distance=0.025):
+    nodes = material_data.node_tree.nodes
+    links = material_data.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    if shader is None:
+        return
+    tex = nodes.new("ShaderNodeTexNoise")
+    tex.inputs["Scale"].default_value = scale
+    tex.inputs["Detail"].default_value = 3.0
+    tex.inputs["Roughness"].default_value = 0.72
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    bump.inputs["Distance"].default_value = distance
+    links.new(tex.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+for surface in (concrete, white_concrete, dark_concrete, asphalt, stone, roofmat, wood):
+    add_micro_surface(surface, 42.0 if surface == asphalt else 28.0,
+                      0.10 if surface == asphalt else 0.075,
+                      0.035 if surface == asphalt else 0.018)
+
+# Slightly varied architectural palettes stop every block reading as a clone.
+facade_variants = [
+    material("PBR | warm sand limestone variation", (0.56, 0.49, 0.39), 0.0, 0.82),
+    material("PBR | cool urban concrete variation", (0.39, 0.44, 0.46), 0.0, 0.84),
+    material("PBR | pale ivory stone variation", (0.67, 0.64, 0.57), 0.0, 0.78),
+    material("PBR | muted clay facade variation", (0.43, 0.31, 0.25), 0.0, 0.82),
+]
+for surface in facade_variants:
+    add_micro_surface(surface, 24.0, 0.07, 0.018)
+
+# Reassign only the large residential facade masses, keeping trim and glazing intact.
+for obj in bpy.data.objects:
+    if obj.name == "Limestone facade mass" and obj.type == "MESH":
+        seed = int(abs(obj.matrix_world.translation.x * 17 + obj.matrix_world.translation.y * 31)) % len(facade_variants)
+        obj.data.materials.clear()
+        obj.data.materials.append(facade_variants[seed])
+
+# Fine urban furniture: bollards, litter/recycling stations, planters and sign pylons.
+def create_bollard(x, y):
+    cylinder("Street detail | brushed steel bollard", (x, y, 0.58), 0.105, 1.16, metal, 16)
+    cylinder("Street detail | bollard reflective cap", (x, y, 1.13), 0.108, 0.10, white_concrete, 16)
+
+def create_street_planter(x, y, width=2.2):
+    cube("Street detail | stone planter body", (x, y, 0.48), (width, 1.15, 0.82), dark_concrete, 0.10)
+    cube("Street detail | planter soil", (x, y, 0.91), (width-0.18, 0.94, 0.08), roofmat, 0.02)
+    for offset in (-width*0.27, 0, width*0.27):
+        create_tree(x+offset, y, 0.48)
+
+def create_wayfinding_sign(x, y, rotation=0.0):
+    pole = cylinder("Street detail | wayfinding sign pole", (x, y, 2.0), 0.055, 4.0, metal, 12)
+    pole.rotation_euler[2] = rotation
+    plate = cube("Street detail | wayfinding sign panel", (x, y, 3.35), (1.35, 0.12, 0.62), dark_concrete, 0.045)
+    plate.rotation_euler[2] = rotation
+    stripe = cube("Street detail | sign accent strip", (x, y-0.075, 3.35), (0.88, 0.035, 0.07), green, 0.012)
+    stripe.rotation_euler[2] = rotation
+
+# Street furniture is deliberately concentrated on sidewalks and plaza edges.
+for x, y in [(-54,-68), (6,-68), (66,-68), (-114,52), (-54,52), (66,112), (114,-8)]:
+    create_street_planter(x, y, 2.4)
+for x, y in [(-68,-52), (-8,68), (52,-52), (112,68)]:
+    for side in (-1, 1):
+        create_bollard(x + side*4.8, y - 2.0)
+for x, y, rot in [(-58,-58,0), (2,62,math.pi/2), (62,-58,0), (118,62,math.pi/2)]:
+    create_wayfinding_sign(x, y, rot)
+
+# Distinctive shopfront awnings and illuminated sign bands add street identity.
+shopfront_colors = [
+    material("PBR | burgundy shop awning", (0.28, 0.055, 0.045), 0.0, 0.68),
+    material("PBR | deep teal shop awning", (0.025, 0.20, 0.22), 0.0, 0.62),
+    material("PBR | ochre shop awning", (0.58, 0.29, 0.075), 0.0, 0.72),
+]
+for index, (x, y) in enumerate([(-78,-100), (-18,-40), (42,20), (102,80),
+                                 (-102,20), (-42,80), (18,-100), (78,-40)]):
+    awning_mat = shopfront_colors[index % len(shopfront_colors)]
+    cube("Retail identity | projecting awning", (x, y-6.25, 3.45), (5.8, 1.15, 0.18), awning_mat, 0.06)
+    for dx in (-2.65, 2.65):
+        cylinder("Retail identity | awning support", (x+dx, y-6.15, 2.65), 0.045, 1.5, metal, 10)
+    cube("Retail identity | backlit sign panel", (x, y-6.15, 4.05), (4.9, 0.16, 0.52), dark_concrete, 0.035)
+    cube("Retail identity | luminous sign insert", (x, y-6.245, 4.05), (4.35, 0.035, 0.10), white_concrete, 0.015)
+
+# Rooftop silhouettes: water tanks, satellite dishes and antenna masts.
+for index, (x, y) in enumerate([(-102,-82), (-42,-22), (18,38), (78,98),
+                                 (-82,98), (-22,38), (38,-22), (98,-82)]):
+    cylinder("Roof detail | water tank", (x, y, 20.0), 1.05, 2.1, metal, 24)
+    cylinder("Roof detail | tank top cap", (x, y, 21.12), 1.0, 0.14, white_concrete, 24)
+    cylinder("Roof detail | antenna mast", (x+2.2, y+1.5, 22.0), 0.035, 4.0, metal, 10)
+    for z in (21.2, 22.0, 22.8):
+        cube("Roof detail | antenna crossbar", (x+2.2, y+1.5, z), (0.9, 0.045, 0.045), metal, 0.01)
+
+# Plaza upgrades: layered paving bands, lighting plinths and seating islands.
+for ring_size in (18.0, 20.0):
+    cube("Central plaza | inlaid paving border", (0, 0, 0.225),
+         (ring_size, ring_size, 0.055), white_concrete, 0.025)
+for x, y in [(-12,0), (12,0), (0,-12), (0,12)]:
+    cube("Central plaza | low lighting plinth", (x, y, 0.55), (1.1, 1.1, 0.7), dark_concrete, 0.12)
+    cylinder("Central plaza | light diffuser", (x, y, 0.93), 0.38, 0.08, white_concrete, 20)
+
+print("NEXTCRIME_ART_PASS_02_COMPLETE | facade_variants=4 | street_detail=expanded", flush=True)
 
 print("NEXTCRIME_CITY_GENERATED objects=" + str(len(bpy.data.objects)), flush=True)
 
