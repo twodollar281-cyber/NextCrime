@@ -5,7 +5,10 @@ mod network;
 
 fn response_for(path: &str) -> (&'static str, &'static str) {
     match path {
-        "/" => (\n            "200 OK",\n            r#"{"service":"nextcrime-server","stage":"multiplayer-prototype","udp":true}"#,\n        ),
+        "/" => (
+            "200 OK",
+            r#"{"service":"nextcrime-server","stage":"multiplayer-prototype","udp":true}"#,
+        ),
         "/health" => ("200 OK", r#"{"status":"ok"}"#),
         _ => ("404 Not Found", r#"{"error":"not_found"}"#),
     }
@@ -15,11 +18,7 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     let mut buffer = [0_u8; 4096];
     let count = stream.read(&mut buffer)?;
     let request = String::from_utf8_lossy(&buffer[..count]);
-    let path = request
-        .lines()
-        .next()
-        .and_then(|line| line.split_whitespace().nth(1))
-        .unwrap_or("/");
+    let path = request.lines().next().and_then(|line| line.split_whitespace().nth(1)).unwrap_or("/");
     let (status, body) = response_for(path);
     write!(
         stream,
@@ -30,8 +29,7 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
 }
 
 fn run_http() -> std::io::Result<()> {
-    let address = std::env::var("NEXTCRIME_BIND")
-        .unwrap_or_else(|_| "127.0.0.1:8080".to_string());
+    let address = std::env::var("NEXTCRIME_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_string());
     let listener = TcpListener::bind(&address)?;
     println!("NextCrime health endpoint listening on http://{address}");
 
@@ -50,7 +48,7 @@ fn run_http() -> std::io::Result<()> {
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    tokio::task::spawn_blocking(|| {
+    let _http_task = tokio::task::spawn_blocking(|| {
         if let Err(error) = run_http() {
             eprintln!("HTTP server stopped: {error}");
         }
