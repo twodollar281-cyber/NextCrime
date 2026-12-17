@@ -216,10 +216,10 @@ pub async fn run_udp() -> io::Result<()> {
                     }
                 }
 
-                for (recipient, _) in sessions.iter() {
+                for (recipient, recipient_session) in sessions.iter() {
                     for (player_id, position, server_tick) in &world_snapshot {
                         let payload = encode_snapshot(*player_id, *position);
-                        if let Some(packet) = encode_packet(SNAPSHOT, *recipient_session_id(recipient, &sessions), *server_tick, &payload) {
+                        if let Some(packet) = encode_packet(SNAPSHOT, recipient_session.id, *server_tick, &payload) {
                             let _ = socket.send_to(&packet, recipient).await;
                         }
                     }
@@ -227,10 +227,6 @@ pub async fn run_udp() -> io::Result<()> {
             }
         }
     }
-}
-
-fn recipient_session_id(peer: &SocketAddr, sessions: &HashMap<SocketAddr, Session>) -> Option<u64> {
-    sessions.get(peer).map(|session| session.id)
 }
 
 #[cfg(test)]
