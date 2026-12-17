@@ -10,7 +10,7 @@ This folder contains the first Unity-side visual slice.
 
 ## Open in Unity
 
-1. Install a Unity 6 LTS editor with Android Build Support (SDK/NDK and OpenJDK modules).
+1. Install Unity 6.0.23f1 with Android Build Support (SDK/NDK and OpenJDK modules). The project uses URP 17.0.3 and UGUI 2.0.0.
 2. Open this folder as a Unity project.
 3. Create an empty scene and an empty GameObject named NextCrimeBootstrap.
 4. Attach NextCrimeWorldBootstrap and press Play.
