@@ -206,13 +206,21 @@ def create_corner_shop(x,y):
 # Four-by-four blocks, continuous road grid, sidewalks, intersections and street furniture.
 # All dimensions are metres; Blender Z-up.
 
+_tree_crown_mesh = None
 def create_tree(x, y, scale=1.0):
+    global _tree_crown_mesh
     cylinder("Street tree | trunk", (x,y,1.35*scale), 0.18*scale, 2.7*scale, wood, 12)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0*scale, location=(x,y,3.5*scale))
-    crown=bpy.context.object
-    crown.name="Street tree | dense foliage crown"
+    if _tree_crown_mesh is None:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0,0,0))
+        template=bpy.context.object
+        _tree_crown_mesh=template.data
+        _tree_crown_mesh.name="NC shared tree foliage mesh"
+        _tree_crown_mesh.materials.append(green)
+        bpy.data.objects.remove(template,do_unlink=True)
+    crown=bpy.data.objects.new("Street tree | dense foliage crown",_tree_crown_mesh)
+    bpy.context.collection.objects.link(crown)
+    crown.location=(x,y,3.5*scale)
     crown.scale=(1.35*scale,1.25*scale,1.55*scale)
-    crown.data.materials.append(green)
     crown.modifiers.new("Foliage weighted normals","WEIGHTED_NORMAL")
     return crown
 
