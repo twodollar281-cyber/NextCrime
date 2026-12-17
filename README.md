@@ -46,6 +46,7 @@ tests/                 integration and load tests (planned)
 - Messages: Hello, Welcome, Input, Heartbeat, Disconnect, Snapshot.
 - Simulation: 20 Hz server tick; server-side movement normalization and coordinate validation.
 - Session safety: 256-session development cap, 250 ms input timeout, 15-second idle expiry.
+- CI includes a two-client UDP integration test that verifies a second peer receives the first peer's server-authoritative movement snapshot.
 - Default binds are loopback-only. Do not expose this prototype to the public internet.
 
 See [Network Protocol](docs/protocol/NETWORK_PROTOCOL.md) for the packet layout and security limitations.
