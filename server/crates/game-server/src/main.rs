@@ -18,7 +18,11 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     let mut buffer = [0_u8; 4096];
     let count = stream.read(&mut buffer)?;
     let request = String::from_utf8_lossy(&buffer[..count]);
-    let path = request\n        .lines()\n        .next()\n        .and_then(|line| line.split_whitespace().nth(1))\n        .unwrap_or("/");
+    let path = request
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .unwrap_or("/");
     let (status, body) = response_for(path);
     write!(
         stream,
