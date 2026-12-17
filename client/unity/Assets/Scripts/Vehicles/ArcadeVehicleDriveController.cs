@@ -20,7 +20,7 @@ namespace NextCrime.Vehicles
         private void Awake()
         {
             seat=GetComponent<VehicleEnterExitController>();
-            body=GetComponent<Rigidbody>();body.mass=Mathf.Max(body.mass,1150f);
+            body=GetComponent<Rigidbody>();body.mass=Mathf.Max(body.mass,100f);
             body.drag=.08f;body.angularDrag=2.8f;body.interpolation=RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
             body.centerOfMass=new Vector3(0,-.48f,0);
