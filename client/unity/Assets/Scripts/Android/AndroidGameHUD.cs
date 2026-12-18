@@ -293,7 +293,7 @@ namespace NextCrime
             texture.filterMode=FilterMode.Bilinear;
             Vector2 centre=new Vector2((size-1)*.5f,(size-1)*.5f);
             float outer=size*.47f;
-            float inner=size*(ring?.425f:0f);
+            float inner=size*(ring ? 0.425f : 0f);
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
                 float distance=Vector2.Distance(new Vector2(x,y),centre);
