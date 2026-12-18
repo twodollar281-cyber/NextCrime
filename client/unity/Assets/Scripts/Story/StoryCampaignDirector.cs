@@ -223,7 +223,7 @@ namespace NextCrime.Story
             if (checkpoint == null) return;
             if (save.checkpointIndex == checkpointId && save.hasCheckpoint) return;
             save.checkpointIndex = checkpointId;
-            save.checkpointPosition = checkpoint.position;
+            save.checkpointPosition = checkpoint.position + Vector3.up * 1.15f;
             save.checkpointRotation = checkpoint.eulerAngles;
             save.hasCheckpoint = true;
             SaveProgress();
