@@ -70,7 +70,10 @@ NPC conversation offers a side job; accepting it activates its matching world ob
 - Four generated traffic cars with waypoint routing, obstacle-aware braking and NPC driver occupants.
 - Driver-side door hinge integration, NPC driver ejection, player seat transition and mobile vehicle controls.
 - Optional contact jobs and persistent completion/reward state.
-- Opening city flyover followed by Story Mode / Multiplayer entry menu.
+- Opening city flyover followed by a touch-capable Story Mode / Multiplayer entry menu with a persistent EventSystem.
+- Chapter objectives and checkpoints appear only for the active chapter; optional-job markers appear only after the matching job is accepted.
+- Pooled warm street lighting follows the player at night to avoid enabling every point light across the full city at once.
+- Static batching now recognizes the actual generated city root name.
 
 ## Generated scene assembly
 The Unity editor script at client/unity/Assets/Editor/NextCrimeStoryBuild.cs creates Assets/Scenes/NextCrime_Story.unity from generated city and vehicle FBX files. It bakes a NavMesh, places 30 chapter objective locations, five recurring contacts, ambient citizens, side-job objective markers and four traffic vehicles. The generated citizens are procedural stand-ins made from simple body parts; they are not final bespoke character models or motion-captured rigs.
