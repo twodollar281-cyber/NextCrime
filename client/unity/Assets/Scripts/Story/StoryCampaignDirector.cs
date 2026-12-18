@@ -64,7 +64,7 @@ namespace NextCrime.Story
             LoadProgress();
             BuildHud();
             androidHud = FindObjectOfType<AndroidGameHUD>();
-            StartCurrentMission();
+            SetHudVisible(false);
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
@@ -195,7 +195,7 @@ namespace NextCrime.Story
             var leadSwitcher=FindObjectOfType<StoryProtagonistSwitcher>();
             if(leadSwitcher!=null)leadSwitcher.SelectProtagonist(CurrentMission.protagonistId);
             lastDialogueMissionId=string.Empty;
-            PlayCurrentMissionDialogue();
+            StartCurrentMission();
         }
 
         private void PlayCurrentMissionDialogue()
@@ -220,7 +220,7 @@ namespace NextCrime.Story
 
         public void AddObjectiveProgress(int amount = 1)
         {
-            if (missionFailed || save.campaignComplete || amount <= 0) return;
+            if (!StoryModeSession.Started || missionFailed || save.campaignComplete || amount <= 0) return;
             save.objectiveProgress = Mathf.Min(CurrentMission.requiredObjectives, save.objectiveProgress + amount);
             SaveProgress();
             RefreshObjective();
@@ -230,7 +230,7 @@ namespace NextCrime.Story
 
         public void CompleteCurrentMission()
         {
-            if (missionFailed || save.campaignComplete) return;
+            if (!StoryModeSession.Started || missionFailed || save.campaignComplete) return;
             var completed = CurrentMission;
             MissionCompleted?.Invoke(completed);
             save.objectiveProgress = 0;
@@ -262,7 +262,7 @@ namespace NextCrime.Story
 
         public void FailCurrentMission(string reason)
         {
-            if (missionFailed) return;
+            if (!StoryModeSession.Started || missionFailed) return;
             missionFailed = true;
             MissionFailed?.Invoke();
             if (promptText != null)
@@ -312,7 +312,7 @@ namespace NextCrime.Story
         {
             Time.timeScale = 1f;
             if (chapterText == null) BuildHud();
-            StartCurrentMission();
+            if(StoryModeSession.Started)StartCurrentMission();
         }
     }
 
