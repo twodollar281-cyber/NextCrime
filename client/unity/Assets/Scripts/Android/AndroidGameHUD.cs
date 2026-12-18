@@ -33,6 +33,7 @@ namespace NextCrime
         private RectTransform missionWaypoint;
         private GameObject movementJoystick;
         private StoryObjectiveTrigger currentWaypointTarget;
+        private StoryMissionTarget currentMissionTarget;
         private float waypointRefresh;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
         private readonly List<Selectable> hudButtons = new List<Selectable>();
@@ -145,20 +146,31 @@ namespace NextCrime
                 missionWaypoint.gameObject.SetActive(false);
                 return;
             }
+            bool triggerValid=currentWaypointTarget!=null&&currentWaypointTarget.IsActiveObjective;
+            bool targetValid=currentMissionTarget!=null&&currentMissionTarget.IsActiveTarget;
             waypointRefresh-=Time.unscaledDeltaTime;
-            if(waypointRefresh<=0f||currentWaypointTarget==null||!currentWaypointTarget.IsActiveObjective)
+            if(waypointRefresh<=0f||(!triggerValid&&!targetValid))
             {
                 waypointRefresh=.25f;
                 currentWaypointTarget=null;
+                currentMissionTarget=null;
                 foreach(var candidate in FindObjectsOfType<StoryObjectiveTrigger>())
                     if(candidate.IsActiveObjective){currentWaypointTarget=candidate;break;}
+                if(currentWaypointTarget==null)
+                    foreach(var target in FindObjectsOfType<StoryMissionTarget>())
+                        if(target.IsActiveTarget){currentMissionTarget=target;break;}
             }
-            if(currentWaypointTarget==null)
+            Vector3 targetPosition;
+            if(currentWaypointTarget!=null&&currentWaypointTarget.IsActiveObjective)
+                targetPosition=currentWaypointTarget.WorldPosition;
+            else if(currentMissionTarget!=null&&currentMissionTarget.IsActiveTarget)
+                targetPosition=currentMissionTarget.WorldPosition;
+            else
             {
                 missionWaypoint.gameObject.SetActive(false);
                 return;
             }
-            Vector3 delta=currentWaypointTarget.WorldPosition-player.position;
+            Vector3 delta=targetPosition-player.position;
             float x=Vector3.Dot(delta,player.right)/42f;
             float y=Vector3.Dot(delta,player.forward)/42f;
             missionWaypoint.anchoredPosition=new Vector2(Mathf.Clamp(x,-.88f,.88f)*82f,Mathf.Clamp(y,-.88f,.88f)*62f);
