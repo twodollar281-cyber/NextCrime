@@ -444,8 +444,8 @@ namespace NextCrime.Story
             }
             if(objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")
             {
-                var vehicle=other.GetComponentInParent<NextCrime.Vehicles.ArcadeVehicleDriveController>();
-                if(vehicle!=null)CompleteObjective();
+                var vehicle=other.GetComponentInParent<NextCrime.Vehicles.VehicleEnterExitController>();
+                if(vehicle!=null&&vehicle.IsOccupied)CompleteObjective();
             }
         }
         private void OnTriggerStay(Collider other)
