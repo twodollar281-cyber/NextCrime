@@ -216,6 +216,7 @@ namespace NextCrime.Story
             client.StatusChanged-=OnMultiplayerStatusChanged;
             client.StatusChanged+=OnMultiplayerStatusChanged;
             client.Configure(authUrlField.text,hostField.text,port,playerNameField.text,passwordField.text);
+            passwordField.text=string.Empty;
             client.Connect(createAccount);
             multiplayerStatus.text=client.Status;
         }
