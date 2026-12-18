@@ -49,7 +49,9 @@ namespace NextCrime
 
         private void Awake()
         {
-            AudioListener.volume=PlayerPrefs.GetFloat("NextCrime.Audio.Volume",1f);
+            float savedVolume=PlayerPrefs.GetFloat("NextCrime.Audio.Volume",1f);
+            if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.SetMasterVolume(savedVolume);
+            else AudioListener.volume=savedVolume;
             if(forceLandscape) Screen.orientation=ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout=SleepTimeout.NeverSleep;
             enableHaptics=PlayerPrefs.GetInt("NextCrime.Haptics",1)==1;
@@ -309,7 +311,8 @@ namespace NextCrime
             float next=current>.85f?.65f:(current>.5f?.35f:1f);
             PlayerPrefs.SetFloat("NextCrime.Audio.Volume",next);
             PlayerPrefs.Save();
-            AudioListener.volume=next;
+            if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.SetMasterVolume(next);
+            else AudioListener.volume=next;
             if(graphicsStatus!=null)graphicsStatus.text="AUDIO / "+Mathf.RoundToInt(next*100f)+"%";
         }
 
