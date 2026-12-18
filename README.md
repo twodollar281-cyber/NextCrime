@@ -67,7 +67,9 @@ Environment overrides:
 
 ## Build the Android client
 
-Use the GitHub Actions workflow **Build NextCrime Story Mode Android APK**. It generates the city and vehicle assets before invoking the Unity Android build. The workflow requires UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets. Source validation alone does not mean an APK has been built or tested.
+The **Generate NextCrime 3D city assets** workflow creates the city and vehicle FBX files and publishes them into the Unity project on the same branch. During an Android build, the Unity editor preprocessor detects those assets and assembles the authored city, baked NavMesh, story contacts, pedestrians and traffic scene. If the generated FBX files are absent, the editor retains the lightweight fallback scene instead.
+
+For a standalone APK from GitHub Actions, use **Build NextCrime Story Mode Android APK**. That workflow regenerates the assets and requires UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets. Source validation or successful asset generation alone does not mean an APK has been built or tested.
 
 See [Unity client documentation](client/unity/README.md) for the build path and known production gaps.
 
