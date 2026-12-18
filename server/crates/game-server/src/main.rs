@@ -7,9 +7,9 @@ mod auth;
 mod network;
 
 #[derive(serde::Deserialize)]
-struct GuestAuthRequest {
-    device_id: String,
-    display_name: String,
+struct AccountAuthRequest {
+    username: String,
+    password: String,
 }
 
 fn response_for(path: &str) -> (&'static str, &'static str) {
@@ -27,8 +27,8 @@ fn json_response(status: &'static str, body: String) -> (String, String) {
     (status.to_owned(), body)
 }
 
-fn guest_auth_response(body: &[u8]) -> (String, String) {
-    let request: GuestAuthRequest = match serde_json::from_slice(body) {
+fn account_auth_response(body: &[u8], register: bool) -> (String, String) {
+    let request: AccountAuthRequest = match serde_json::from_slice(body) {
         Ok(value) => value,
         Err(_) => {
             return json_response(
@@ -46,25 +46,28 @@ fn guest_auth_response(body: &[u8]) -> (String, String) {
             );
         }
     };
-    match auth::issue_guest_ticket(
-        &request.device_id,
-        &request.display_name,
-        secret.as_bytes(),
-    ) {
-        Ok(token) => json_response(
+    let result = if register {
+        auth::register_account(&request.username, &request.password, secret.as_bytes())
+    } else {
+        auth::login_account(&request.username, &request.password, secret.as_bytes())
+    };
+    match result {
+        Ok((token, account_id)) => json_response(
             "200 OK",
             serde_json::json!({
                 "token": token,
-                "playerId": request.device_id,
-                "displayName": request.display_name,
+                "playerId": account_id,
+                "displayName": request.username,
                 "expiresInSeconds": 86400
             })
             .to_string(),
         ),
-        Err(message) => json_response(
-            "400 Bad Request",
-            serde_json::json!({"error":"invalid_identity","message":message}).to_string(),
-        ),
+        Err(message) if message == "invalid_username_or_password" =>
+            json_response("401 Unauthorized", serde_json::json!({"error":message}).to_string()),
+        Err(message) if message == "username_already_taken" =>
+            json_response("409 Conflict", serde_json::json!({"error":message}).to_string()),
+        Err(message) =>
+            json_response("400 Bad Request", serde_json::json!({"error":message}).to_string()),
     }
 }
 
@@ -114,8 +117,12 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
         }
     }
 
-    if method == "POST" && path == "/auth/guest" {
-        let (status, response) = guest_auth_response(&body);
+    if method == "POST" && path == "/auth/register" {
+        let (status, response) = account_auth_response(&body, true);
+        return write_response(&mut stream, &status, &response);
+    }
+    if method == "POST" && path == "/auth/login" {
+        let (status, response) = account_auth_response(&body, false);
         return write_response(&mut stream, &status, &response);
     }
     if method != "GET" && method != "HEAD" {
@@ -133,7 +140,7 @@ fn run_http() -> std::io::Result<()> {
     let address = std::env::var("NEXTCRIME_BIND").unwrap_or_else(|_| "127.0.0.1:8080".to_string());
     let listener = TcpListener::bind(&address)?;
     println!("NextCrime HTTP endpoint listening on http://{address}");
-    println!("Guest ticket endpoint: POST /auth/guest (place behind HTTPS before public use)");
+    println!("Account endpoints: POST /auth/register and POST /auth/login (place behind HTTPS before public use)");
 
     for incoming in listener.incoming() {
         match incoming {
