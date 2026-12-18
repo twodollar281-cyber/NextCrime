@@ -224,7 +224,7 @@ namespace NextCrime
             AddOverlayButton(settingsPanel.transform,"EDIT HUD  •  drag controls",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
             AddOverlayButton(settingsPanel.transform,"CAMERA SENSITIVITY  •  cycle",CycleCameraSensitivity);
             AddOverlayButton(settingsPanel.transform,"AUDIO VOLUME  •  cycle",CycleAudioVolume);
-            AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();});
+            AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();if(graphicsStatus!=null)graphicsStatus.text="HAPTICS / "+(enableHaptics?"ON":"OFF");});
             AddOverlayButton(settingsPanel.transform,"RESET HUD LAYOUT",ResetHudLayout);
             AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);if(settingsReturnToPhone)phonePanel.SetActive(true);else pausePanel.SetActive(true);});
             graphicsStatus=Label("GRAPHICS / AUTO",settingsPanel.transform,new Vector2(.5f,.08f),Vector2.zero,new Vector2(420,32),14,new Color(.48f,.76f,.96f),TextAnchor.MiddleCenter);
@@ -283,7 +283,11 @@ namespace NextCrime
         private void CycleCameraSensitivity()
         {
             var camera=FindObjectOfType<PrototypeFollowCamera>();
-            if(camera!=null)camera.CycleTouchSensitivity();
+            if(camera!=null)
+            {
+                camera.CycleTouchSensitivity();
+                if(graphicsStatus!=null)graphicsStatus.text="CAMERA / "+Mathf.RoundToInt(camera.TouchSensitivity*100f)+"%";
+            }
         }
 
         private void CycleAudioVolume()
