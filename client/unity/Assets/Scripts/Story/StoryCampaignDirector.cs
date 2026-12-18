@@ -192,6 +192,8 @@ namespace NextCrime.Story
         public void StartStoryPresentation()
         {
             if(save==null||save.campaignComplete)return;
+            var leadSwitcher=FindObjectOfType<StoryProtagonistSwitcher>();
+            if(leadSwitcher!=null)leadSwitcher.SelectProtagonist(CurrentMission.protagonistId);
             lastDialogueMissionId=string.Empty;
             PlayCurrentMissionDialogue();
         }
