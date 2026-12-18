@@ -128,7 +128,7 @@ namespace NextCrime.Audio
                 float pulse = .78f + .22f * Mathf.Sin(phase * 3f);
                 data[i] = rumble * pulse * .28f;
             }
-            var clip = AudioClip.Create("NC Procedural Engine Loop", count, 1, rate, false, true);
+            var clip = AudioClip.Create("NC Procedural Engine Loop", count, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
         }
@@ -148,7 +148,7 @@ namespace NextCrime.Audio
                 float distantTraffic = Mathf.Sin(2f * Mathf.PI * 54f * i / rate) * .018f;
                 data[i] = (low * .16f + distantTraffic) * .8f;
             }
-            var clip = AudioClip.Create("NC Procedural City Bed", count, 1, rate, false, true);
+            var clip = AudioClip.Create("NC Procedural City Bed", count, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
         }
