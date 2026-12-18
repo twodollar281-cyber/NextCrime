@@ -20,6 +20,7 @@ namespace NextCrime.Story
         private Vector3 chestRest;
         private CharacterController controller;
         private float gait;
+        private float footstepTimer;
         private bool built;
 
         public void Build(string identity)
@@ -185,6 +186,17 @@ namespace NextCrime.Story
             float weight=Mathf.Clamp01(speed/2.4f);
             gait+=Time.deltaTime*Mathf.Lerp(1.5f,8.2f,weight);
             float swing=Mathf.Sin(gait)*34f*weight;
+            if(weight>.15f)
+            {
+                footstepTimer+=Time.deltaTime;
+                if(footstepTimer>=Mathf.Lerp(.58f,.32f,weight))
+                {
+                    footstepTimer=0f;
+                    if(NextCrime.Audio.NextCrimeAudioSystem.Instance!=null)
+                        NextCrime.Audio.NextCrimeAudioSystem.Instance.PlayFootstep(transform.position,.22f);
+                }
+            }
+            else footstepTimer=0f;
             leftUpperArm.localRotation=lArmRest*Quaternion.Euler(swing,0,-5f);
             rightUpperArm.localRotation=rArmRest*Quaternion.Euler(-swing,0,5f);
             leftForearm.localRotation=lForearmRest*Quaternion.Euler(-12f*weight,0,0);
