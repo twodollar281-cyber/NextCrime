@@ -92,6 +92,7 @@ integration_checks = {
         "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
         "Quaternion.Euler(0f,-90f,0f)",
         "hitCollider=root.AddComponent<CapsuleCollider>()", "NextCrime.Combat.SimpleHealth",
+        "ScenePreparedForCurrentEditorSession",
     ),
     "Vehicles/ArcadeVehicleDriveController.cs": (
         "ForwardAxis => transform.right", "LateralAxis => transform.forward",
@@ -126,6 +127,17 @@ for relative_path, tokens in integration_checks.items():
     if absent:
         raise SystemExit(f"{relative_path} missing runtime integration markers: {absent}")
 
+cloud_setup = (ASSETS / "Editor/NextCrimeCloudBuildSceneSetup.cs").read_text()
+for token in ("IPreprocessBuildWithReport", "NextCrimeStoryBuild.BuildStoryScene()", "RequiredVehicles"):
+    if token not in cloud_setup:
+        raise SystemExit(f"Android Cloud Build scene preprocessor missing integration marker: {token}")
+
+asset_workflow = (ROOT / ".github/workflows/city-assets.yml").read_text()
+for token in ("contents: write", "Generate original vehicle catalogue for Unity",
+              "Commit generated Unity FBX assets", "nextcrime-city-assets.fbx"):
+    if token not in asset_workflow:
+        raise SystemExit(f"Generated asset publishing workflow missing integration marker: {token}")
+
 project_version = (ROOT / "client/unity/ProjectSettings/ProjectVersion.txt").read_text()
 workflow = (ROOT / ".github/workflows/story-android-build.yml").read_text()
 version_match = re.search(r"unityVersion:\s*([0-9.]+f[0-9]+)", workflow)
@@ -152,4 +164,5 @@ print("PASS: story catalog has 30 titles, 30 briefings and 30 objectives.")
 print("PASS: campaign, dialogue, protagonist, side-job and menu source markers are present.")
 print("PASS: runtime world/camera/HUD/menu integration markers are present.")
 print("PASS: Unity editor version, Android asset-generation steps and enabled scene metadata agree.")
+print("PASS: generated city and vehicle FBX assets are published for Cloud Build scene assembly.")
 print("NOTE: Unity API compatibility, scene baking, Android build and device gameplay still require the Unity Editor and a licensed build runner.")
