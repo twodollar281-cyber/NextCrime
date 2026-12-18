@@ -289,7 +289,8 @@ namespace NextCrime.Multiplayer
 
         private void UpdateRemotePlayer(ulong id, Vector3 position, float yaw)
         {
-            if (!remotePlayers.TryGetValue(id, out var remote))
+            bool created = !remotePlayers.TryGetValue(id, out var remote);
+            if (created)
             {
                 var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 go.name = "RAFI | REMOTE PLAYER " + id;
@@ -306,7 +307,7 @@ namespace NextCrime.Multiplayer
             remote.target = position;
             remote.targetYaw = yaw;
             remote.lastSeen = Time.unscaledTime;
-            PublishRoster();
+            if (created) PublishRoster();
             RemotePlayerUpdated?.Invoke(id, position);
         }
 
@@ -325,8 +326,12 @@ namespace NextCrime.Multiplayer
 
         private void PublishRoster()
         {
-            var names = new List<string> { authenticatedDisplayName };
-            foreach (var id in remotePlayers.Keys) names.Add("PLAYER " + id);
+            var names = new List<string>();
+            if (connected)
+            {
+                names.Add(authenticatedDisplayName);
+                foreach (var id in remotePlayers.Keys) names.Add("PLAYER " + id);
+            }
             var hud = FindObjectOfType<AndroidGameHUD>();
             if (hud != null) hud.SetPlayerRoster(names.ToArray());
         }

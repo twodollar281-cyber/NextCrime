@@ -442,9 +442,18 @@ namespace NextCrime.Story
                 foreach(var renderer in cachedRenderers)renderer.enabled=current;
                 if(markerCollider!=null)markerCollider.enabled=current;
             }
-            if(!current||objectiveKind!="DEFEND"||!playerInside)return;
-            holdTimer+=Time.deltaTime;
-            if(holdTimer>=holdSeconds)CompleteObjective();
+            if(!current)return;
+            if(objectiveKind=="INTERACT"&&playerInside&&
+                (Input.GetKeyDown(KeyCode.F)||AndroidMobileInput.ConsumeInteract()))
+            {
+                CompleteObjective();
+                return;
+            }
+            if(objectiveKind=="DEFEND"&&playerInside)
+            {
+                holdTimer+=Time.deltaTime;
+                if(holdTimer>=holdSeconds)CompleteObjective();
+            }
         }
         private void OnTriggerEnter(Collider other)
         {
@@ -455,29 +464,29 @@ namespace NextCrime.Story
                 if(objectiveKind=="REACH"||objectiveKind=="COLLECT")CompleteObjective();
                 else if(objectiveKind=="DEFEND")holdTimer=0f;
             }
-            if(objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")
-            {
-                var vehicle=other.GetComponentInParent<NextCrime.Vehicles.VehicleEnterExitController>();
-                if(vehicle!=null&&vehicle.IsOccupied)CompleteObjective();
-            }
+            if((objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")&&VehicleRequirementMet(other))
+                CompleteObjective();
         }
         private void OnTriggerStay(Collider other)
         {
             if(!IsCurrentMission())return;
-            if(objectiveKind=="INTERACT"&&other.CompareTag("Player")&&
-                (Input.GetKeyDown(KeyCode.F)||AndroidMobileInput.ConsumeInteract()))
-                CompleteObjective();
             if(objectiveKind=="DEFEND"&&other.CompareTag("Player"))playerInside=true;
-            if(objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")
-            {
-                var vehicle=other.GetComponentInParent<NextCrime.Vehicles.VehicleEnterExitController>();
-                if(vehicle!=null&&vehicle.IsOccupied)CompleteObjective();
-            }
+            if((objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")&&VehicleRequirementMet(other))
+                CompleteObjective();
         }
         private void OnTriggerExit(Collider other)
         {
             if(other.CompareTag("Player")){playerInside=false;if(objectiveKind=="DEFEND")holdTimer=0f;}
         }
+        private bool VehicleRequirementMet(Collider other)
+        {
+            var vehicle=other.GetComponentInParent<NextCrime.Vehicles.VehicleEnterExitController>();
+            if(vehicle==null||!vehicle.IsOccupied)return false;
+            if(objectiveKind!="ESCAPE")return true;
+            var body=vehicle.GetComponent<Rigidbody>();
+            return body!=null&&body.velocity.magnitude>=8f;
+        }
+
         public void CompleteObjective()
         {
             if(activated||!IsCurrentMission())return;
