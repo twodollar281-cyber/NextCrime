@@ -440,8 +440,20 @@ namespace NextCrime.Editor
         [MenuItem("NextCrime/Story Mode/Build Android APK")]
         public static void BuildAndroid()
         {
+            BuildAndroidInternal(false);
+        }
+
+        [MenuItem("NextCrime/Story Mode/Build Android DIAGNOSTIC APK")]
+        public static void BuildAndroidDiagnostic()
+        {
+            BuildAndroidInternal(true);
+        }
+
+        private static void BuildAndroidInternal(bool diagnostic)
+        {
             try
             {
+                Debug.Log("[NC_BUILD] mode=" + (diagnostic ? "DIAGNOSTIC" : "RELEASE"));
                 BuildStoryScene();
                 string projectRoot=Directory.GetParent(Application.dataPath).FullName;
                 string outputPath=Path.Combine(projectRoot,OutputPath);
@@ -449,22 +461,33 @@ namespace NextCrime.Editor
                 PlayerSettings.companyName="NextCrime Studio";
                 PlayerSettings.productName="NextCrime";
                 PlayerSettings.applicationIdentifier="com.twodollar281.nextcrime";
-                PlayerSettings.bundleVersion="0.1.0";
+                PlayerSettings.bundleVersion=diagnostic ? "0.1.0-diagnostic" : "0.1.0";
                 PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
                 PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android,ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android,BuildTarget.Android);
+
+                // Pin GLES3 before BuildPlayer consumes Android player settings.
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
+                    new[] { GraphicsDeviceType.OpenGLES3 });
+                Debug.Log("[NC_BUILD] graphicsAPIs="
+                    + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)));
+
+                var buildOptions = diagnostic
+                    ? BuildOptions.Development | BuildOptions.AllowDebugging
+                    : BuildOptions.None;
                 var options=new BuildPlayerOptions
                 {
                     scenes=new[]{ScenePath},
                     locationPathName=outputPath,
                     target=BuildTarget.Android,
-                    options=BuildOptions.None
+                    options=buildOptions
                 };
                 var report=BuildPipeline.BuildPlayer(options);
                 if(report.summary.result!=BuildResult.Succeeded)
                     throw new Exception("Android build failed: "+report.summary.result+" / "+report.summary.totalErrors+" errors.");
-                Debug.Log("NEXTCRIME_ANDROID_APK_READY "+outputPath+" bytes="+report.summary.totalSize);
+                Debug.Log("[NC_BUILD] APK_READY mode=" + (diagnostic ? "DIAGNOSTIC" : "RELEASE")
+                    + " path=" + outputPath + " bytes=" + report.summary.totalSize);
                 EditorApplication.Exit(0);
             }
             catch(Exception exception)
