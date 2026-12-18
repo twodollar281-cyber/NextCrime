@@ -35,6 +35,8 @@ namespace NextCrime
         private float lastTap;
         private float hudScale=1f;
         private static Sprite roundedSprite;
+        private static Sprite circleSprite;
+        private static Sprite ringSprite;
         private const float DoubleTapWindow=.28f;
 
         private void Awake()
@@ -43,6 +45,8 @@ namespace NextCrime
             Screen.sleepTimeout=SleepTimeout.NeverSleep;
             enableHaptics=PlayerPrefs.GetInt("NextCrime.Haptics",1)==1;
             roundedSprite=CreateRoundedSprite();
+            circleSprite=CreateCircleSprite(false);
+            ringSprite=CreateCircleSprite(true);
             Build();
         }
 
@@ -122,8 +126,11 @@ namespace NextCrime
 
         private void BuildMovement()
         {
-            var stick=Panel("Movement joystick",root,new Vector2(0,0),new Vector2(0,0),new Vector2(178,172),new Vector2(260,260),new Color(.05f,.12f,.19f,.42f));
-            var center=Panel("Joystick thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(108,108),new Color(.18f,.55f,.82f,.72f));
+            var stick=CirclePanel("Movement joystick | outer base",root,new Vector2(0,0),new Vector2(0,0),new Vector2(178,172),new Vector2(250,250),new Color(.012f,.035f,.058f,.58f));
+            var ring=CirclePanel("Movement joystick | precision ring",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(218,218),new Color(.22f,.66f,1f,.42f),true);
+            var inner=CirclePanel("Movement joystick | inner well",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(196,196),new Color(.025f,.075f,.12f,.92f));
+            var center=CirclePanel("Movement joystick | floating thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(102,102),new Color(.12f,.53f,.86f,.96f));
+            CirclePanel("Movement joystick | thumb core",center,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(62,62),new Color(.32f,.76f,1f,.78f));
             var joy=stick.gameObject.AddComponent<AndroidJoystick>();
             joy.Initialize(stick,center);
             Label("MOVE",stick,new Vector2(.5f,0),new Vector2(0,14),Vector2.zero,13,new Color(.72f,.84f,.94f),TextAnchor.MiddleCenter);
@@ -260,6 +267,13 @@ namespace NextCrime
             var draggable=rect.gameObject.AddComponent<AndroidHudDraggable>();draggable.Initialize(rect,title);
             return button;
         }
+        private RectTransform CirclePanel(string name,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color,bool ring=false)
+        {
+            var r=MakeRect(name,parent);r.anchorMin=amin;r.anchorMax=amax;r.anchoredPosition=pos;r.sizeDelta=size;
+            var image=r.gameObject.AddComponent<Image>();image.sprite=ring?ringSprite:circleSprite;image.type=Image.Type.Simple;image.color=color;
+            return r;
+        }
+
         private RectTransform Panel(string name,Transform parent,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size,Color color)
         {
             var r=MakeRect(name,parent);r.anchorMin=amin;r.anchorMax=amax;r.anchoredPosition=pos;r.sizeDelta=size;
@@ -270,6 +284,27 @@ namespace NextCrime
             var r=MakeRect(value,parent);r.anchorMin=amin;r.anchorMax=amin;r.anchoredPosition=pos;r.sizeDelta=size;
             var t=r.gameObject.AddComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=font;t.color=color;t.alignment=align;t.horizontalOverflow=HorizontalWrapMode.Overflow;t.verticalOverflow=VerticalWrapMode.Overflow;return t;
         }
+        private static Sprite CreateCircleSprite(bool ring)
+        {
+            const int size=128;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,false);
+            texture.name=ring?"NextCrime Joystick Ring":"NextCrime Joystick Disc";
+            texture.wrapMode=TextureWrapMode.Clamp;
+            texture.filterMode=FilterMode.Bilinear;
+            Vector2 centre=new Vector2((size-1)*.5f,(size-1)*.5f);
+            float outer=size*.47f;
+            float inner=size*(ring?.425f:0f);
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float distance=Vector2.Distance(new Vector2(x,y),centre);
+                float outerAlpha=1f-Mathf.SmoothStep(outer-1.5f,outer+1.5f,distance);
+                float innerAlpha=ring?Mathf.SmoothStep(inner-1.5f,inner+1.5f,distance):1f;
+                texture.SetPixel(x,y,new Color(1f,1f,1f,outerAlpha*innerAlpha));
+            }
+            texture.Apply();
+            return Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100f);
+        }
+
         private static Sprite CreateRoundedSprite()
         {
             const int size=64;const float radius=13f;
