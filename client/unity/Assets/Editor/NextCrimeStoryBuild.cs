@@ -294,11 +294,15 @@ namespace NextCrime.Editor
                     var box=car.AddComponent<BoxCollider>();box.center=new Vector3(0,.72f,0);box.size=new Vector3(2.1f,1.45f,4.7f);
                 }
                 var seat=new GameObject("NC_DRIVER_SEAT");seat.transform.SetParent(car.transform,false);
-                seat.transform.localPosition=new Vector3(-.42f,.9f,.18f);
+                seat.transform.localPosition=new Vector3(.42f,1.43f,-.43f);
                 var exit=new GameObject("NC_EXIT_POINT");exit.transform.SetParent(car.transform,false);
-                exit.transform.localPosition=new Vector3(-1.65f,.15f,.15f);
+                exit.transform.localPosition=seat.transform.localPosition+new Vector3(0f,-1.1f,-1.35f);
                 var camera=new GameObject("NC_SEATED_CAMERA");camera.transform.SetParent(car.transform,false);
-                camera.transform.localPosition=new Vector3(0,1.65f,-.45f);
+                camera.transform.localPosition=seat.transform.localPosition+new Vector3(-1.1f,.72f,0f);
+                var driverFacing=Quaternion.LookRotation(Vector3.right,Vector3.up);
+                seat.transform.localRotation=driverFacing;
+                exit.transform.localRotation=driverFacing;
+                camera.transform.localRotation=driverFacing;
                 Transform driverDoor=null;
                 foreach(var child in car.GetComponentsInChildren<Transform>(true))
                     if(child.name.ToUpperInvariant().Contains("DOOR_HINGE")&&child.name.ToLowerInvariant().Contains("left")){driverDoor=child;break;}
