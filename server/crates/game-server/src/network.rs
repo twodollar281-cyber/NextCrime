@@ -8,12 +8,12 @@ use tokio::net::UdpSocket;
 use tokio::time;
 
 const MAGIC: &[u8; 4] = b"NCR1";
-const PROTOCOL_VERSION: u8 = 1;
+const PROTOCOL_VERSION: u8 = 2;
 const HEADER_BYTES: usize = 24;
 const MAX_DATAGRAM_BYTES: usize = 1200;
 const MAX_SESSIONS: usize = 256;
-const INPUT_BYTES: usize = 12;
-const SNAPSHOT_BYTES: usize = 20;
+const INPUT_BYTES: usize = 16;
+const SNAPSHOT_BYTES: usize = 24;
 const MAX_SNAPSHOT_RECORDS: usize = (MAX_DATAGRAM_BYTES - HEADER_BYTES) / SNAPSHOT_BYTES;
 const TICK_INTERVAL: Duration = Duration::from_millis(50);
 const INPUT_TIMEOUT: Duration = Duration::from_millis(250);
@@ -82,6 +82,7 @@ struct Session {
     identity: GuestIdentity,
     player: PlayerState,
     latest_input: Vec3,
+    latest_yaw: f32,
     last_client_sequence: Option<u64>,
     last_input_at: Instant,
     last_packet_at: Instant,
@@ -94,6 +95,7 @@ impl Session {
             identity,
             player: PlayerState::default(),
             latest_input: Vec3::ZERO,
+            latest_yaw: 0.0,
             last_client_sequence: None,
             last_input_at: now,
             last_packet_at: now,
@@ -101,25 +103,27 @@ impl Session {
     }
 }
 
-fn decode_movement(payload: &[u8]) -> Option<Vec3> {
+fn decode_movement(payload: &[u8]) -> Option<(Vec3, f32)> {
     if payload.len() != INPUT_BYTES {
         return None;
     }
     let x = f32::from_le_bytes(payload[0..4].try_into().ok()?);
     let y = f32::from_le_bytes(payload[4..8].try_into().ok()?);
     let z = f32::from_le_bytes(payload[8..12].try_into().ok()?);
-    if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+    let yaw = f32::from_le_bytes(payload[12..16].try_into().ok()?);
+    if !x.is_finite() || !y.is_finite() || !z.is_finite() || !yaw.is_finite() {
         return None;
     }
-    Some(Vec3 { x, y, z })
+    Some((Vec3 { x, y, z }, yaw))
 }
 
-fn encode_snapshot(player_id: u64, position: Vec3) -> [u8; SNAPSHOT_BYTES] {
+fn encode_snapshot(player_id: u64, position: Vec3, yaw: f32) -> [u8; SNAPSHOT_BYTES] {
     let mut payload = [0_u8; SNAPSHOT_BYTES];
     payload[..8].copy_from_slice(&player_id.to_le_bytes());
     payload[8..12].copy_from_slice(&position.x.to_le_bytes());
     payload[12..16].copy_from_slice(&position.y.to_le_bytes());
     payload[16..20].copy_from_slice(&position.z.to_le_bytes());
+    payload[20..24].copy_from_slice(&yaw.to_le_bytes());
     payload
 }
 
@@ -140,7 +144,7 @@ pub async fn run_udp() -> io::Result<()> {
     }
     let socket = UdpSocket::bind(&address).await?;
     println!("NextCrime authenticated UDP endpoint listening on {address}");
-    println!("Protocol v1: signed guest ticket required before Welcome");
+    println!("Protocol v2: signed account ticket, movement and facing replication");
     run_udp_socket(socket, secret.as_bytes()).await
 }
 
@@ -213,7 +217,7 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                         let _ = socket.send_to(&response, peer).await;
                     }
                     INPUT => {
-                        let Some(movement) = decode_movement(packet.payload) else {
+                        let Some((movement, yaw)) = decode_movement(packet.payload) else {
                             continue;
                         };
                         let Some(session) = sessions.get_mut(&peer) else {
@@ -230,6 +234,7 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                         }
                         session.last_client_sequence = Some(packet.sequence);
                         session.latest_input = movement;
+                        session.latest_yaw = yaw;
                         session.last_input_at = now;
                         session.last_packet_at = now;
                     }
@@ -262,9 +267,10 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                     let command = InputCommand {
                         sequence: server_tick,
                         movement: session.latest_input,
+                        yaw: session.latest_yaw,
                     };
                     if session.player.apply_input(command).is_ok() {
-                        world_snapshot.push((session.id, session.player.position));
+                        world_snapshot.push((session.id, session.player.position, session.player.yaw));
                     }
                 }
 
@@ -274,8 +280,8 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                 for (recipient, recipient_session) in sessions.iter() {
                     for chunk in world_snapshot.chunks(MAX_SNAPSHOT_RECORDS) {
                         let mut payload = Vec::with_capacity(chunk.len() * SNAPSHOT_BYTES);
-                        for (player_id, position) in chunk {
-                            payload.extend_from_slice(&encode_snapshot(*player_id, *position));
+                        for (player_id, position, yaw) in chunk {
+                            payload.extend_from_slice(&encode_snapshot(*player_id, *position, *yaw));
                         }
                         if let Some(packet) =
                             encode_packet(SNAPSHOT, recipient_session.id, server_tick, &payload)
