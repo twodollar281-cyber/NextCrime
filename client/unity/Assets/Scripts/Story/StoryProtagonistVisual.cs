@@ -28,19 +28,19 @@ namespace NextCrime.Story
             var shoes=Mat("NC Shoes",new Color(.025f,.03f,.04f),.1f,.55f);
             var metal=Mat("NC Accessories",new Color(.55f,.62f,.68f),.7f,.3f);
 
-            torso=Part("NC Jacket Torso",PrimitiveType.Capsule,transform,new Vector3(0,1.12f,0),new Vector3(.54f,.68f,.34f),jacket);
+            torso=Part("NC Jacket Torso",PrimitiveType.Capsule,transform,new Vector3(0,1.12f,0),new Vector3(.54f,.68f,.34f),jacket).transform;
             Part("NC Shirt Front",PrimitiveType.Cube,torso,new Vector3(0,.12f,.48f),new Vector3(.43f,.62f,.08f),shirt);
             Part("NC Jacket Left Lapel",PrimitiveType.Cube,torso,new Vector3(-.13f,.24f,.535f),new Vector3(.10f,.43f,.055f),jacket).transform.localRotation=Quaternion.Euler(0,0,-18);
             Part("NC Jacket Right Lapel",PrimitiveType.Cube,torso,new Vector3(.13f,.24f,.535f),new Vector3(.10f,.43f,.055f),jacket).transform.localRotation=Quaternion.Euler(0,0,18);
             Part("NC Jacket Zipper",PrimitiveType.Cube,torso,new Vector3(0,-.08f,.535f),new Vector3(.025f,.47f,.025f),metal);
             var head=Part("NC Head",PrimitiveType.Sphere,transform,new Vector3(0,2.02f,0),new Vector3(.32f,.38f,.30f),skin);
-            Part("NC Hair",PrimitiveType.Sphere,head,new Vector3(0,.36f,-.02f),new Vector3(1.08f,.52f,1.08f),hair);
+            Part("NC Hair",PrimitiveType.Sphere,head.transform,new Vector3(0,.36f,-.02f),new Vector3(1.08f,.52f,1.08f),hair);
             Part("NC Hair Side",PrimitiveType.Sphere,head,new Vector3(0,.08f,-.22f),new Vector3(1.02f,.62f,.65f),hair);
             foreach(float x in new[]{-.29f,.29f})
             {
                 var eye=Part("NC Eye White",PrimitiveType.Sphere,head,new Vector3(x,.08f,.42f),new Vector3(.20f,.16f,.08f),shirt);
                 Part("NC Pupil",PrimitiveType.Sphere,eye.transform,new Vector3(0,0,.52f),new Vector3(.36f,.55f,.55f),hair);
-                Part("NC Eyebrow",PrimitiveType.Cube,head,new Vector3(x,.20f,.43f),new Vector3(.22f,.045f,.05f),hair);
+                Part("NC Eyebrow",PrimitiveType.Cube,head.transform,new Vector3(x,.20f,.43f),new Vector3(.22f,.045f,.05f),hair);
             }
             Part("NC Nose",PrimitiveType.Sphere,head,new Vector3(0,-.04f,.49f),new Vector3(.15f,.18f,.17f),skin);
             Part("NC Mouth",PrimitiveType.Cube,head,new Vector3(0,-.22f,.43f),new Vector3(.18f,.035f,.025f),hair);
