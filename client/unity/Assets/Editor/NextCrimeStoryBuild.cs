@@ -425,6 +425,8 @@ namespace NextCrime.Editor
                 enter.Configure(driverDoor,seat.transform,exit.transform,camera.transform);
                 var drive=car.AddComponent<ArcadeVehicleDriveController>();drive.enabled=false;
                 var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints,(i+1)%waypoints.Length);
+                if(names[i].StartsWith("police_",StringComparison.OrdinalIgnoreCase))
+                    car.AddComponent<NextCrime.World.NextCrimePolicePursuitAI>();
                 var driver=CreateHumanoid("NPC Driver "+(i+1),car.transform.position,new Color(.12f,.16f,.2f),parent);
                 driver.transform.SetParent(seat.transform,false);
                 driver.transform.localPosition=new Vector3(0f,-.35f,0f);

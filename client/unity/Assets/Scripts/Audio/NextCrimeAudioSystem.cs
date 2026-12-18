@@ -29,7 +29,7 @@ namespace NextCrime.Audio
         private AudioSource uiSource;
         private AudioSource[] effects;
         private int nextEffect;
-        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMenuMusic, fallbackStoryMusic, fallbackFootstep;
+        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMenuMusic, fallbackStoryMusic, fallbackFootstep, fallbackPoliceSiren;
         private const int EffectVoices = 12;
 
         private void Awake()
@@ -57,6 +57,7 @@ namespace NextCrime.Audio
             fallbackReload = MakeTone("NC Procedural Reload", .14f, 1250f, 420f, .22f);
             fallbackMenuMusic = MakeMusicLoop(false);
             fallbackStoryMusic = MakeMusicLoop(true);
+            fallbackPoliceSiren = MakeSirenLoop();
             fallbackFootstep = MakeNoise("NC Procedural Footstep", .075f, 620f, .20f);
             musicSource = MakeSource("Music", false, 0f);
             ambienceSource = MakeSource("City Ambience", true, 0f);
@@ -213,6 +214,25 @@ namespace NextCrime.Audio
             return clip;
         }
 
+        private static AudioClip MakeSirenLoop()
+        {
+            const int rate = 22050;
+            const int count = rate * 2;
+            var samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float time = i / (float)rate;
+                float sweep = .5f + .5f * Mathf.Sin(2f * Mathf.PI * time * .72f);
+                float frequency = Mathf.Lerp(620f, 1040f, sweep);
+                float pulse = .72f + .28f * Mathf.Sin(2f * Mathf.PI * time * 1.44f);
+                float edge = Mathf.Min(1f, i / 500f, (count - 1 - i) / 500f);
+                samples[i] = Mathf.Sin(2f * Mathf.PI * frequency * time) * pulse * edge * .22f;
+            }
+            var clip = AudioClip.Create("NextCrime Procedural Police Siren", count, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
         private static AudioClip MakeCityLoop()
         {
             const int rate = 22050;
@@ -310,6 +330,7 @@ namespace NextCrime.Audio
 
         public AudioClip EngineClip => engineLoop != null ? engineLoop : fallbackEngine;
         public AudioClip SkidClip => tyreSkidLoop != null ? tyreSkidLoop : fallbackSkid;
+        public AudioClip PoliceSirenClip => fallbackPoliceSiren;
         public float EffectsGain => effectsVolume;
 
         public static void Ensure()

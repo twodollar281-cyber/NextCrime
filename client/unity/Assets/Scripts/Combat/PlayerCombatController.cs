@@ -42,6 +42,8 @@ namespace NextCrime.Combat
             if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.PlayGunshot(muzzle!=null?muzzle.position:transform.position);
             Vector3 origin=aimCamera.transform.position;
             Vector3 direction=aimCamera.transform.forward;
+            if(NextCrime.World.NextCrimeWantedDirector.Instance!=null)
+                NextCrime.World.NextCrimeWantedDirector.Instance.ReportCrime(.55f,origin);
             var hits=Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
             foreach(var hit in hits)
@@ -78,6 +80,9 @@ namespace NextCrime.Combat
         public void ResetHealth(){health=maxHealth;defeated=false;}
         public void TakeDamage(float amount,GameObject source)
         {
+            if(source!=null&&source.CompareTag("Player")&&!CompareTag("Player")&&
+                NextCrime.World.NextCrimeWantedDirector.Instance!=null)
+                NextCrime.World.NextCrimeWantedDirector.Instance.ReportCrime(.85f,transform.position);
             health=Mathf.Max(0,health-Mathf.Max(0,amount));
             if(health<=0&&!defeated){defeated=true;gameObject.SendMessage("OnDefeated",source,SendMessageOptions.DontRequireReceiver);}
         }

@@ -89,7 +89,10 @@ namespace NextCrime.Vehicles
             if(vehicleDrive==null)vehicleDrive=GetComponent<ArcadeVehicleDriveController>();
             if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
             yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
-            if(npcDriverSeat!=null && npcDriverSeat.IsNpcDriving) yield return npcDriverSeat.VacateForPlayer();
+            bool commandeeredNpcVehicle=npcDriverSeat!=null&&npcDriverSeat.IsNpcDriving;
+            if(commandeeredNpcVehicle)yield return npcDriverSeat.VacateForPlayer();
+            if(commandeeredNpcVehicle&&NextCrime.World.NextCrimeWantedDirector.Instance!=null)
+                NextCrime.World.NextCrimeWantedDirector.Instance.ReportCrime(1.35f,transform.position);
             if (playerMovement != null) playerMovement.enabled = false;
             if (characterController != null) characterController.enabled = false;
             if (followCamera != null) followCamera.enabled = false;

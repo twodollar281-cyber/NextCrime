@@ -26,6 +26,7 @@ namespace NextCrime
         private RectTransform root;
         private Text modeLabel;
         private Text mapLabel;
+        private Text wantedLabel;
         private Text graphicsStatus;
         private Text missionLabel, playersLabel, vehicleSpeedLabel, combatLabel, vehicleConditionLabel;
         private Camera miniMapCamera;
@@ -102,6 +103,8 @@ namespace NextCrime
             missionFrame=Panel("Mission status",root,new Vector2(0,1),new Vector2(0,1),new Vector2(245,-160),new Vector2(390,54),panel).gameObject;
             missionLabel=Label("",missionFrame.transform,new Vector2(.5f,.5f),Vector2.zero,new Vector2(360,44),15,Color.white,TextAnchor.MiddleLeft);
             missionFrame.SetActive(false);
+            wantedLabel=Label("",root,new Vector2(1,1),new Vector2(-285,-126),new Vector2(300,38),17,new Color(1f,.72f,.55f),TextAnchor.MiddleRight);
+            wantedLabel.gameObject.SetActive(false);
             if(showMiniMap) BuildMiniMap();
             var phone=MakeButton("PHONE",root,new Vector2(0,1),new Vector2(0,1),new Vector2(92,-70),new Vector2(150,72),panel,15);
             phone.onClick.AddListener(TogglePhone);
@@ -263,6 +266,13 @@ namespace NextCrime
         public void SetVehicleSpeed(float speed){if(vehicleSpeedLabel!=null)vehicleSpeedLabel.text=Mathf.RoundToInt(speed)+" KM/H";}
         public void SetVehicleCondition(float health01){if(vehicleConditionLabel==null)return;int percent=Mathf.RoundToInt(Mathf.Clamp01(health01)*100f);vehicleConditionLabel.text="VEHICLE  "+percent+"%";vehicleConditionLabel.color=Color.Lerp(new Color(1f,.25f,.16f),new Color(.55f,.9f,.68f),percent/100f);}
         public void SetCombatStatus(string value){if(combatLabel!=null)combatLabel.text=value;}
+        public void SetWantedLevel(int level)
+        {
+            if(wantedLabel==null)return;
+            level=Mathf.Clamp(level,0,5);
+            wantedLabel.gameObject.SetActive(level>0);
+            if(level>0)wantedLabel.text="WANTED  "+new string('★',level)+new string('☆',5-level);
+        }
         public void SetMissionStatus(string objective)
         {
             if(missionLabel==null||missionFrame==null)return;
