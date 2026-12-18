@@ -30,6 +30,8 @@ namespace NextCrime
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
         private RectTransform missionWaypoint;
+        private StoryObjectiveTrigger currentWaypointTarget;
+        private float waypointRefresh;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
         private readonly List<Selectable> hudButtons = new List<Selectable>();
         private bool inVehicle;
@@ -141,15 +143,20 @@ namespace NextCrime
                 missionWaypoint.gameObject.SetActive(false);
                 return;
             }
-            StoryObjectiveTrigger target=null;
-            foreach(var candidate in FindObjectsOfType<StoryObjectiveTrigger>())
-                if(candidate.IsActiveObjective){target=candidate;break;}
-            if(target==null)
+            waypointRefresh-=Time.unscaledDeltaTime;
+            if(waypointRefresh<=0f||currentWaypointTarget==null||!currentWaypointTarget.IsActiveObjective)
+            {
+                waypointRefresh=.25f;
+                currentWaypointTarget=null;
+                foreach(var candidate in FindObjectsOfType<StoryObjectiveTrigger>())
+                    if(candidate.IsActiveObjective){currentWaypointTarget=candidate;break;}
+            }
+            if(currentWaypointTarget==null)
             {
                 missionWaypoint.gameObject.SetActive(false);
                 return;
             }
-            Vector3 delta=target.WorldPosition-player.position;
+            Vector3 delta=currentWaypointTarget.WorldPosition-player.position;
             float x=Vector3.Dot(delta,player.right)/42f;
             float y=Vector3.Dot(delta,player.forward)/42f;
             missionWaypoint.anchoredPosition=new Vector2(Mathf.Clamp(x,-.88f,.88f)*82f,Mathf.Clamp(y,-.88f,.88f)*62f);
