@@ -128,7 +128,17 @@ namespace NextCrime.Story
             ClearChoices();
             if(activeLines==null||lineIndex<0||lineIndex>=activeLines.Length){Finish();return;}
             var line=activeLines[lineIndex];
-            if(voiceSource!=null){voiceSource.Stop();if(line.voiceClip!=null)voiceSource.PlayOneShot(line.voiceClip);}
+            if(voiceSource!=null)
+            {
+                voiceSource.Stop();
+                if(line.voiceClip!=null)
+                {
+                    if(NextCrimeDialogueSpeechService.Instance!=null)NextCrimeDialogueSpeechService.Instance.Stop();
+                    voiceSource.PlayOneShot(line.voiceClip);
+                }
+                else if(NextCrimeDialogueSpeechService.Instance!=null)
+                    NextCrimeDialogueSpeechService.Instance.Speak(line.text,line.isPlayerLine);
+            }
             speakerText.text=line.speaker;
             bodyText.text=line.text;
             bool hasChoices=line.choices!=null&&line.choices.Length>0;
@@ -193,6 +203,7 @@ namespace NextCrime.Story
         {
             showing=false;ClearChoices();
             if(voiceSource!=null)voiceSource.Stop();
+            if(NextCrimeDialogueSpeechService.Instance!=null)NextCrimeDialogueSpeechService.Instance.Stop();
             group.alpha=0;group.blocksRaycasts=false;
             Time.timeScale=previousTimeScale;
             var callback=completed;completed=null;callback?.Invoke();
