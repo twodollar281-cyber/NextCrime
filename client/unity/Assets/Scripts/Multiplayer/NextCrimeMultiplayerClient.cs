@@ -1,0 +1,369 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace NextCrime.Multiplayer
+{
+    /// <summary>
+    /// Unity UDP client for the Rust authoritative movement service.
+    /// A short-lived server-signed guest ticket is obtained over HTTPS before
+    /// the UDP session can be created. No server signing secret is shipped in the app.
+    /// </summary>
+    public sealed class NextCrimeMultiplayerClient : MonoBehaviour
+    {
+        public static NextCrimeMultiplayerClient Instance { get; private set; }
+        [Serializable] private sealed class GuestAuthRequest { public string device_id; public string display_name; }
+        [Serializable] private sealed class GuestAuthResponse { public string token; public string playerId; public string displayName; public int expiresInSeconds; }
+        private sealed class RemotePlayer
+        {
+            public GameObject gameObject;
+            public Vector3 target;
+            public float lastSeen;
+        }
+
+        [Header("Server")]
+        [SerializeField] private string authBaseUrl = "https://your-domain.example";
+        [SerializeField] private string udpHost = "your-domain.example";
+        [SerializeField] private int udpPort = 9000;
+        [SerializeField] private string guestName = "Guest";
+        [Header("Replication")]
+        [SerializeField] private float inputSendInterval = .05f;
+        [SerializeField] private float heartbeatInterval = 1f;
+        [SerializeField] private float remoteInterpolation = 12f;
+        private UdpClient udp;
+        private IPEndPoint serverEndpoint;
+        private Transform localPlayer;
+        private readonly Dictionary<ulong,RemotePlayer> remotePlayers = new Dictionary<ulong,RemotePlayer>();
+        private ulong sessionId;
+        private ulong inputSequence;
+        private ulong lastServerTick;
+        private float nextInputAt;
+        private float nextHeartbeatAt;
+        private bool connecting;
+        private bool connected;
+        private string deviceId;
+        private string authToken;
+
+        public bool IsConnected => connected;
+        public string Status { get; private set; } = "OFFLINE";
+        public event Action<string> StatusChanged;
+        public event Action<ulong,Vector3> RemotePlayerUpdated;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            deviceId = PlayerPrefs.GetString("NextCrime.Multiplayer.DeviceId", string.Empty);
+            if (string.IsNullOrEmpty(deviceId))
+            {
+                deviceId = Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString("NextCrime.Multiplayer.DeviceId", deviceId);
+                PlayerPrefs.Save();
+            }
+            guestName = PlayerPrefs.GetString("NextCrime.Multiplayer.GuestName", guestName);
+        }
+
+        public void Configure(string httpBaseUrl, string host, int port, string playerName)
+        {
+            authBaseUrl = (httpBaseUrl ?? string.Empty).TrimEnd('/');
+            udpHost = (host ?? string.Empty).Trim();
+            udpPort = Mathf.Clamp(port, 1, 65535);
+            guestName = SanitizeName(playerName);
+            PlayerPrefs.SetString("NextCrime.Multiplayer.GuestName", guestName);
+            PlayerPrefs.Save();
+        }
+
+        public void Connect()
+        {
+            if (connecting || connected) return;
+            if (string.IsNullOrWhiteSpace(authBaseUrl) || string.IsNullOrWhiteSpace(udpHost))
+            {
+                SetStatus("SERVER ADDRESS REQUIRED");
+                return;
+            }
+            if (!authBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                !authBaseUrl.Contains("127.0.0.1") && !authBaseUrl.Contains("localhost"))
+            {
+                SetStatus("HTTPS REQUIRED FOR PUBLIC AUTH");
+                return;
+            }
+            StartCoroutine(AuthenticateAndConnect());
+        }
+
+        private IEnumerator AuthenticateAndConnect()
+        {
+            connecting = true;
+            SetStatus("AUTHENTICATING");
+            var request = new GuestAuthRequest { device_id = deviceId, display_name = SanitizeName(guestName) };
+            byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(request));
+            using (var web = new UnityWebRequest(authBaseUrl + "/auth/guest", "POST"))
+            {
+                web.uploadHandler = new UploadHandlerRaw(body);
+                web.downloadHandler = new DownloadHandlerBuffer();
+                web.SetRequestHeader("Content-Type", "application/json");
+                web.timeout = 12;
+                yield return web.SendWebRequest();
+                if (web.result != UnityWebRequest.Result.Success)
+                {
+                    connecting = false;
+                    SetStatus("AUTH FAILED: " + web.error);
+                    yield break;
+                }
+                GuestAuthResponse response;
+                try { response = JsonUtility.FromJson<GuestAuthResponse>(web.downloadHandler.text); }
+                catch { response = null; }
+                if (response == null || string.IsNullOrEmpty(response.token))
+                {
+                    connecting = false;
+                    SetStatus("INVALID AUTH RESPONSE");
+                    yield break;
+                }
+                authToken = response.token;
+            }
+
+            try
+            {
+                var addresses = Dns.GetHostAddresses(udpHost);
+                if (addresses == null || addresses.Length == 0) throw new Exception("Host could not be resolved");
+                var address = addresses[0];
+                udp = new UdpClient(address.AddressFamily);
+                serverEndpoint = new IPEndPoint(address, udpPort);
+                udp.Connect(serverEndpoint);
+                SendPacket(1, 0, 0, Encoding.UTF8.GetBytes(authToken));
+                SetStatus("WAITING FOR SERVER");
+            }
+            catch (Exception error)
+            {
+                connecting = false;
+                CloseSocket();
+                SetStatus("NETWORK ERROR: " + error.Message);
+            }
+        }
+
+        private void Update()
+        {
+            if (udp != null)
+            {
+                ReceivePackets();
+                if (connected)
+                {
+                    if (Time.unscaledTime >= nextInputAt)
+                    {
+                        nextInputAt = Time.unscaledTime + inputSendInterval;
+                        SendMovement();
+                    }
+                    if (Time.unscaledTime >= nextHeartbeatAt)
+                    {
+                        nextHeartbeatAt = Time.unscaledTime + heartbeatInterval;
+                        SendPacket(3, sessionId, inputSequence, Array.Empty<byte>());
+                    }
+                }
+            }
+            foreach (var pair in remotePlayers)
+            {
+                var remote = pair.Value;
+                if (remote.gameObject != null)
+                    remote.gameObject.transform.position = Vector3.Lerp(
+                        remote.gameObject.transform.position, remote.target,
+                        1f - Mathf.Exp(-remoteInterpolation * Time.unscaledDeltaTime));
+            }
+            RemoveStalePlayers();
+        }
+
+        private void ReceivePackets()
+        {
+            try
+            {
+                while (udp != null && udp.Available > 0)
+                {
+                    IPEndPoint sender = new IPEndPoint(IPAddress.Any, 0);
+                    byte[] packet = udp.Receive(ref sender);
+                    if (packet.Length < 24 || packet[0] != (byte)'N' || packet[1] != (byte)'C' ||
+                        packet[2] != (byte)'R' || packet[3] != (byte)'1' || packet[4] != 1) continue;
+                    ulong packetSession = BitConverter.ToUInt64(packet, 6);
+                    ulong sequence = BitConverter.ToUInt64(packet, 14);
+                    int payloadLength = BitConverter.ToUInt16(packet, 22);
+                    if (packet.Length != 24 + payloadLength) continue;
+                    byte kind = packet[5];
+                    if (kind == 0x81)
+                    {
+                        sessionId = packetSession;
+                        connected = true;
+                        connecting = false;
+                        nextInputAt = Time.unscaledTime;
+                        nextHeartbeatAt = Time.unscaledTime + heartbeatInterval;
+                        localPlayer = FindPlayer();
+                        SetStatus("CONNECTED  /  SESSION " + sessionId);
+                    }
+                    else if (kind == 0x83)
+                    {
+                        string reason = Encoding.UTF8.GetString(packet, 24, payloadLength);
+                        connecting = false;
+                        connected = false;
+                        SetStatus("SERVER REJECTED: " + reason);
+                    }
+                    else if (kind == 0x82 && connected && packetSession == sessionId)
+                    {
+                        if (sequence < lastServerTick) continue;
+                        lastServerTick = sequence;
+                        if (payloadLength % 20 != 0) continue;
+                        for (int offset = 24; offset < packet.Length; offset += 20)
+                        {
+                            ulong playerId = BitConverter.ToUInt64(packet, offset);
+                            var position = new Vector3(
+                                BitConverter.ToSingle(packet, offset + 8),
+                                BitConverter.ToSingle(packet, offset + 12),
+                                BitConverter.ToSingle(packet, offset + 16));
+                            if (float.IsNaN(position.x) || float.IsInfinity(position.x) ||
+                                float.IsNaN(position.y) || float.IsInfinity(position.y) ||
+                                float.IsNaN(position.z) || float.IsInfinity(position.z)) continue;
+                            if (playerId == sessionId)
+                            {
+                                if (localPlayer == null) localPlayer = FindPlayer();
+                                if (localPlayer != null)
+                                {
+                                    float error = Vector3.Distance(localPlayer.position, position);
+                                    if (error > 2.5f) localPlayer.position = position;
+                                }
+                            }
+                            else
+                            {
+                                UpdateRemotePlayer(playerId, position);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (SocketException) { }
+            catch (ObjectDisposedException) { }
+        }
+
+        private void SendMovement()
+        {
+            if (localPlayer == null) localPlayer = FindPlayer();
+            Vector2 move = AndroidMobileInput.Move;
+            if (move.sqrMagnitude < .0001f)
+                move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            Vector3 direction = new Vector3(move.x, 0f, move.y);
+            if (direction.sqrMagnitude > 1f) direction.Normalize();
+            byte[] payload = new byte[12];
+            Buffer.BlockCopy(BitConverter.GetBytes(direction.x), 0, payload, 0, 4);
+            Buffer.BlockCopy(BitConverter.GetBytes(direction.y), 0, payload, 4, 4);
+            Buffer.BlockCopy(BitConverter.GetBytes(direction.z), 0, payload, 8, 4);
+            SendPacket(2, sessionId, ++inputSequence, payload);
+        }
+
+        private void UpdateRemotePlayer(ulong id, Vector3 position)
+        {
+            if (!remotePlayers.TryGetValue(id, out var remote))
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                go.name = "RAFI | REMOTE PLAYER " + id;
+                go.tag = "Untagged";
+                var collider = go.GetComponent<Collider>();
+                if (collider != null) Destroy(collider);
+                var renderer = go.GetComponent<Renderer>();
+                if (renderer != null) renderer.enabled = false;
+                go.AddComponent<Story.StoryProtagonistVisual>();
+                remote = new RemotePlayer { gameObject = go, target = position, lastSeen = Time.unscaledTime };
+                remotePlayers.Add(id, remote);
+            }
+            remote.target = position;
+            remote.lastSeen = Time.unscaledTime;
+            RemotePlayerUpdated?.Invoke(id, position);
+        }
+
+        private void RemoveStalePlayers()
+        {
+            var remove = new List<ulong>();
+            foreach (var pair in remotePlayers)
+                if (Time.unscaledTime - pair.Value.lastSeen > 12f) remove.Add(pair.Key);
+            foreach (ulong id in remove)
+            {
+                if (remotePlayers[id].gameObject != null) Destroy(remotePlayers[id].gameObject);
+                remotePlayers.Remove(id);
+            }
+        }
+
+        private void SendPacket(byte kind, ulong id, ulong sequence, byte[] payload)
+        {
+            if (udp == null || payload == null || payload.Length > 1100) return;
+            byte[] packet = new byte[24 + payload.Length];
+            packet[0]=(byte)'N';packet[1]=(byte)'C';packet[2]=(byte)'R';packet[3]=(byte)'1';
+            packet[4]=1;packet[5]=kind;
+            Buffer.BlockCopy(BitConverter.GetBytes(id),0,packet,6,8);
+            Buffer.BlockCopy(BitConverter.GetBytes(sequence),0,packet,14,8);
+            Buffer.BlockCopy(BitConverter.GetBytes((ushort)payload.Length),0,packet,22,2);
+            Buffer.BlockCopy(payload,0,packet,24,payload.Length);
+            try { udp.Send(packet,packet.Length); }
+            catch (SocketException error) { SetStatus("SEND FAILED: " + error.SocketErrorCode); }
+        }
+
+        private static Transform FindPlayer()
+        {
+            var player = GameObject.FindGameObjectWithTag("Player");
+            return player != null ? player.transform : null;
+        }
+
+        private static string SanitizeName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "Guest";
+            var result = new StringBuilder(24);
+            foreach (char c in value)
+                if (char.IsAsciiLetterOrDigit(c) || c == '_' || c == '-') result.Append(c);
+            if (result.Length < 3) return "Guest";
+            if (result.Length > 24) result.Length = 24;
+            return result.ToString();
+        }
+
+        private void SetStatus(string value)
+        {
+            Status = value;
+            StatusChanged?.Invoke(value);
+            Debug.Log("[NextCrime Multiplayer] " + value);
+        }
+
+        public void Disconnect()
+        {
+            if (udp != null && connected) SendPacket(4, sessionId, inputSequence, Array.Empty<byte>());
+            connected = false;
+            connecting = false;
+            sessionId = 0;
+            CloseSocket();
+            foreach (var pair in remotePlayers) if (pair.Value.gameObject != null) Destroy(pair.Value.gameObject);
+            remotePlayers.Clear();
+            SetStatus("DISCONNECTED");
+        }
+
+        private void CloseSocket()
+        {
+            if (udp == null) return;
+            udp.Close();
+            udp = null;
+        }
+
+        private void OnApplicationPause(bool paused) { if (paused && connected) Disconnect(); }
+        private void OnApplicationQuit() { Disconnect(); }
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            CloseSocket();
+        }
+    }
+
+    public static class NextCrimeMultiplayerBootstrap
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Install()
+        {
+            if (NextCrimeMultiplayerClient.Instance != null) return;
+            new GameObject("NextCrime Multiplayer Client").AddComponent<NextCrimeMultiplayerClient>();
+        }
+    }
+}
