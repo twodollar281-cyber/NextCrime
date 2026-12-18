@@ -25,17 +25,17 @@ namespace NextCrime.Editor
 
         private static void EnsureBuildScene()
         {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorApplication.delayCall += EnsureBuildScene;
+                return;
+            }
+
             var minimalDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_DIAGNOSTIC");
             if (minimalDiagnostic == "1" ||
                 string.Equals(minimalDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase))
             {
                 NextCrimeStoryBuild.PrepareMinimalDiagnosticSceneForCloudBuild();
-                return;
-            }
-
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
-            {
-                EditorApplication.delayCall += EnsureBuildScene;
                 return;
             }
 
