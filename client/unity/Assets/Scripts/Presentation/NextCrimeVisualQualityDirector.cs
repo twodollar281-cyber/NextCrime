@@ -153,7 +153,7 @@ namespace NextCrime.Presentation
         {
             foreach (var root in scene.GetRootGameObjects())
             {
-                if (!root.name.Contains("Generated City") && !root.name.Contains("nextcrime-city-assets")) continue;
+                if (!root.name.Contains("Generated City") && !root.name.Contains("nextcrime-city-assets") && !root.name.Contains("Open World City")) continue;
                 foreach (var item in root.GetComponentsInChildren<Transform>(true)) item.gameObject.isStatic = true;
                 StaticBatchingUtility.Combine(root);
                 Debug.Log("[NextCrime] Static city batching prepared: " + root.name);
