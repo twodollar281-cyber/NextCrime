@@ -21,7 +21,7 @@ jobs:
 
       - name: Verify Unity license secret
         env:
-          UNITY_LICENSE: \${{ secrets.UNITY_LICENSE }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: |
           if [ -z "$UNITY_LICENSE" ]; then
             echo "::error::Add the Unity license file as repository secret UNITY_LICENSE, then rerun this workflow."
@@ -32,8 +32,8 @@ jobs:
         id: blender-cache
         uses: actions/cache@v4
         with:
-          path: \${{ runner.temp }}/blender-4.5.3-linux-x64
-          key: blender-4.5.3-linux-x64-\${{ runner.os }}
+          path: ${{ runner.temp }}/blender-4.5.3-linux-x64
+          key: blender-4.5.3-linux-x64-${{ runner.os }}
 
       - name: Install Blender
         if: steps.blender-cache.outputs.cache-hit != 'true'
@@ -64,7 +64,7 @@ jobs:
       - name: Build Unity Story Mode scene and Android APK
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: \${{ secrets.UNITY_LICENSE }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
           projectPath: client/unity
           unityVersion: 6000.0.23f1
