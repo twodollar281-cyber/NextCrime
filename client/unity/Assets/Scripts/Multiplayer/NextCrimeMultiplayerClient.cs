@@ -139,13 +139,27 @@ namespace NextCrime.Multiplayer
             }
 
             if (!connecting) yield break;
+            IAsyncResult dnsRequest;
             try
             {
-                var dnsRequest = Dns.BeginGetHostAddresses(udpHost, null, null);
-                float dnsDeadline = Time.realtimeSinceStartup + 8f;
-                while (!dnsRequest.IsCompleted && Time.realtimeSinceStartup < dnsDeadline && connecting)
-                    yield return null;
-                if (!connecting) yield break;
+                dnsRequest = Dns.BeginGetHostAddresses(udpHost, null, null);
+            }
+            catch (Exception error)
+            {
+                connecting = false;
+                connectionRoutine = null;
+                accountPassword = string.Empty;
+                SetStatus("NETWORK ERROR: " + error.Message);
+                yield break;
+            }
+
+            float dnsDeadline = Time.realtimeSinceStartup + 8f;
+            while (!dnsRequest.IsCompleted && Time.realtimeSinceStartup < dnsDeadline && connecting)
+                yield return null;
+            if (!connecting) yield break;
+
+            try
+            {
                 if (!dnsRequest.IsCompleted) throw new TimeoutException("DNS lookup timed out");
                 var addresses = Dns.EndGetHostAddresses(dnsRequest);
                 if (addresses == null || addresses.Length == 0) throw new Exception("Host could not be resolved");
@@ -165,6 +179,7 @@ namespace NextCrime.Multiplayer
             {
                 connecting = false;
                 connectionRoutine = null;
+                accountPassword = string.Empty;
                 CloseSocket();
                 SetStatus("NETWORK ERROR: " + error.Message);
             }
