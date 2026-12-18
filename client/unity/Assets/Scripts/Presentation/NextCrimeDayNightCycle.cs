@@ -92,6 +92,8 @@ namespace NextCrime.Presentation
                 sun.shadows = daylight > 0.12f ? LightShadows.Soft : LightShadows.None;
             }
 
+            RenderSettings.ambientIntensity = Mathf.Lerp(0.55f, 1.12f, daylight);
+            RenderSettings.reflectionIntensity = Mathf.Lerp(0.65f, 1.0f, daylight);
             RenderSettings.ambientSkyColor = Color.Lerp(
                 new Color(0.018f, 0.028f, 0.075f), new Color(0.36f, 0.49f, 0.68f), daylight);
             RenderSettings.ambientEquatorColor = Color.Lerp(
@@ -100,8 +102,8 @@ namespace NextCrime.Presentation
                 new Color(0.012f, 0.016f, 0.035f), new Color(0.13f, 0.14f, 0.16f), daylight);
             RenderSettings.fogColor = Color.Lerp(
                 new Color(0.025f, 0.035f, 0.09f), new Color(0.52f, 0.61f, 0.70f), daylight);
-            RenderSettings.fogStartDistance = Mathf.Lerp(55f, 105f, daylight);
-            RenderSettings.fogEndDistance = Mathf.Lerp(230f, 430f, daylight);
+            RenderSettings.fogStartDistance = Mathf.Lerp(65f, 145f, daylight);
+            RenderSettings.fogEndDistance = Mathf.Lerp(260f, 620f, daylight);
 
             bool night = daylight < 0.24f;
             if (streetLights != null)
