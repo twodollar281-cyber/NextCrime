@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NextCrime.Story
 {
-    /// <summary>Switches between the two campaign leads. Assign final character prefabs when art is ready.</summary>
+    /// <summary>Switches between the two campaign leads and applies their individual visual identity.</summary>
     public sealed class StoryProtagonistSwitcher : MonoBehaviour
     {
         [SerializeField] private GameObject rafiPrefab;
@@ -75,7 +75,7 @@ namespace NextCrime.Story
             Color tint=activeIndex==0?new Color(.55f,.78f,1f):new Color(1f,.72f,.48f);
             foreach(var renderer in renderers)
             {
-                if(!renderer.gameObject.name.Contains("Jacket")&&!renderer.gameObject.name.Contains("Shirt"))continue;
+                if(!renderer.gameObject.name.Contains("Jacket")&&!renderer.gameObject.name.Contains("Shirt")&&!renderer.gameObject.name.Contains("Torso")&&!renderer.gameObject.name.Contains("Lapel")&&!renderer.gameObject.name.Contains("Sleeve"))continue;
                 renderer.GetPropertyBlock(block);
                 block.SetColor("_Color",tint);
                 block.SetColor("_BaseColor",tint);
