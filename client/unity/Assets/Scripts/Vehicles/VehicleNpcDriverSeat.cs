@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 namespace NextCrime.Vehicles
 {
-    /// <summary>NPC driver occupant for ambient traffic cars; ejects occupant before player takes control.</summary>
+    /// <summary>NPC driver occupant for ambient traffic cars; vacates the driver seat before player entry.</summary>
     public sealed class VehicleNpcDriverSeat : MonoBehaviour
     {
         [SerializeField] private Transform npcRoot;
@@ -19,7 +19,13 @@ namespace NextCrime.Vehicles
 
         private void Awake()
         {
-            if(npcRoot!=null){agent=npcRoot.GetComponent<NavMeshAgent>();if(npcAnimator==null)npcAnimator=npcRoot.GetComponentInChildren<Animator>();}
+            if(npcRoot!=null)
+            {
+                agent=npcRoot.GetComponent<NavMeshAgent>();
+                if(npcAnimator==null)npcAnimator=npcRoot.GetComponentInChildren<Animator>();
+                if(agent!=null&&agent.enabled)agent.enabled=false;
+                if(driverSeat!=null){npcRoot.SetParent(driverSeat,false);npcRoot.localPosition=Vector3.zero;npcRoot.localRotation=Quaternion.identity;}
+            }
             traffic=GetComponent<AmbientTrafficDriver>();
         }
 
@@ -29,11 +35,12 @@ namespace NextCrime.Vehicles
         {
             if(!IsNpcDriving)yield break;
             if(traffic!=null)traffic.enabled=false;
-            if(agent!=null)agent.enabled=false;
-            if(npcAnimator!=null&&!string.IsNullOrEmpty(exitTrigger))npcAnimator.SetTrigger(exitTrigger);
             Vector3 start=npcRoot.position;
             Quaternion startRotation=npcRoot.rotation;
-            Vector3 end=ejectionPoint!=null?ejectionPoint.position:transform.position-transform.right*2.0f;
+            npcRoot.SetParent(null,true);
+            if(agent!=null&&agent.enabled)agent.enabled=false;
+            if(npcAnimator!=null&&!string.IsNullOrEmpty(exitTrigger))npcAnimator.SetTrigger(exitTrigger);
+            Vector3 end=ejectionPoint!=null?ejectionPoint.position:transform.position-transform.right*2f;
             Quaternion endRotation=ejectionPoint!=null?ejectionPoint.rotation:Quaternion.LookRotation(transform.forward,Vector3.up);
             float elapsed=0;
             while(elapsed<exitDuration)
