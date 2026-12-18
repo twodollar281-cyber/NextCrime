@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using NextCrime.Combat;
 
 namespace NextCrime.Vehicles
 {
@@ -9,7 +10,7 @@ namespace NextCrime.Vehicles
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class VehicleDamageController : MonoBehaviour
+    public sealed class VehicleDamageController : MonoBehaviour, IDamageable
     {
         [Header("Durability")]
         [SerializeField] private float maximumHealth = 1000f;
@@ -40,6 +41,7 @@ namespace NextCrime.Vehicles
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
+        public void TakeDamage(float amount,GameObject source){ApplyDamage(amount);}
         public float Health => health;
         public float Health01 => maximumHealth <= 0f ? 0f : Mathf.Clamp01(health / maximumHealth);
         public bool IsWrecked => wrecked;
