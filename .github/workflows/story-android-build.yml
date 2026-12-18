@@ -47,7 +47,7 @@ jobs:
           fi
 
       - name: Cache Blender 4.5.3
-        if: inputs.minimal != true
+        if: inputs.minimal != true && inputs.builtin_minimal != true
         id: blender-cache
         uses: actions/cache@v4
         with:
@@ -55,7 +55,7 @@ jobs:
           key: blender-4.5.3-linux-x64-${{ runner.os }}
 
       - name: Install Blender
-        if: inputs.minimal != true && steps.blender-cache.outputs.cache-hit != 'true'
+        if: inputs.minimal != true && inputs.builtin_minimal != true && steps.blender-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wget xz-utils
@@ -63,11 +63,11 @@ jobs:
           tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
 
       - name: Add Blender to PATH
-        if: inputs.minimal != true
+        if: inputs.minimal != true && inputs.builtin_minimal != true
         run: echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
 
       - name: Generate city FBX for Unity
-        if: inputs.minimal != true
+        if: inputs.minimal != true && inputs.builtin_minimal != true
         run: |
           mkdir -p client/unity/Assets/Art/Environment/Generated
           mkdir -p build
@@ -77,7 +77,7 @@ jobs:
             blender --background --factory-startup --python tools/blender/generate_city_assets.py
 
       - name: Generate original vehicle catalogue
-        if: inputs.minimal != true
+        if: inputs.minimal != true && inputs.builtin_minimal != true
         run: |
           mkdir -p client/unity/Assets/Art/Vehicles/Generated
           NEXTCRIME_VEHICLE_OUT="$GITHUB_WORKSPACE/client/unity/Assets/Art/Vehicles/Generated" \
@@ -103,7 +103,7 @@ jobs:
           projectPath: client/unity
           unityVersion: 6000.6.12f1
           targetPlatform: Android
-          buildMethod: ${{ inputs.minimal && 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroidMinimalDiagnostic' || (inputs.diagnostic && 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroidDiagnostic' || 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid') }}
+          buildMethod: ${{ (inputs.minimal || inputs.builtin_minimal) && 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroidMinimalDiagnostic' || (inputs.diagnostic && 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroidDiagnostic' || 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid') }}
           versioning: None
           allowDirtyBuild: true
           customParameters: -nographics -logFile -
@@ -134,6 +134,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ (inputs.minimal || inputs.builtin_minimal) && 'nextcrime-minimal-diagnostic-apk' || (inputs.diagnostic && 'nextcrime-story-android-diagnostic-apk' || 'nextcrime-story-android-apk') }}
-          path: ${{ inputs.minimal && 'client/unity/Build/NextCrime-Minimal-Diagnostic.apk' || 'client/unity/Build/NextCrime-Story.apk' }}
+          path: ${{ (inputs.minimal || inputs.builtin_minimal) && 'client/unity/Build/NextCrime-Minimal-Diagnostic.apk' || 'client/unity/Build/NextCrime-Story.apk' }}
           if-no-files-found: error
           retention-days: 14
