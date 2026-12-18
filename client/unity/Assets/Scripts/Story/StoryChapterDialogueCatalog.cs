@@ -132,8 +132,10 @@ namespace NextCrime.Story
                 };
                 case 24:return new[]{
                     new DialogueLine{speaker="KAMRAN",text="If we continue, there may be no way to repair what this does to us."},
-                    new DialogueLine{speaker="RAFI",text="We decide what comes after. First we finish this." ,isPlayerLine=true},
-                    new DialogueLine{speaker="KAMRAN",text="Then this is the point of no return."}
+                    new DialogueLine{speaker="RAFI",text="We decide what comes after. But first, how do we make the final move?",choices=new[]{"Trust the crew and bring everyone in","Keep the operation small and quiet"},choiceNextLineIndices=new[]{2,3},choiceFlag="FINAL_OPERATION_APPROACH"},
+                    new DialogueLine{speaker="KAMRAN",text="Then we trust the people who stood beside us. No one gets left behind."},
+                    new DialogueLine{speaker="KAMRAN",text="Then it stays between us. Fewer people means fewer chances for a leak."},
+                    new DialogueLine{speaker="RAFI",text="Whatever happens, we see this through together.",isPlayerLine=true}
                 };
                 case 25:return new[]{
                     new DialogueLine{speaker="NIGAR",text="The archive is complete. Names, payments, recordings. Everything."},
