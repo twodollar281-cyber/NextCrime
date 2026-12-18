@@ -60,6 +60,7 @@ integration_checks = {
     "Presentation/NextCrimePresentationBootstrap.cs": (
         "EnsureWorld", "EnsureCharacterController", "PrototypeFollowCamera",
         "EnsureStorySystems", "EnsureAndroidHud", "NextCrimeOpeningSequence", "StaticBatchingUtility.Combine",
+        "AddComponent<UniversalAdditionalCameraData>",
     ),
     "Android/AndroidGameHUD.cs": (
         "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
@@ -68,6 +69,13 @@ integration_checks = {
     ),
     "Story/NextCrimeMainMenu.cs": (
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
+    ),
+    "Presentation/NextCrimeVisualQualityDirector.cs": (
+        "AddComponent<UniversalAdditionalCameraData>", "CycleQualityPreset", "NextCrime.Graphics.Preset",
+    ),
+    "Editor/NextCrimeStoryBuild.cs": (
+        "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
+        "Quaternion.Euler(0f,-90f,0f)",
     ),
     "Vehicles/ArcadeVehicleDriveController.cs": (
         "ForwardAxis => transform.right", "LateralAxis => transform.forward",
