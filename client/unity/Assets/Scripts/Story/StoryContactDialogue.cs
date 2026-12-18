@@ -11,6 +11,7 @@ namespace NextCrime.Story
         [SerializeField] private bool repeatable=true;
 
         private bool active;
+        public void Configure(Contact value,bool canRepeat=true){contact=value;repeatable=canRepeat;displayName=value.ToString();}
         private void Start()
         {
             if(string.IsNullOrEmpty(displayName))displayName=contact.ToString();
