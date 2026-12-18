@@ -318,6 +318,12 @@ namespace NextCrime.Story
         {
             Time.timeScale = 1f;
             missionFailed = false;
+            var playerHealth=GameObject.FindGameObjectWithTag("Player");
+            if(playerHealth!=null)
+            {
+                var health=playerHealth.GetComponent<NextCrime.Combat.SimpleHealth>();
+                if(health!=null)health.ResetHealth();
+            }
             if (save.hasCheckpoint)
             {
                 var player = GameObject.FindGameObjectWithTag("Player");
@@ -467,6 +473,7 @@ namespace NextCrime.Story
         private bool defeated;
         private bool visible;
         public string RequiredMissionId=>requiredMissionId;
+        public bool IsActiveTarget=>!defeated&&visible;
         public void Configure(string missionId){requiredMissionId=missionId;}
         private void Awake(){renderers=GetComponentsInChildren<Renderer>(true);colliders=GetComponentsInChildren<Collider>(true);}
         private void Update()
@@ -488,7 +495,7 @@ namespace NextCrime.Story
             foreach(var collider in colliders)collider.enabled=false;
             director.AddObjectiveProgress();
         }
-        public void ResetTarget(){defeated=false;}
+        public void ResetTarget(){defeated=false;var health=GetComponent<NextCrime.Combat.SimpleHealth>();if(health!=null)health.ResetHealth();}
     }
 
     [DefaultExecutionOrder(-100)]
@@ -519,3 +526,44 @@ namespace NextCrime.Story
         }
     }
 }
+
+    /// <summary>Mission-scoped hostile AI that pursues the player and applies close-range damage.</summary>
+    [RequireComponent(typeof(UnityEngine.AI.NavMeshAgent))]
+    public sealed class StoryMissionGuardAI : MonoBehaviour
+    {
+        [SerializeField] private float attackRange=1.65f;
+        [SerializeField] private float attackDamage=8f;
+        [SerializeField] private float attackCooldown=1.25f;
+        private StoryMissionTarget missionTarget;
+        private UnityEngine.AI.NavMeshAgent agent;
+        private Transform player;
+        private float nextAttack;
+        private void Awake(){missionTarget=GetComponent<StoryMissionTarget>();agent=GetComponent<UnityEngine.AI.NavMeshAgent>();}
+        private void Update()
+        {
+            if(missionTarget==null||!missionTarget.IsActiveTarget)
+            {
+                if(agent!=null&&agent.enabled&&agent.isOnNavMesh)agent.ResetPath();
+                return;
+            }
+            if(player==null)
+            {
+                var found=GameObject.FindGameObjectWithTag("Player");
+                if(found!=null)player=found.transform;
+            }
+            if(player==null||agent==null||!agent.enabled||!agent.isOnNavMesh)return;
+            float distance=Vector3.Distance(transform.position,player.position);
+            if(distance>attackRange){agent.isStopped=false;agent.SetDestination(player.position);return;}
+            agent.isStopped=true;
+            transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation((player.position-transform.position).normalized),Time.deltaTime*8f);
+            if(Time.time<nextAttack)return;
+            nextAttack=Time.time+attackCooldown;
+            var health=player.GetComponent<NextCrime.Combat.SimpleHealth>();
+            if(health!=null)
+            {
+                health.TakeDamage(attackDamage,gameObject);
+                if(health.Current<=0f&&StoryCampaignDirector.Instance!=null)
+                    StoryCampaignDirector.Instance.FailCurrentMission("The crew was overwhelmed.");
+            }
+        }
+    }
