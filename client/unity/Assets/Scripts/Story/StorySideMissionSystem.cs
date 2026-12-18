@@ -79,7 +79,20 @@ namespace NextCrime.Story
         [SerializeField] private string missionId;
         [SerializeField] private bool oneShot=false;
         private bool done;
+        private Renderer[] cachedRenderers;
+        private Collider objectiveCollider;
+        private bool lastVisible=true;
+        private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();objectiveCollider=GetComponent<Collider>();}
         public void Configure(string id){missionId=id;}
+        private void Update()
+        {
+            var director=StorySideMissionDirector.Instance;
+            bool current=director!=null&&director.ActiveMission!=null&&director.ActiveMission.id==missionId&&!done;
+            if(current==lastVisible)return;
+            lastVisible=current;
+            foreach(var renderer in cachedRenderers)renderer.enabled=current;
+            if(objectiveCollider!=null)objectiveCollider.enabled=current;
+        }
         private void OnTriggerEnter(Collider other)
         {
             if(done||!other.CompareTag("Player"))return;
