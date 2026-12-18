@@ -91,7 +91,7 @@ integration_checks = {
         "NextCrime.Graphics.Preset", "gpuMemoryUnknown", "balanced ? 45 : 30",
     ),
     "Editor/NextCrimeStoryBuild.cs": (
-        "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
+        "Required traffic vehicle asset missing", "trafficCount!=8", "pedestrianCount<19",
         "Quaternion.Euler(0f,-90f,0f)",
         "new Vector3(.42f,1.43f,-.43f)",
         "Quaternion.LookRotation(Vector3.right,Vector3.up)",
@@ -140,6 +140,10 @@ generated_assets = [
     ASSETS / "Art/Vehicles/Generated/luxury_sports_coupe.fbx",
     ASSETS / "Art/Vehicles/Generated/performance_sedan.fbx",
     ASSETS / "Art/Vehicles/Generated/urban_suv.fbx",
+    ASSETS / "Art/Vehicles/Generated/police_interceptor_sedan.fbx",
+    ASSETS / "Art/Vehicles/Generated/hypercar.fbx",
+    ASSETS / "Art/Vehicles/Generated/police_motorcycle_i.fbx",
+    ASSETS / "Art/Vehicles/Generated/street_sport_bike.fbx",
 ]
 missing_assets = [str(path.relative_to(ROOT)) for path in generated_assets if not path.is_file()]
 if missing_assets:
