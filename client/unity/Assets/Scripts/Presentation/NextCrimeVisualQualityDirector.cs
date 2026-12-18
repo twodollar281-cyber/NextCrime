@@ -54,7 +54,7 @@ namespace NextCrime.Presentation
             activePreset = high ? "HIGH" : balanced ? "BALANCED" : "PERFORMANCE";
 
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = high ? 60 : 30;
+            Application.targetFrameRate = high ? 60 : (balanced ? 45 : 30);
             QualitySettings.antiAliasing = high ? 4 : (balanced ? 2 : 0);
             QualitySettings.shadows = high ? UnityEngine.ShadowQuality.All : UnityEngine.ShadowQuality.HardOnly;
             QualitySettings.shadowResolution = high ? UnityEngine.ShadowResolution.VeryHigh : (balanced ? UnityEngine.ShadowResolution.High : UnityEngine.ShadowResolution.Medium);
