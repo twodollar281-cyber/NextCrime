@@ -43,7 +43,7 @@
 - Health endpoint: GET http://127.0.0.1:8080/health
 - Account registration/login: POST /auth/register and POST /auth/login.
 - UDP endpoint: 127.0.0.1:9000; protocol v2.
-- Authentication: Argon2 password hashes in SQLite and HMAC-SHA256 signed 24-hour tickets.
+- Authentication: Argon2 password hashes in SQLite, HMAC-SHA256 signed 24-hour tickets and a basic 10-request/minute source-IP throttle.
 - Replication: authoritative player position and facing yaw, 20 Hz snapshots.
 - Session safety: 256-session development cap, 250 ms input timeout, 15-second idle expiry and one active session per account.
 - The multiplayer client is connected to the account and UDP protocol, but vehicles, combat, NPCs, missions, rooms/matchmaking and online persistence are not replicated yet.
@@ -69,6 +69,7 @@ Environment overrides:
 - NEXTCRIME_UDP_BIND: UDP endpoint bind address (default 127.0.0.1:9000).
 - NEXTCRIME_AUTH_SECRET: required server-only HMAC key (32+ bytes).
 - NEXTCRIME_DB_PATH: SQLite account database path (default nextcrime.sqlite3).
+- NEXTCRIME_TRUST_PROXY: set true only behind a private trusted reverse proxy that overwrites X-Forwarded-For.
 
 ## Build the Android client
 
