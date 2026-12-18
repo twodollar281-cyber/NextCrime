@@ -63,10 +63,21 @@ integration_checks = {
     ),
     "Android/AndroidGameHUD.cs": (
         "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
-        "CycleGraphicsQuality", "graphicsStatus",
+        "CycleGraphicsQuality", "graphicsStatus", "ResetHudLayout",
+        "CycleCameraSensitivity", "CycleAudioVolume", "MOVE JOYSTICK",
     ),
     "Story/NextCrimeMainMenu.cs": (
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
+    ),
+    "Vehicles/ArcadeVehicleDriveController.cs": (
+        "ForwardAxis => transform.right", "LateralAxis => transform.forward",
+    ),
+    "Vehicles/AmbientTrafficDriver.cs": (
+        "ForwardAxis => transform.right", "Quaternion.Euler(0f,-90f,0f)",
+    ),
+    "World/NextCrimeCityBlock.cs": (
+        "CreateBox(string name,Vector3 position,Vector3 scale,Material material,bool collision=true)",
+        "CreateBox(\"Broken lane marking\",pos,scale,lanePaint,false)",
     ),
     "Presentation/NextCrimeVisualQualityDirector.cs": (
         "CycleQualityPreset", "CurrentPresetLabel", "NextCrime.Graphics.Preset", "gpuMemoryUnknown",
