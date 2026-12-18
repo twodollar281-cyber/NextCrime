@@ -274,7 +274,8 @@ namespace NextCrime.Editor
                 car.name="NextCrime Vehicle | "+Path.GetFileNameWithoutExtension(names[i]);
                 car.transform.SetParent(parent,false);
                 car.transform.position=routePositions[i]+Vector3.up*.1f;
-                car.transform.rotation=Quaternion.LookRotation(routePositions[(i+1)%routePositions.Length]-routePositions[i],Vector3.up);
+                // Generated Blender vehicles face local +X; align that nose with the route direction.
+                car.transform.rotation=Quaternion.LookRotation(routePositions[(i+1)%routePositions.Length]-routePositions[i],Vector3.up)*Quaternion.Euler(0f,-90f,0f);
                 car.transform.localScale=Vector3.one;
                 var body=car.GetComponent<Rigidbody>();if(body==null)body=car.AddComponent<Rigidbody>();
                 body.mass=1350;body.centerOfMass=new Vector3(0,-.35f,0);
