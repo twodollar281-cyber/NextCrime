@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using Unity.AI.Navigation;
+using NextCrime.Story;
+using NextCrime.Vehicles;
+
+namespace NextCrime.Editor
+{
+    /// <summary>Creates the Story Mode scene from generated city/vehicle assets and builds an Android APK.</summary>
+    public static class NextCrimeStoryBuild
+    {
+        private const string CityPath="Assets/Art/Environment/Generated/nextcrime-city-assets.fbx";
+        private const string ScenePath="Assets/Scenes/NextCrime_Story.unity";
+        private const string OutputPath="Build/NextCrime-Story.apk";
+        private const string VehicleFolder="Assets/Art/Vehicles/Generated";
+
+        [MenuItem("NextCrime/Story Mode/Build Story Scene")]
+        public static void BuildStoryScene()
+        {
+            AssetDatabase.Refresh();
+            var cityAsset=AssetDatabase.LoadAssetAtPath<GameObject>(CityPath);
+            if(cityAsset==null)throw new Exception("Generated city FBX missing: "+CityPath);
+
+            Directory.CreateDirectory("Assets/Scenes");
+            var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+            var city=PrefabUtility.InstantiatePrefab(cityAsset,scene) as GameObject;
+            if(city==null)city=UnityEngine.Object.Instantiate(cityAsset);
+            city.name="NEXTCRIME | Open World City";
+            city.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+            city.transform.localScale=Vector3.one;
+
+            var world=new GameObject("NEXTCRIME | Story World Systems");
+            var worldBootstrap=world.AddComponent<NextCrimeWorldBootstrap>();
+            var serialized=new SerializedObject(worldBootstrap);
+            serialized.FindProperty("createDistrictOnStart").boolValue=false;
+            serialized.FindProperty("createPrototypePlayerOnStart").boolValue=false;
+            serialized.FindProperty("configurePrototypeLighting").boolValue=false;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            ConfigureLighting();
+            BakeNavigation(city);
+            BuildObjectiveMarkers(world.transform);
+            BuildStoryContacts(world.transform);
+            BuildAmbientPedestrians(world.transform);
+            BuildTraffic(world.transform);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene,ScenePath);
+            var scenes=new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            scenes.RemoveAll(x=>x.path==ScenePath);
+            scenes.Insert(0,new EditorBuildSettingsScene(ScenePath,true));
+            EditorBuildSettings.scenes=scenes.ToArray();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("NEXTCRIME_STORY_SCENE_READY chapters=30 contacts=5 traffic=4");
+        }
+
+        private static void ConfigureLighting()
+        {
+            var lightObject=new GameObject("NEXTCRIME | Golden Hour Sun");
+            var sun=lightObject.AddComponent<Light>();
+            sun.type=LightType.Directional;
+            sun.color=new Color(1f,.82f,.66f);
+            sun.intensity=1.35f;
+            sun.shadows=LightShadows.Soft;
+            sun.shadowStrength=.86f;
+            lightObject.transform.rotation=Quaternion.Euler(34f,-28f,0f);
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor=new Color(.30f,.47f,.68f);
+            RenderSettings.ambientEquatorColor=new Color(.39f,.39f,.40f);
+            RenderSettings.ambientGroundColor=new Color(.13f,.14f,.17f);
+            RenderSettings.fog=true;
+            RenderSettings.fogMode=FogMode.Linear;
+            RenderSettings.fogColor=new Color(.55f,.61f,.67f);
+            RenderSettings.fogStartDistance=115f;
+            RenderSettings.fogEndDistance=390f;
+        }
+
+        private static void BakeNavigation(GameObject city)
+        {
+            var surface=city.GetComponent<NavMeshSurface>();
+            if(surface==null)surface=city.AddComponent<NavMeshSurface>();
+            surface.collectObjects=CollectObjects.All;
+            surface.useGeometry=NavMeshCollectGeometry.RenderMeshes;
+            surface.layerMask=~0;
+            surface.agentTypeID=0;
+            surface.BuildNavMesh();
+            if(surface.navMeshData==null)throw new Exception("NavMesh bake failed: city mesh has no walkable surface.");
+        }
+
+        private static Vector3 GroundPosition(Vector3 candidate)
+        {
+            if(NavMesh.SamplePosition(candidate,out NavMeshHit hit,18f,NavMesh.AllAreas))
+                return hit.position;
+            return candidate;
+        }
+
+        private static void BuildObjectiveMarkers(Transform parent)
+        {
+            var campaign=StoryCampaignContent.CreateCampaign();
+            for(int i=0;i<campaign.Length;i++)
+            {
+                int count=campaign[i].requiredObjectives;
+                for(int step=0;step<count;step++)
+                {
+                    float angle=(i*2.39996f+step*.8f);
+                    float radius=18f+(i%6)*13f;
+                    Vector3 pos=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+                    pos=GroundPosition(pos);
+                    var marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    marker.name="STORY OBJECTIVE | "+campaign[i].id+" | "+(step+1);
+                    marker.transform.SetParent(parent,false);
+                    marker.transform.position=pos+Vector3.up*.45f;
+                    marker.transform.localScale=new Vector3(1.6f,.07f,1.6f);
+                    var renderer=marker.GetComponent<Renderer>();
+                    renderer.sharedMaterial=CreateEmissionMaterial("NC Objective "+i,new Color(.06f,.55f,1f));
+                    var collider=marker.GetComponent<Collider>();collider.isTrigger=true;
+                    var trigger=marker.AddComponent<StoryObjectiveTrigger>();
+                    trigger.Configure(campaign[i].id,1);
+                    if(step==0)
+                    {
+                        var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
+                        checkpoint.Configure(i,marker.transform);
+                    }
+                }
+            }
+        }
+
+        private static Material CreateEmissionMaterial(string name,Color color)
+        {
+            var shader=Shader.Find("Universal Render Pipeline/Lit");
+            if(shader==null)shader=Shader.Find("Standard");
+            var material=new Material(shader){name=name,color=color};
+            if(material.HasProperty("_EmissionColor"))
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor",color*1.8f);
+            }
+            return material;
+        }
+
+        private static void BuildStoryContacts(Transform parent)
+        {
+            var entries=new[]{
+                new {name="Leyla Mammadova",contact=StoryContactDialogue.Contact.Leyla,pos=new Vector3(-48,0,-24),color=new Color(.12f,.34f,.58f)},
+                new {name="Murad Safarov",contact=StoryContactDialogue.Contact.Murad,pos=new Vector3(44,0,-38),color=new Color(.18f,.42f,.30f)},
+                new {name="Nigar Hasanli",contact=StoryContactDialogue.Contact.Nigar,pos=new Vector3(62,0,28),color=new Color(.48f,.24f,.48f)},
+                new {name="Tural Valiyev",contact=StoryContactDialogue.Contact.Tural,pos=new Vector3(-32,0,58),color=new Color(.32f,.34f,.38f)},
+                new {name="Farid Gurbanov",contact=StoryContactDialogue.Contact.Farid,pos=new Vector3(18,0,72),color=new Color(.48f,.16f,.13f)}
+            };
+            foreach(var entry in entries)
+            {
+                Vector3 pos=GroundPosition(entry.pos);
+                var npc=CreateHumanoid(entry.name,pos,entry.color,parent);
+                var agent=npc.AddComponent<NavMeshAgent>();
+                agent.speed=1.65f;agent.angularSpeed=300;agent.acceleration=7;agent.radius=.32f;agent.height=1.8f;agent.stoppingDistance=.65f;
+                var brain=npc.AddComponent<AmbientPedestrianAI>();
+                var contact=npc.AddComponent<StoryContactDialogue>();
+                contact.Configure(entry.contact,entry.contact!=StoryContactDialogue.Contact.Farid);
+            }
+        }
+
+        private static GameObject CreateHumanoid(string name,Vector3 position,Color clothing,Transform parent)
+        {
+            var root=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            root.name=name;root.transform.SetParent(parent,false);root.transform.position=position+Vector3.up*.95f;
+            root.transform.localScale=new Vector3(.72f,.95f,.72f);
+            var body=root.GetComponent<Renderer>();
+            body.sharedMaterial=CreateEmissionMaterial(name+" | clothing",clothing);
+            var collider=root.GetComponent<CapsuleCollider>();
+            if(collider!=null)UnityEngine.Object.DestroyImmediate(collider);
+            var head=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name=name+" | head";head.transform.SetParent(root.transform,false);
+            head.transform.localPosition=new Vector3(0,.88f,0);head.transform.localScale=new Vector3(.48f,.48f,.48f);
+            var headRenderer=head.GetComponent<Renderer>();
+            headRenderer.sharedMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
+            var headCollider=head.GetComponent<Collider>();if(headCollider!=null)UnityEngine.Object.DestroyImmediate(headCollider);
+            return root;
+        }
+
+        private static void BuildAmbientPedestrians(Transform parent)
+        {
+            for(int i=0;i<14;i++)
+            {
+                float angle=i*Mathf.PI*2f/14f;
+                Vector3 candidate=new Vector3(Mathf.Cos(angle)*88f,0,Mathf.Sin(angle)*88f);
+                var npc=CreateHumanoid("City Resident "+(i+1),GroundPosition(candidate),Color.Lerp(new Color(.12f,.22f,.34f),new Color(.52f,.36f,.18f),(i%5)/4f),parent);
+                var agent=npc.AddComponent<NavMeshAgent>();
+                agent.speed=1.25f+(i%4)*.18f;agent.angularSpeed=260;agent.acceleration=6;agent.radius=.3f;agent.height=1.8f;
+                npc.AddComponent<AmbientPedestrianAI>();
+            }
+        }
+
+        private static void BuildTraffic(Transform parent)
+        {
+            var names=new[]{"police_suv.fbx","luxury_sports_coupe.fbx","performance_sedan.fbx","urban_suv.fbx"};
+            var routePositions=new[]{new Vector3(-72,0,-34),new Vector3(-34,0,-72),new Vector3(72,0,-34),new Vector3(34,0,72)};
+            var waypoints=new Transform[routePositions.Length];
+            for(int i=0;i<routePositions.Length;i++)
+            {
+                var point=new GameObject("Traffic Lane Waypoint "+i);point.transform.SetParent(parent,false);
+                point.transform.position=routePositions[i];waypoints[i]=point.transform;
+            }
+            for(int i=0;i<names.Length;i++)
+            {
+                var asset=AssetDatabase.LoadAssetAtPath<GameObject>(VehicleFolder+"/"+names[i]);
+                if(asset==null){Debug.LogWarning("Vehicle asset missing: "+names[i]);continue;}
+                var car=PrefabUtility.InstantiatePrefab(asset) as GameObject;
+                if(car==null)car=UnityEngine.Object.Instantiate(asset);
+                car.name="NextCrime Vehicle | "+Path.GetFileNameWithoutExtension(names[i]);
+                car.transform.SetParent(parent,false);
+                car.transform.position=routePositions[i]+Vector3.up*.1f;
+                car.transform.rotation=Quaternion.Euler(0,90,0);
+                car.transform.localScale=Vector3.one;
+                var body=car.GetComponent<Rigidbody>();if(body==null)body=car.AddComponent<Rigidbody>();
+                body.mass=1350;body.centerOfMass=new Vector3(0,-.35f,0);
+                var collider=car.GetComponent<Collider>();
+                if(collider==null)
+                {
+                    var box=car.AddComponent<BoxCollider>();box.center=new Vector3(0,.72f,0);box.size=new Vector3(2.1f,1.45f,4.7f);
+                }
+                var seat=new GameObject("NC_DRIVER_SEAT");seat.transform.SetParent(car.transform,false);
+                seat.transform.localPosition=new Vector3(-.42f,.9f,.18f);
+                var exit=new GameObject("NC_EXIT_POINT");exit.transform.SetParent(car.transform,false);
+                exit.transform.localPosition=new Vector3(-1.65f,.15f,.15f);
+                var camera=new GameObject("NC_SEATED_CAMERA");camera.transform.SetParent(car.transform,false);
+                camera.transform.localPosition=new Vector3(0,1.65f,-.45f);
+                var enter=car.AddComponent<VehicleEnterExitController>();
+                enter.Configure(null,seat.transform,exit.transform,camera.transform);
+                var drive=car.AddComponent<ArcadeVehicleDriveController>();drive.enabled=false;
+                var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints);
+                var driver=CreateHumanoid("NPC Driver "+(i+1),car.transform.position,new Color(.12f,.16f,.2f),parent);
+                driver.transform.SetParent(seat.transform,false);driver.transform.localPosition=Vector3.zero;
+                var agent=driver.AddComponent<NavMeshAgent>();agent.enabled=false;
+                var occupant=car.AddComponent<VehicleNpcDriverSeat>();
+                occupant.Configure(driver.transform,seat.transform,exit.transform);
+            }
+        }
+
+        [MenuItem("NextCrime/Story Mode/Build Android APK")]
+        public static void BuildAndroid()
+        {
+            BuildStoryScene();
+            Directory.CreateDirectory("Build");
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android,BuildTarget.Android);
+            var options=new BuildPlayerOptions
+            {
+                scenes=new[]{ScenePath},
+                locationPathName=OutputPath,
+                target=BuildTarget.Android,
+                options=BuildOptions.None
+            };
+            var report=BuildPipeline.BuildPlayer(options);
+            if(report.summary.result!=BuildResult.Succeeded)
+                throw new Exception("Android build failed: "+report.summary.result+" / "+report.summary.totalErrors+" errors.");
+            Debug.Log("NEXTCRIME_ANDROID_APK_READY "+OutputPath+" bytes="+report.summary.totalSize);
+        }
+    }
+}
