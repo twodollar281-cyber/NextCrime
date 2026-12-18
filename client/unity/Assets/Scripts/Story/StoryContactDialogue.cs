@@ -17,10 +17,22 @@ namespace NextCrime.Story
             if(string.IsNullOrEmpty(displayName))displayName=contact.ToString();
             var interaction=GetComponent<StoryNpcDialogue>();
             if(interaction==null)interaction=gameObject.AddComponent<StoryNpcDialogue>();
-            interaction.Configure(displayName,BuildLines(contact));
-            var sideJob=GetComponent<StorySideMissionContact>();
-            if(sideJob==null)sideJob=gameObject.AddComponent<StorySideMissionContact>();
-            sideJob.Configure(BuildSideMission(contact));
+            var lines=new System.Collections.Generic.List<DialogueLine>(BuildLines(contact));
+            lines.Add(new DialogueLine
+            {
+                speaker=displayName.ToUpperInvariant(),
+                text="I may have another job for you. Are you interested?",
+                choices=new[]{"I'll take the job","Not right now"},
+                choiceNextLineIndices=new[]{-1,-1},
+                choiceFlag="SIDEJOB_"+contact.ToString().ToUpperInvariant()
+            });
+            var sideMission=BuildSideMission(contact);
+            interaction.Configure(displayName,lines.ToArray(),()=>
+            {
+                if(PlayerPrefs.GetInt("NextCrime.Story.Choice.SIDEJOB_"+contact.ToString().ToUpperInvariant(),-1)==0 &&
+                   StorySideMissionDirector.Instance!=null)
+                    StorySideMissionDirector.Instance.StartMission(sideMission);
+            });
         }
 
         private StorySideMission BuildSideMission(Contact id)
