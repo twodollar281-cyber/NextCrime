@@ -50,8 +50,7 @@ jobs:
           key: blender-4.5.3-linux-x64-${{ runner.os }}
 
       - name: Install Blender
-        if: inputs.minimal != true
-        if: steps.blender-cache.outputs.cache-hit != 'true'
+        if: inputs.minimal != true && steps.blender-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wget xz-utils
