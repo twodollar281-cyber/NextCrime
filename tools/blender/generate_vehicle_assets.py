@@ -199,6 +199,9 @@ world=bpy.context.scene.world
 if world: world.color=(.12,.12,.12)
 bpy.ops.object.select_all(action="DESELECT")
 for name,obj in created:
+    # Export each vehicle around its own origin; keep the catalogue layout for the final preview.
+    catalogue_location=obj.location.copy()
+    obj.location=(0,0,0)
     # Select all geometry belonging to this root, including nested door hinges.
     descendants=set()
     stack=[obj]
@@ -239,6 +242,8 @@ for name,obj in created:
         bpy.ops.export_scene.gltf(**gltf_options)
     except Exception as e:
         print("GLB_OPTIONAL_SKIP",name,str(e))
+    obj.location=catalogue_location
+
 # Combined scene and preview camera.
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR,"nextcrime-vehicle-catalog.blend"))
