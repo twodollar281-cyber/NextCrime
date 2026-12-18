@@ -35,15 +35,15 @@ namespace NextCrime.Story
             Part("NC Jacket Zipper",PrimitiveType.Cube,torso,new Vector3(0,-.08f,.535f),new Vector3(.025f,.47f,.025f),metal);
             var head=Part("NC Head",PrimitiveType.Sphere,transform,new Vector3(0,2.02f,0),new Vector3(.32f,.38f,.30f),skin);
             Part("NC Hair",PrimitiveType.Sphere,head.transform,new Vector3(0,.36f,-.02f),new Vector3(1.08f,.52f,1.08f),hair);
-            Part("NC Hair Side",PrimitiveType.Sphere,head,new Vector3(0,.08f,-.22f),new Vector3(1.02f,.62f,.65f),hair);
+            Part("NC Hair Side",PrimitiveType.Sphere,head.transform,new Vector3(0,.08f,-.22f),new Vector3(1.02f,.62f,.65f),hair);
             foreach(float x in new[]{-.29f,.29f})
             {
-                var eye=Part("NC Eye White",PrimitiveType.Sphere,head,new Vector3(x,.08f,.42f),new Vector3(.20f,.16f,.08f),shirt);
+                var eye=Part("NC Eye White",PrimitiveType.Sphere,head.transform,new Vector3(x,.08f,.42f),new Vector3(.20f,.16f,.08f),shirt);
                 Part("NC Pupil",PrimitiveType.Sphere,eye.transform,new Vector3(0,0,.52f),new Vector3(.36f,.55f,.55f),hair);
                 Part("NC Eyebrow",PrimitiveType.Cube,head.transform,new Vector3(x,.20f,.43f),new Vector3(.22f,.045f,.05f),hair);
             }
-            Part("NC Nose",PrimitiveType.Sphere,head,new Vector3(0,-.04f,.49f),new Vector3(.15f,.18f,.17f),skin);
-            Part("NC Mouth",PrimitiveType.Cube,head,new Vector3(0,-.22f,.43f),new Vector3(.18f,.035f,.025f),hair);
+            Part("NC Nose",PrimitiveType.Sphere,head.transform,new Vector3(0,-.04f,.49f),new Vector3(.15f,.18f,.17f),skin);
+            Part("NC Mouth",PrimitiveType.Cube,head.transform,new Vector3(0,-.22f,.43f),new Vector3(.18f,.035f,.025f),hair);
 
             leftArm=BuildLimb("NC Left Jacket Sleeve",new Vector3(-.39f,1.40f,0),jacket,skin,shoes);
             rightArm=BuildLimb("NC Right Jacket Sleeve",new Vector3(.39f,1.40f,0),jacket,skin,shoes);
