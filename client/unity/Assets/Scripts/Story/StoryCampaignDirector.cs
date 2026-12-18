@@ -410,7 +410,7 @@ namespace NextCrime.Story
         public static void ResetMission(string missionId)
         {
             foreach(var trigger in FindObjectsOfType<StoryObjectiveTrigger>(true))
-                if(trigger.requiredMissionId==missionId){trigger.activated=false;trigger.holdTimer=0f;}
+                if(trigger.requiredMissionId==missionId){trigger.activated=false;trigger.holdTimer=0f;trigger.playerInside=false;}
             foreach(var target in FindObjectsOfType<StoryMissionTarget>(true))
                 if(target.RequiredMissionId==missionId)target.ResetTarget();
         }
@@ -503,11 +503,12 @@ namespace NextCrime.Story
             var director=StoryCampaignDirector.Instance;
             if(director==null||!StoryModeSession.Started||director.CurrentMissionId!=requiredMissionId||director.CurrentObjectiveProgress!=requiredObjectiveIndex)return;
             defeated=true;
+            visible=false;
             foreach(var renderer in renderers)renderer.enabled=false;
             foreach(var collider in colliders)collider.enabled=false;
             director.AddObjectiveProgress();
         }
-        public void ResetTarget(){defeated=false;var health=GetComponent<NextCrime.Combat.SimpleHealth>();if(health!=null)health.ResetHealth();}
+        public void ResetTarget(){defeated=false;visible=false;var health=GetComponent<NextCrime.Combat.SimpleHealth>();if(health!=null)health.ResetHealth();}
     }
 
     [DefaultExecutionOrder(-100)]
