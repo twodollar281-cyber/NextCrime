@@ -87,9 +87,9 @@ namespace NextCrime.Vehicles
             if(hud==null)hud=FindObjectOfType<AndroidGameHUD>();
             if(npcDriverSeat==null)npcDriverSeat=GetComponent<VehicleNpcDriverSeat>();
             if(vehicleDrive==null)vehicleDrive=GetComponent<ArcadeVehicleDriveController>();
-            if(npcDriverSeat!=null && npcDriverSeat.IsNpcDriving) yield return npcDriverSeat.VacateForPlayer();
             if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
             yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
+            if(npcDriverSeat!=null && npcDriverSeat.IsNpcDriving) yield return npcDriverSeat.VacateForPlayer();
             if (playerMovement != null) playerMovement.enabled = false;
             if (characterController != null) characterController.enabled = false;
             if (followCamera != null) followCamera.enabled = false;
