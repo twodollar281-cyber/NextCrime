@@ -564,6 +564,8 @@ namespace NextCrime.Story
     }
 }
 
+namespace NextCrime.Story
+{
     /// <summary>Mission-scoped hostile AI that pursues the player and applies close-range damage.</summary>
     [RequireComponent(typeof(UnityEngine.AI.NavMeshAgent))]
     public sealed class StoryMissionGuardAI : MonoBehaviour
@@ -604,3 +606,4 @@ namespace NextCrime.Story
             }
         }
     }
+}
