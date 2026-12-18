@@ -6,6 +6,7 @@
 - The first public milestone is a small, polished vertical slice, not a huge empty map.
 - All shared multiplayer state is server-authoritative. A client may predict local presentation, but it cannot decide currency, inventory ownership, mission rewards, damage outcomes, or other players' authoritative transforms.
 - Build original IP. Do not copy proprietary code, maps, characters, branding, audio, or assets from other games.
+- Keep generated city meshes batched by 60 m sector and material; each source object's vertex buffer is copied once per material bucket, not once per face. Decorative fallback geometry should not carry unnecessary colliders.
 
 ## Initial stack decision
 
