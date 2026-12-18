@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
+using NextCrime.Story;
 
 namespace NextCrime.Vehicles
 {
