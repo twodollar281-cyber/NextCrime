@@ -67,7 +67,8 @@ NPC conversation offers a side job; accepting it activates its matching world ob
 - Lead selection by chapter and manual Rafi/Kamran switching from the in-game phone.
 - NavMesh pedestrian route/wander behaviour, pause/look-at reaction and flee response.
 - Procedural walk cycle for generated placeholder citizens.
-- Four generated traffic cars with waypoint routing, obstacle-aware braking and NPC driver occupants.
+- Four generated traffic cars with waypoint routing, obstacle-aware braking and NPC driver occupants. Vehicle forward-axis alignment is consistent across Blender assets, Unity steering and waypoint traffic.
+- Hitscan player weapons now route damage through a shared damage interface for vehicles and generated pedestrian hitboxes; defeated pedestrians stop NavMesh movement and become physics-driven bodies. This is a basic combat reaction, not a full ragdoll system.
 - Driver-side door hinge integration, NPC driver ejection, player seat transition and mobile vehicle controls. Generated Blender cars use a local +X forward axis; the Unity traffic and driving physics now align that axis with the route direction.
 - Mobile settings include persistent camera sensitivity, master audio volume, HUD scaling, draggable controls, reset-to-default layout, haptics and selectable graphics tiers. The minimap shows the active chapter objective and refreshes its target at a throttled interval.
 - Optional contact jobs and persistent completion/reward state.
