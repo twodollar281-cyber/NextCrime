@@ -113,6 +113,9 @@ namespace NextCrime.Presentation
             var district = new GameObject("NEXTCRIME | Mobile Fallback District");
             SceneManager.MoveGameObjectToScene(district, scene);
             district.AddComponent<NextCrimeCityBlock>();
+            foreach (var child in district.GetComponentsInChildren<Transform>(true))
+                child.gameObject.isStatic = true;
+            StaticBatchingUtility.Combine(district);
             Debug.LogWarning("[NextCrime] No imported city asset was found; using the lightweight fallback district.");
         }
 
