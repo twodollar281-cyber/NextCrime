@@ -452,6 +452,9 @@ mod tests {
         assert_eq!(f32::from_le_bytes(payload[8..12].try_into().unwrap()), 1.0);
         assert_eq!(f32::from_le_bytes(payload[12..16].try_into().unwrap()), 2.0);
         assert_eq!(f32::from_le_bytes(payload[16..20].try_into().unwrap()), 3.0);
-        assert_eq!(f32::from_le_bytes(payload[20..24].try_into().unwrap()), 90.0);
+        assert_eq!(
+            f32::from_le_bytes(payload[20..24].try_into().unwrap()),
+            90.0
+        );
     }
 }
