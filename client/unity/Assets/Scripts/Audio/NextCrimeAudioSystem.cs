@@ -29,7 +29,7 @@ namespace NextCrime.Audio
         private AudioSource uiSource;
         private AudioSource[] effects;
         private int nextEffect;
-        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload;
+        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMusic;
         private const int EffectVoices = 12;
 
         private void Awake()
@@ -48,6 +48,7 @@ namespace NextCrime.Audio
             fallbackCity = MakeCityLoop();
             fallbackGunshot = MakeNoise("NC Procedural Gunshot", .19f, 5200f, .34f);
             fallbackReload = MakeTone("NC Procedural Reload", .14f, 1250f, 420f, .22f);
+            fallbackMusic = MakeMusicLoop();
             musicSource = MakeSource("Music", false, 0f);
             ambienceSource = MakeSource("City Ambience", true, 0f);
             uiSource = MakeSource("UI", false, 0f);
@@ -181,7 +182,7 @@ namespace NextCrime.Audio
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null) return;
-            var selected = clip != null ? clip : storyMusic != null ? storyMusic : menuMusic;
+            var selected = clip != null ? clip : storyMusic != null ? storyMusic : menuMusic != null ? menuMusic : fallbackMusic;
             if (selected == null) { musicSource.Stop(); return; }
             if (musicSource.clip == selected && musicSource.isPlaying) return;
             musicSource.Stop();
