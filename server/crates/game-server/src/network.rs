@@ -238,7 +238,9 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                         for (player_id, position) in chunk {
                             payload.extend_from_slice(&encode_snapshot(*player_id, *position));
                         }
-                        if let Some(packet) = encode_packet(SNAPSHOT, recipient_session.id, server_tick, &payload) {
+                        if let Some(packet) =
+                            encode_packet(SNAPSHOT, recipient_session.id, server_tick, &payload)
+                        {
                             let _ = socket.send_to(&packet, recipient).await;
                         }
                     }
