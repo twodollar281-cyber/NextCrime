@@ -14,6 +14,9 @@ namespace NextCrime.Vehicles
         [SerializeField] private string exitTrigger="ExitVehicle";
         [SerializeField] private float exitDuration=.55f;
         private NavMeshAgent agent;
+        private CapsuleCollider npcCollider;
+        private ProceduralPedestrianAnimation gait;
+        [SerializeField] private Vector3 seatedLocalOffset=new Vector3(0f,-.35f,0f);
         private AmbientTrafficDriver traffic;
         private bool occupied=true;
 
@@ -22,9 +25,13 @@ namespace NextCrime.Vehicles
             if(npcRoot!=null)
             {
                 agent=npcRoot.GetComponent<NavMeshAgent>();
+                npcCollider=npcRoot.GetComponent<CapsuleCollider>();
+                gait=npcRoot.GetComponent<ProceduralPedestrianAnimation>();
                 if(npcAnimator==null)npcAnimator=npcRoot.GetComponentInChildren<Animator>();
                 if(agent!=null&&agent.enabled)agent.enabled=false;
-                if(driverSeat!=null){npcRoot.SetParent(driverSeat,false);npcRoot.localPosition=Vector3.zero;npcRoot.localRotation=Quaternion.identity;}
+                if(npcCollider!=null)npcCollider.enabled=false;
+                if(gait!=null)gait.enabled=false;
+                if(driverSeat!=null){npcRoot.SetParent(driverSeat,false);npcRoot.localPosition=seatedLocalOffset;npcRoot.localRotation=Quaternion.identity;}
             }
             traffic=GetComponent<AmbientTrafficDriver>();
         }
@@ -36,8 +43,12 @@ namespace NextCrime.Vehicles
             if(npcRoot!=null)
             {
                 agent=npcRoot.GetComponent<NavMeshAgent>();
+                npcCollider=npcRoot.GetComponent<CapsuleCollider>();
+                gait=npcRoot.GetComponent<ProceduralPedestrianAnimation>();
                 if(agent!=null&&agent.enabled)agent.enabled=false;
-                if(driverSeat!=null){npcRoot.SetParent(driverSeat,false);npcRoot.localPosition=Vector3.zero;npcRoot.localRotation=Quaternion.identity;}
+                if(npcCollider!=null)npcCollider.enabled=false;
+                if(gait!=null)gait.enabled=false;
+                if(driverSeat!=null){npcRoot.SetParent(driverSeat,false);npcRoot.localPosition=seatedLocalOffset;npcRoot.localRotation=Quaternion.identity;}
             }
         }
         public bool IsNpcDriving=>occupied&&npcRoot!=null;
@@ -50,6 +61,8 @@ namespace NextCrime.Vehicles
             Quaternion startRotation=npcRoot.rotation;
             npcRoot.SetParent(null,true);
             if(agent!=null&&agent.enabled)agent.enabled=false;
+            if(npcCollider!=null)npcCollider.enabled=true;
+            if(gait!=null)gait.enabled=true;
             if(npcAnimator!=null&&!string.IsNullOrEmpty(exitTrigger))npcAnimator.SetTrigger(exitTrigger);
             Vector3 end=ejectionPoint!=null?ejectionPoint.position:transform.position-transform.right*2f;
             Quaternion endRotation=ejectionPoint!=null?ejectionPoint.rotation:Quaternion.LookRotation(transform.forward,Vector3.up);
