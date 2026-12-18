@@ -69,6 +69,20 @@ namespace NextCrime.Presentation
         private static void ApplyCityAtmosphere()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientIntensity = 1.15f;
+            RenderSettings.reflectionIntensity = 1.0f;
+            var skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader != null)
+            {
+                var sky = new Material(skyShader);
+                sky.SetFloat("_SunSize", 0.035f);
+                sky.SetFloat("_AtmosphereThickness", 1.15f);
+                sky.SetColor("_SkyTint", new Color(0.72f, 0.80f, 0.92f));
+                sky.SetColor("_GroundColor", new Color(0.30f, 0.29f, 0.27f));
+                RenderSettings.skybox = sky;
+                RenderSettings.ambientMode = AmbientMode.Skybox;
+                DynamicGI.UpdateEnvironment();
+            }
             RenderSettings.ambientIntensity = 1.12f;
             RenderSettings.reflectionIntensity = 1.0f;
             RenderSettings.ambientSkyColor = new Color(0.34f, 0.47f, 0.65f);
@@ -96,6 +110,9 @@ namespace NextCrime.Presentation
             sun.color = new Color(1f, 0.88f, 0.72f);
             sun.intensity = 1.28f;
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.88f;
+            sun.shadowBias = 0.045f;
+            sun.shadowNormalBias = 0.35f;
             RenderSettings.sun = sun;
         }
 
@@ -148,7 +165,8 @@ namespace NextCrime.Presentation
             foreach (var camera in FindObjectsOfType<Camera>())
             {
                 camera.allowHDR = true;
-                camera.farClipPlane = Mathf.Max(camera.farClipPlane, 650f);
+                camera.farClipPlane = Mathf.Max(camera.farClipPlane, 850f);
+                camera.usePhysicalProperties = false;
                 var data = camera.GetUniversalAdditionalCameraData();
                 data.renderPostProcessing = true;
                 data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
