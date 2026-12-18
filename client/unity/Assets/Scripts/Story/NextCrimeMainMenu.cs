@@ -19,7 +19,7 @@ namespace NextCrime.Story
         private Text status;
         private GameObject panel;
         private GameObject multiplayerPanel;
-        private InputField authUrlField, hostField, portField, playerNameField;
+        private InputField authUrlField, hostField, portField, playerNameField, passwordField;
         private Text multiplayerStatus;
         private static Sprite buttonSprite;
 
@@ -169,13 +169,16 @@ namespace NextCrime.Story
             MakeLabel(multiplayerPanel.transform,"PLAYER NAME",new Vector2(.5f,.39f),Vector2.zero,new Vector2(580,28),14,new Color(.48f,.75f,.92f),TextAnchor.MiddleLeft);
             playerNameField=MakeInputField(multiplayerPanel.transform,new Vector2(.5f,.335f),new Vector2(590,52),
                 PlayerPrefs.GetString("NextCrime.Multiplayer.GuestName","Guest"));
-            multiplayerStatus=MakeLabel(multiplayerPanel.transform,"SERVER NOT CONNECTED",new Vector2(.5f,.25f),Vector2.zero,new Vector2(620,48),16,new Color(.8f,.86f,.92f),TextAnchor.MiddleCenter);
-            MakeButton(multiplayerPanel.transform,"CONNECT",new Vector2(.5f,.15f),new Vector2(-155,0),new Vector2(250,62),new Color(.08f,.40f,.66f),ConnectMultiplayer);
-            MakeButton(multiplayerPanel.transform,"DISCONNECT",new Vector2(.5f,.15f),new Vector2(155,0),new Vector2(250,62),new Color(.34f,.13f,.14f),DisconnectMultiplayer);
+            MakeLabel(multiplayerPanel.transform,"PASSWORD  (10+ CHARACTERS)",new Vector2(.5f,.25f),Vector2.zero,new Vector2(580,28),14,new Color(.48f,.75f,.92f),TextAnchor.MiddleLeft);
+            passwordField=MakeInputField(multiplayerPanel.transform,new Vector2(.5f,.205f),new Vector2(590,52),"",true);
+            multiplayerStatus=MakeLabel(multiplayerPanel.transform,"SERVER NOT CONNECTED",new Vector2(.5f,.135f),Vector2.zero,new Vector2(620,42),15,new Color(.8f,.86f,.92f),TextAnchor.MiddleCenter);
+            MakeButton(multiplayerPanel.transform,"LOGIN",new Vector2(.5f,.07f),new Vector2(-190,0),new Vector2(190,54),new Color(.08f,.40f,.66f),()=>StartMultiplayer(false));
+            MakeButton(multiplayerPanel.transform,"REGISTER",new Vector2(.5f,.07f),new Vector2(0,0),new Vector2(190,54),new Color(.08f,.28f,.40f),()=>StartMultiplayer(true));
+            MakeButton(multiplayerPanel.transform,"DISCONNECT",new Vector2(.5f,.07f),new Vector2(190,0),new Vector2(190,54),new Color(.34f,.13f,.14f),DisconnectMultiplayer);
             MakeButton(multiplayerPanel.transform,"BACK",new Vector2(.5f,.055f),Vector2.zero,new Vector2(250,52),new Color(.08f,.15f,.22f),()=>multiplayerPanel.SetActive(false));
         }
 
-        private InputField MakeInputField(Transform parent,Vector2 anchor,Vector2 size,string value)
+        private InputField MakeInputField(Transform parent,Vector2 anchor,Vector2 size,string value,bool password=false)
         {
             var go=new GameObject("Connection input",typeof(RectTransform),typeof(Image),typeof(InputField));
             go.transform.SetParent(parent,false);
@@ -187,16 +190,21 @@ namespace NextCrime.Story
             var placeholderGo=new GameObject("Placeholder",typeof(RectTransform),typeof(Text));placeholderGo.transform.SetParent(go.transform,false);
             var placeholderRect=placeholderGo.GetComponent<RectTransform>();placeholderRect.anchorMin=Vector2.zero;placeholderRect.anchorMax=Vector2.one;placeholderRect.offsetMin=new Vector2(14,5);placeholderRect.offsetMax=new Vector2(-14,-5);
             var placeholder=placeholderGo.GetComponent<Text>();placeholder.font=textComponent.font;placeholder.fontSize=18;placeholder.color=new Color(.45f,.55f,.64f);placeholder.text="Enter value";placeholder.alignment=TextAnchor.MiddleLeft;
-            var field=go.GetComponent<InputField>();field.textComponent=textComponent;field.placeholder=placeholder;field.text=value;field.lineType=InputField.LineType.SingleLine;field.contentType=InputField.ContentType.Standard;
+            var field=go.GetComponent<InputField>();field.textComponent=textComponent;field.placeholder=placeholder;field.text=value;field.lineType=InputField.LineType.SingleLine;field.contentType=password?InputField.ContentType.Password:InputField.ContentType.Standard;
             return field;
         }
 
-        private void ConnectMultiplayer()
+        private void StartMultiplayer(bool createAccount)
         {
-            if(authUrlField==null||hostField==null||portField==null||playerNameField==null)return;
+            if(authUrlField==null||hostField==null||portField==null||playerNameField==null||passwordField==null)return;
             if(!int.TryParse(portField.text,out int port)||port<1||port>65535)
             {
                 multiplayerStatus.text="INVALID UDP PORT";
+                return;
+            }
+            if(passwordField.text.Length<10)
+            {
+                multiplayerStatus.text="PASSWORD MUST BE AT LEAST 10 CHARACTERS";
                 return;
             }
             PlayerPrefs.SetString("NextCrime.Multiplayer.AuthUrl",authUrlField.text.Trim());
@@ -207,8 +215,8 @@ namespace NextCrime.Story
             if(client==null)client=new GameObject("NextCrime Multiplayer Client").AddComponent<NextCrimeMultiplayerClient>();
             client.StatusChanged-=OnMultiplayerStatusChanged;
             client.StatusChanged+=OnMultiplayerStatusChanged;
-            client.Configure(authUrlField.text,hostField.text,port,playerNameField.text);
-            client.Connect();
+            client.Configure(authUrlField.text,hostField.text,port,playerNameField.text,passwordField.text);
+            client.Connect(createAccount);
             multiplayerStatus.text=client.Status;
         }
 
