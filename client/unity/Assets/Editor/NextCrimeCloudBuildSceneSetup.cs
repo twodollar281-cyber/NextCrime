@@ -33,10 +33,13 @@ namespace NextCrime.Editor
 
             var minimalDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_DIAGNOSTIC");
             var builtInDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC");
+            var vulkanDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_VULKAN_DIAGNOSTIC");
             if (minimalDiagnostic == "1" ||
                 string.Equals(minimalDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase) ||
                 builtInDiagnostic == "1" ||
-                string.Equals(builtInDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase))
+                string.Equals(builtInDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase) ||
+                vulkanDiagnostic == "1" ||
+                string.Equals(vulkanDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase))
             {
                 NextCrimeStoryBuild.PrepareMinimalDiagnosticSceneForCloudBuild();
                 return;
@@ -104,11 +107,14 @@ namespace NextCrime.Editor
         {
             if (report.summary.platform != BuildTarget.Android) return;
 
-            // Diagnostic compatibility baseline for Android devices: bypass Vulkan
-            // and use GLES3 explicitly. This project currently has no committed
-            // GraphicsSettings/PlayerSettings assets, so do not inherit editor defaults.
-            // The target POCO device reports OpenGL ES 3.2 support.
-            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+            // Keep the established GLES3 baseline for production and the Built-in
+            // GLES3 diagnostic. The Vulkan diagnostic must preserve Vulkan so the test
+            // changes only the graphics API, not the render pipeline or scene.
+            var vulkanDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_VULKAN_DIAGNOSTIC");
+            bool vulkanOnly = vulkanDiagnostic == "1" ||
+                string.Equals(vulkanDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase);
+            if (!vulkanOnly)
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
             Debug.Log("[NEXTCRIME_ANDROID_GRAPHICS] Explicit graphics API: " +
                 string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)));
 
