@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
+using NextCrime.Story;
 
 namespace NextCrime
 {
@@ -163,6 +164,7 @@ namespace NextCrime
         {
             pausePanel=Overlay("PAUSED");
             AddOverlayButton(pausePanel.transform,"RESUME",()=>TogglePause());
+            AddOverlayButton(pausePanel.transform,"RETRY CHECKPOINT",()=>{if(StoryCampaignDirector.Instance!=null)StoryCampaignDirector.Instance.RetryFromCheckpoint();TogglePause();});
             AddOverlayButton(pausePanel.transform,"SETTINGS",()=>{settingsOpen=true;settingsReturnToPhone=false;settingsPanel.SetActive(true);pausePanel.SetActive(false);});
             AddOverlayButton(pausePanel.transform,"CLOSE",()=>TogglePause());
             settingsPanel=Overlay("MOBILE SETTINGS");
@@ -174,6 +176,7 @@ namespace NextCrime
             phonePanel=Overlay("PHONE");
             AddOverlayButton(phonePanel.transform,"MINI MAP  •  show / hide",()=>{if(miniMapFrame!=null)miniMapFrame.SetActive(!miniMapFrame.activeSelf);});
             AddOverlayButton(phonePanel.transform,"PLAYERS",()=>{phonePanel.SetActive(false);playersPanel.SetActive(true);});
+            AddOverlayButton(phonePanel.transform,"SWITCH LEAD  •  RAFI / KAMRAN",()=>{var leads=FindObjectOfType<StoryProtagonistSwitcher>();if(leads!=null)leads.SwitchProtagonist();});
             AddOverlayButton(phonePanel.transform,"EDIT CONTROLS",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
             AddOverlayButton(phonePanel.transform,"SETTINGS",()=>{phonePanel.SetActive(false);settingsOpen=true;settingsReturnToPhone=true;settingsPanel.SetActive(true);});
             AddOverlayButton(phonePanel.transform,"CLOSE",TogglePhone);
