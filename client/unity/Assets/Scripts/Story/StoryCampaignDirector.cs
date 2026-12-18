@@ -43,10 +43,12 @@ namespace NextCrime.Story
         private Text chapterText, briefingText, objectiveText, promptText;
         private CanvasGroup panel;
         private bool missionFailed;
+        private AndroidGameHUD androidHud;
 
         public int CurrentMissionIndex => save != null ? save.missionIndex : 0;
         public bool IsMissionFailed => missionFailed;
         public bool IsCampaignComplete => save != null && save.campaignComplete;
+        public string CurrentMissionId => save == null || save.campaignComplete ? string.Empty : CurrentMission.id;
         public event Action<StoryMission> MissionStarted;
         public event Action<int> ObjectiveProgressChanged;
         public event Action<StoryMission> MissionCompleted;
@@ -60,6 +62,7 @@ namespace NextCrime.Story
             BuildCampaignIfMissing();
             LoadProgress();
             BuildHud();
+            androidHud = FindObjectOfType<AndroidGameHUD>();
             StartCurrentMission();
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -149,11 +152,21 @@ namespace NextCrime.Story
         private void StartCurrentMission()
         {
             missionFailed = false;
+            Time.timeScale = 1f;
+            if (save.campaignComplete)
+            {
+                chapterText.text = "NEXTCRIME  /  STORY COMPLETE";
+                briefingText.text = "The city remembers. Your choices shaped what came next.";
+                objectiveText.text = "CAMPAIGN COMPLETE";
+                if (androidHud != null) androidHud.SetMissionStatus("STORY MODE COMPLETE");
+                return;
+            }
             var mission = CurrentMission;
             chapterText.text = mission.act + "  /  CHAPTER " + (save.missionIndex + 1).ToString("00") + "  /  " + mission.title;
             briefingText.text = "[" + mission.protagonistId + "]  " + mission.briefing;
             RefreshObjective();
             if (promptText != null) promptText.gameObject.SetActive(false);
+            if (androidHud != null) androidHud.SetMissionStatus(mission.objective);
             MissionStarted?.Invoke(mission);
         }
 
@@ -161,6 +174,8 @@ namespace NextCrime.Story
         {
             if (objectiveText != null)
                 objectiveText.text = "OBJECTIVE  " + CurrentMission.objective + "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
+            if (androidHud != null)
+                androidHud.SetMissionStatus(CurrentMission.objective + "  " + save.objectiveProgress + "/" + CurrentMission.requiredObjectives);
         }
 
         public void AddObjectiveProgress(int amount = 1)
@@ -186,6 +201,7 @@ namespace NextCrime.Story
                 SaveProgress();
                 if (briefingText != null) briefingText.text = "THE CITY REMEMBERS. CAMPAIGN COMPLETE."; 
                 if (objectiveText != null) objectiveText.text = "STORY MODE COMPLETE";
+                if (androidHud != null) androidHud.SetMissionStatus("STORY MODE COMPLETE");
                 return;
             }
             save.missionIndex++;
@@ -196,6 +212,7 @@ namespace NextCrime.Story
         public void SetCheckpoint(Transform checkpoint, int checkpointId)
         {
             if (checkpoint == null) return;
+            if (save.checkpointIndex == checkpointId && save.hasCheckpoint) return;
             save.checkpointIndex = checkpointId;
             save.checkpointPosition = checkpoint.position;
             save.checkpointRotation = checkpoint.eulerAngles;
@@ -273,12 +290,14 @@ namespace NextCrime.Story
     {
         [SerializeField] private int progressAmount = 1;
         [SerializeField] private bool oneShot = true;
+        [SerializeField] private string requiredMissionId;
         private bool activated;
         private void OnTriggerEnter(Collider other)
         {
             if (activated || !other.CompareTag("Player")) return;
             var director = StoryCampaignDirector.Instance;
             if (director == null) return;
+            if (!string.IsNullOrEmpty(requiredMissionId) && director.CurrentMissionId != requiredMissionId) return;
             activated = oneShot;
             director.AddObjectiveProgress(progressAmount);
         }
