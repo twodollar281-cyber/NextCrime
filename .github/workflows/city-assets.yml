@@ -70,25 +70,30 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Preserve generated binaries while resetting the checkout to the latest
-          # branch head; this avoids stale pushes and keeps updates to tracked FBX files.
           mkdir -p "$RUNNER_TEMP/nextcrime-generated/vehicles" "$RUNNER_TEMP/nextcrime-generated/characters"
           cp client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx "$RUNNER_TEMP/nextcrime-generated/"
           cp client/unity/Assets/Art/Vehicles/Generated/*.fbx "$RUNNER_TEMP/nextcrime-generated/vehicles/"
           cp client/unity/Assets/Resources/Characters/*.fbx "$RUNNER_TEMP/nextcrime-generated/characters/"
-          git fetch origin "$GITHUB_REF_NAME"
-          git reset --hard "origin/$GITHUB_REF_NAME"
-          mkdir -p client/unity/Assets/Art/Environment/Generated client/unity/Assets/Art/Vehicles/Generated client/unity/Assets/Resources/Characters
-          cp "$RUNNER_TEMP/nextcrime-generated/nextcrime-city-assets.fbx" client/unity/Assets/Art/Environment/Generated/
-          cp "$RUNNER_TEMP/nextcrime-generated/vehicles/"*.fbx client/unity/Assets/Art/Vehicles/Generated/
-          cp "$RUNNER_TEMP/nextcrime-generated/characters/"*.fbx client/unity/Assets/Resources/Characters/
-          git add client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx client/unity/Assets/Art/Vehicles/Generated/*.fbx client/unity/Assets/Resources/Characters/*.fbx
-          if git diff --cached --quiet; then
-            echo "Generated Unity FBX assets are already up to date."
-          else
-            git commit -m "chore: refresh generated NextCrime Unity city and vehicle assets"
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          fi
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            mkdir -p client/unity/Assets/Art/Environment/Generated client/unity/Assets/Art/Vehicles/Generated client/unity/Assets/Resources/Characters
+            cp "$RUNNER_TEMP/nextcrime-generated/nextcrime-city-assets.fbx" client/unity/Assets/Art/Environment/Generated/
+            cp "$RUNNER_TEMP/nextcrime-generated/vehicles/"*.fbx client/unity/Assets/Art/Vehicles/Generated/
+            cp "$RUNNER_TEMP/nextcrime-generated/characters/"*.fbx client/unity/Assets/Resources/Characters/
+            git add client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx client/unity/Assets/Art/Vehicles/Generated/*.fbx client/unity/Assets/Resources/Characters/*.fbx
+            if git diff --cached --quiet; then
+              echo "Generated Unity FBX assets are already up to date."
+              exit 0
+            fi
+            git commit -m "chore: refresh generated NextCrime Unity city, vehicle and character assets"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "Branch moved during asset publication; retrying from latest head (attempt $attempt)."
+          done
+          echo "Could not publish generated assets after three branch-head retries."
+          exit 1
 
       - name: Upload complete city asset pack
         uses: actions/upload-artifact@v4
