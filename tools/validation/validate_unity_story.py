@@ -79,6 +79,7 @@ integration_checks = {
         "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
         "CycleGraphicsQuality", "graphicsStatus", "ResetHudLayout",
         "CycleCameraSensitivity", "CycleAudioVolume", "MOVE JOYSTICK",
+        "UpdateMissionWaypoint", "missionWaypoint", "waypointRefresh",
     ),
     "Story/NextCrimeMainMenu.cs": (
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
@@ -103,6 +104,7 @@ integration_checks = {
     ),
     "Story/StoryCampaignDirector.cs": (
         "objectiveProgressFill", "fillAmount", "RetryFromCheckpoint",
+        "IsActiveObjective", "WorldPosition",
     ),
 }
 for relative_path, tokens in integration_checks.items():
