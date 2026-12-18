@@ -13,6 +13,7 @@ const MAX_DATAGRAM_BYTES: usize = 1200;
 const MAX_SESSIONS: usize = 256;
 const INPUT_BYTES: usize = 12;
 const SNAPSHOT_BYTES: usize = 20;
+const MAX_SNAPSHOT_RECORDS: usize = (MAX_DATAGRAM_BYTES - HEADER_BYTES) / SNAPSHOT_BYTES;
 const TICK_INTERVAL: Duration = Duration::from_millis(50);
 const INPUT_TIMEOUT: Duration = Duration::from_millis(250);
 const SESSION_TIMEOUT: Duration = Duration::from_secs(15);
@@ -79,7 +80,6 @@ struct Session {
     player: PlayerState,
     latest_input: Vec3,
     last_client_sequence: Option<u64>,
-    server_tick: u64,
     last_input_at: Instant,
     last_packet_at: Instant,
 }
@@ -91,7 +91,6 @@ impl Session {
             player: PlayerState::default(),
             latest_input: Vec3::ZERO,
             last_client_sequence: None,
-            server_tick: 0,
             last_input_at: now,
             last_packet_at: now,
         }
@@ -134,6 +133,7 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
     let mut next_session_id = 1_u64;
     let mut receive_buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
     let mut ticker = time::interval(TICK_INTERVAL);
+    let mut server_tick = 0_u64;
 
     loop {
         tokio::select! {
@@ -212,6 +212,7 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
             }
             _ = ticker.tick() => {
                 let now = Instant::now();
+                server_tick = server_tick.wrapping_add(1);
                 sessions.retain(|_, session| now.duration_since(session.last_packet_at) <= SESSION_TIMEOUT);
 
                 let mut world_snapshot = Vec::with_capacity(sessions.len());
@@ -219,20 +220,25 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                     if now.duration_since(session.last_input_at) > INPUT_TIMEOUT {
                         session.latest_input = Vec3::ZERO;
                     }
-                    session.server_tick = session.server_tick.wrapping_add(1);
                     let command = InputCommand {
-                        sequence: session.server_tick,
+                        sequence: server_tick,
                         movement: session.latest_input,
                     };
                     if session.player.apply_input(command).is_ok() {
-                        world_snapshot.push((session.id, session.player.position, session.server_tick));
+                        world_snapshot.push((session.id, session.player.position));
                     }
                 }
 
+                // Pack multiple player records into each UDP datagram. This keeps
+                // snapshots below the 1,200-byte protocol ceiling and avoids one
+                // packet per player per recipient.
                 for (recipient, recipient_session) in sessions.iter() {
-                    for (player_id, position, server_tick) in &world_snapshot {
-                        let payload = encode_snapshot(*player_id, *position);
-                        if let Some(packet) = encode_packet(SNAPSHOT, recipient_session.id, *server_tick, &payload) {
+                    for chunk in world_snapshot.chunks(MAX_SNAPSHOT_RECORDS) {
+                        let mut payload = Vec::with_capacity(chunk.len() * SNAPSHOT_BYTES);
+                        for (player_id, position) in chunk {
+                            payload.extend_from_slice(&encode_snapshot(*player_id, *position));
+                        }
+                        if let Some(packet) = encode_packet(SNAPSHOT, recipient_session.id, server_tick, &payload) {
                             let _ = socket.send_to(&packet, recipient).await;
                         }
                     }
@@ -299,13 +305,21 @@ mod tests {
             let Some(snapshot) = decode_packet(&buffer[..length]) else {
                 continue;
             };
-            if snapshot.kind != SNAPSHOT || snapshot.payload.len() != SNAPSHOT_BYTES {
+            if snapshot.kind != SNAPSHOT
+                || snapshot.payload.is_empty()
+                || snapshot.payload.len() % SNAPSHOT_BYTES != 0
+            {
                 continue;
             }
-            let player_id = u64::from_le_bytes(snapshot.payload[..8].try_into().unwrap());
-            let x = f32::from_le_bytes(snapshot.payload[8..12].try_into().unwrap());
-            if player_id == player_a_id && x > 0.0 {
-                observed_authoritative_movement = true;
+            for record in snapshot.payload.chunks_exact(SNAPSHOT_BYTES) {
+                let player_id = u64::from_le_bytes(record[..8].try_into().unwrap());
+                let x = f32::from_le_bytes(record[8..12].try_into().unwrap());
+                if player_id == player_a_id && x > 0.0 {
+                    observed_authoritative_movement = true;
+                    break;
+                }
+            }
+            if observed_authoritative_movement {
                 break;
             }
         }
@@ -359,6 +373,14 @@ mod tests {
         ]
         .concat();
         assert!(decode_movement(&payload).is_none());
+    }
+
+    #[test]
+    fn snapshot_batch_respects_datagram_limit() {
+        assert_eq!(MAX_SNAPSHOT_RECORDS, 58);
+        let payload_len = MAX_SNAPSHOT_RECORDS * SNAPSHOT_BYTES;
+        assert!(HEADER_BYTES + payload_len <= MAX_DATAGRAM_BYTES);
+        assert!(HEADER_BYTES + (MAX_SNAPSHOT_RECORDS + 1) * SNAPSHOT_BYTES > MAX_DATAGRAM_BYTES);
     }
 
     #[test]
