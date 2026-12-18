@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering.Universal;
 using NextCrime.Vehicles;
 using NextCrime.Combat;
 using NextCrime.Story;
@@ -57,6 +58,13 @@ namespace NextCrime.Presentation
 
                 if (camera.GetComponent<AudioListener>() == null)
                     camera.gameObject.AddComponent<AudioListener>();
+
+                camera.allowHDR = true;
+                camera.farClipPlane = Mathf.Max(camera.farClipPlane, 850f);
+                var cameraData = camera.GetUniversalAdditionalCameraData();
+                cameraData.renderPostProcessing = true;
+                cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                cameraData.antialiasingQuality = AntialiasingQuality.High;
 
                 var follow = camera.GetComponent<PrototypeFollowCamera>();
                 if (follow == null) follow = camera.gameObject.AddComponent<PrototypeFollowCamera>();
