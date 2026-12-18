@@ -18,8 +18,8 @@ namespace NextCrime.Multiplayer
     public sealed class NextCrimeMultiplayerClient : MonoBehaviour
     {
         public static NextCrimeMultiplayerClient Instance { get; private set; }
-        [Serializable] private sealed class GuestAuthRequest { public string device_id; public string display_name; }
-        [Serializable] private sealed class GuestAuthResponse { public string token; public string playerId; public string displayName; public int expiresInSeconds; }
+        [Serializable] private sealed class AccountAuthRequest { public string username; public string password; }
+        [Serializable] private sealed class AccountAuthResponse { public string token; public string playerId; public string displayName; public int expiresInSeconds; }
         private sealed class RemotePlayer
         {
             public GameObject gameObject;
@@ -47,7 +47,7 @@ namespace NextCrime.Multiplayer
         private float nextHeartbeatAt;
         private bool connecting;
         private bool connected;
-        private string deviceId;
+        private string accountPassword;
         private string authToken;
 
         public bool IsConnected => connected;
@@ -60,27 +60,21 @@ namespace NextCrime.Multiplayer
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            deviceId = PlayerPrefs.GetString("NextCrime.Multiplayer.DeviceId", string.Empty);
-            if (string.IsNullOrEmpty(deviceId))
-            {
-                deviceId = Guid.NewGuid().ToString("N");
-                PlayerPrefs.SetString("NextCrime.Multiplayer.DeviceId", deviceId);
-                PlayerPrefs.Save();
-            }
             guestName = PlayerPrefs.GetString("NextCrime.Multiplayer.GuestName", guestName);
         }
 
-        public void Configure(string httpBaseUrl, string host, int port, string playerName)
+        public void Configure(string httpBaseUrl, string host, int port, string playerName, string password)
         {
             authBaseUrl = (httpBaseUrl ?? string.Empty).TrimEnd('/');
             udpHost = (host ?? string.Empty).Trim();
             udpPort = Mathf.Clamp(port, 1, 65535);
             guestName = SanitizeName(playerName);
+            accountPassword = password ?? string.Empty;
             PlayerPrefs.SetString("NextCrime.Multiplayer.GuestName", guestName);
             PlayerPrefs.Save();
         }
 
-        public void Connect()
+        public void Connect(bool createAccount = false)
         {
             if (connecting || connected) return;
             if (string.IsNullOrWhiteSpace(authBaseUrl) || string.IsNullOrWhiteSpace(udpHost))
@@ -94,16 +88,16 @@ namespace NextCrime.Multiplayer
                 SetStatus("HTTPS REQUIRED FOR PUBLIC AUTH");
                 return;
             }
-            StartCoroutine(AuthenticateAndConnect());
+            StartCoroutine(AuthenticateAndConnect(createAccount));
         }
 
-        private IEnumerator AuthenticateAndConnect()
+        private IEnumerator AuthenticateAndConnect(bool createAccount)
         {
             connecting = true;
             SetStatus("AUTHENTICATING");
-            var request = new GuestAuthRequest { device_id = deviceId, display_name = SanitizeName(guestName) };
+            var request = new AccountAuthRequest { username = SanitizeName(guestName), password = accountPassword };
             byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(request));
-            using (var web = new UnityWebRequest(authBaseUrl + "/auth/guest", "POST"))
+            using (var web = new UnityWebRequest(authBaseUrl + (createAccount ? "/auth/register" : "/auth/login"), "POST"))
             {
                 web.uploadHandler = new UploadHandlerRaw(body);
                 web.downloadHandler = new DownloadHandlerBuffer();
@@ -113,11 +107,11 @@ namespace NextCrime.Multiplayer
                 if (web.result != UnityWebRequest.Result.Success)
                 {
                     connecting = false;
-                    SetStatus("AUTH FAILED: " + web.error);
+                    SetStatus("AUTH FAILED: " + web.responseCode + " " + web.downloadHandler.text);
                     yield break;
                 }
-                GuestAuthResponse response;
-                try { response = JsonUtility.FromJson<GuestAuthResponse>(web.downloadHandler.text); }
+                AccountAuthResponse response;
+                try { response = JsonUtility.FromJson<AccountAuthResponse>(web.downloadHandler.text); }
                 catch { response = null; }
                 if (response == null || string.IsNullOrEmpty(response.token))
                 {
