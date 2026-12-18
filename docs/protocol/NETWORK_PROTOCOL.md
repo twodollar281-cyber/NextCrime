@@ -8,6 +8,7 @@
 - HTTP default bind: `127.0.0.1:8080`; override with `NEXTCRIME_BIND`.
 - UDP default bind: `127.0.0.1:9000`; override with `NEXTCRIME_UDP_BIND`.
 - Required server-only signing key: `NEXTCRIME_AUTH_SECRET` (minimum 32 bytes; never place it in the Unity client).
+- Optional trusted reverse proxy mode: `NEXTCRIME_TRUST_PROXY=true`; only enable when the HTTP listener is private and the proxy overwrites `X-Forwarded-For`.
 - Account database: SQLite at `NEXTCRIME_DB_PATH`, default `nextcrime.sqlite3`.
 - Public account requests must go through an HTTPS reverse proxy. The built-in HTTP listener is plain HTTP and should remain private behind that proxy.
 - Maximum accepted UDP datagram: 1,200 bytes.
@@ -27,7 +28,7 @@
 5. The Unity client sends the ticket in the UDP Hello payload. The UDP server rejects missing, expired, modified, or incorrectly signed tickets before creating a session.
 6. The account password stays in the connection form's memory and is not stored in PlayerPrefs. The player must log in again after reconnecting.
 
-The account API does not provide password reset, email recovery, social login, account deletion, or rate limiting yet. Use HTTPS and add abuse protection before inviting public users.
+The account API applies a basic limit of 10 registration/login requests per source IP per 60 seconds. Behind a reverse proxy, enable `NEXTCRIME_TRUST_PROXY=true` only when the proxy overwrites `X-Forwarded-For`. Password reset, email recovery, social login, account deletion and per-account lockouts are not implemented. Use HTTPS and add abuse protection before inviting public users.
 
 ## Binary envelope
 
