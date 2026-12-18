@@ -94,6 +94,7 @@ integration_checks = {
         "Required traffic vehicle asset missing", "trafficCount!=8", "pedestrianCount<19",
         "Quaternion.Euler(0f,-90f,0f)",
         "new Vector3(.42f,1.43f,-.43f)",
+        "PoseSeatedDriver(driver.transform)", "private static void PoseSeatedDriver",
         "Quaternion.LookRotation(Vector3.right,Vector3.up)",
         "hitCollider=root.AddComponent<CapsuleCollider>()", "NextCrime.Combat.SimpleHealth",
         "ScenePreparedForCurrentEditorSession",
@@ -107,6 +108,13 @@ integration_checks = {
     ),
     "Vehicles/VehicleEnterExitController.cs": (
         "followCamera.SetTarget(player)", "seatedCameraPoint",
+    ),
+    "Vehicles/VehicleNpcDriverSeat.cs": (
+        "seatedLocalOffset", "npcCollider.enabled=false", "gait.enabled=false",
+        "npcCollider.enabled=true", "gait.enabled=true", "end+transform.right*5f",
+    ),
+    "Story/ProceduralPedestrianAnimation.cs": (
+        "restPoseCaptured", "if(!restPoseCaptured)",
     ),
     "Vehicles/VehicleDamageController.cs": (
         "MonoBehaviour, IDamageable", "TakeDamage(float amount,GameObject source)",
