@@ -315,7 +315,7 @@ namespace NextCrime.Editor
                 Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
                 PlayerSettings.companyName="NextCrime Studio";
                 PlayerSettings.productName="NextCrime";
-                PlayerSettings.applicationIdentifier="com.nextcrime.openworld";
+                PlayerSettings.applicationIdentifier="com.twodollar281.nextcrime";
                 PlayerSettings.bundleVersion="0.1.0";
                 PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
                 PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android,ScriptingImplementation.IL2CPP);
