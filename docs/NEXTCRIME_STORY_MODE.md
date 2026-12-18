@@ -68,7 +68,8 @@ NPC conversation offers a side job; accepting it activates its matching world ob
 - NavMesh pedestrian route/wander behaviour, pause/look-at reaction and flee response.
 - Procedural walk cycle for generated placeholder citizens.
 - Four generated traffic cars with waypoint routing, obstacle-aware braking and NPC driver occupants.
-- Driver-side door hinge integration, NPC driver ejection, player seat transition and mobile vehicle controls.
+- Driver-side door hinge integration, NPC driver ejection, player seat transition and mobile vehicle controls. Generated Blender cars use a local +X forward axis; the Unity traffic and driving physics now align that axis with the route direction.
+- Mobile settings include persistent camera sensitivity, master audio volume, HUD scaling, draggable controls, reset-to-default layout, haptics and selectable graphics tiers. The minimap shows the active chapter objective and refreshes its target at a throttled interval.
 - Optional contact jobs and persistent completion/reward state.
 - Opening city flyover followed by a touch-capable Story Mode / Multiplayer entry menu with a persistent EventSystem.
 - Chapter objectives and checkpoints appear only for the active chapter; optional-job markers appear only after the matching job is accepted.
