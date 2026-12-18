@@ -17,6 +17,21 @@ namespace NextCrime.Story
             var interaction=GetComponent<StoryNpcDialogue>();
             if(interaction==null)interaction=gameObject.AddComponent<StoryNpcDialogue>();
             interaction.Configure(displayName,BuildLines(contact));
+            var sideJob=GetComponent<StorySideMissionContact>();
+            if(sideJob==null)sideJob=gameObject.AddComponent<StorySideMissionContact>();
+            sideJob.Configure(BuildSideMission(contact));
+        }
+
+        private StorySideMission BuildSideMission(Contact id)
+        {
+            switch(id)
+            {
+                case Contact.Leyla:return new StorySideMission{id="SIDE-LEYLA-01",title="Parts Run",briefing="Leyla needs a rare replacement part before the garage closes.",objective="Recover the part and return to Leyla",rewardCash=450,repeatable=repeatable,contactId="LEYLA"};
+                case Contact.Murad:return new StorySideMission{id="SIDE-MURAD-01",title="Neighbourhood Watch",briefing="A shopkeeper needs an escort through a tense district.",objective="Reach the shop and escort the contact",rewardCash=600,repeatable=repeatable,contactId="MURAD"};
+                case Contact.Nigar:return new StorySideMission{id="SIDE-NIGAR-01",title="Proof in the Dark",briefing="Nigar needs photographs of a meeting place before the evidence disappears.",objective="Visit the marked location and collect proof",rewardCash=700,repeatable=repeatable,contactId="NIGAR"};
+                case Contact.Tural:return new StorySideMission{id="SIDE-TURAL-01",title="Old Crew, New Trouble",briefing="Tural asks for help recovering a vehicle left behind by the old crew.",objective="Find the vehicle and bring it to the garage",rewardCash=800,repeatable=repeatable,contactId="TURAL"};
+                default:return new StorySideMission{id="SIDE-FARID-01",title="Unpaid Debts",briefing="A former collector offers information in exchange for one last favour.",objective="Meet the contact and secure the information",rewardCash=500,repeatable=false,contactId="FARID"};
+            }
         }
 
         private DialogueLine[] BuildLines(Contact id)
