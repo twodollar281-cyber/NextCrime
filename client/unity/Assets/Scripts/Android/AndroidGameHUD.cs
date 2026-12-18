@@ -29,6 +29,7 @@ namespace NextCrime
         private Text missionLabel, playersLabel, vehicleSpeedLabel, combatLabel, vehicleConditionLabel;
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
+        private RectTransform missionWaypoint;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
         private readonly List<Selectable> hudButtons = new List<Selectable>();
         private bool inVehicle;
@@ -116,6 +117,10 @@ namespace NextCrime
             miniMapCamera.depth=-20;miniMapCamera.cullingMask=~(1<<5);miniMapCamera.allowHDR=false;miniMapCamera.allowMSAA=false;
             var marker=Label("▲",frame,new Vector2(.5f,.5f),Vector2.zero,new Vector2(28,28),22,new Color(.2f,.8f,1f),TextAnchor.MiddleCenter);
             marker.raycastTarget=false;
+            var waypoint=Label("◆",frame,new Vector2(.5f,.5f),Vector2.zero,new Vector2(24,24),20,new Color(1f,.68f,.22f),TextAnchor.MiddleCenter);
+            waypoint.raycastTarget=false;
+            missionWaypoint=waypoint.rectTransform;
+            missionWaypoint.gameObject.SetActive(false);
         }
         private void UpdateMiniMap()
         {
@@ -125,6 +130,30 @@ namespace NextCrime
             Vector3 p=player.transform.position;
             miniMapCamera.transform.position=p+Vector3.up*75f;
             miniMapCamera.transform.rotation=Quaternion.Euler(90f,player.transform.eulerAngles.y,0f);
+            UpdateMissionWaypoint(player.transform);
+        }
+
+        private void UpdateMissionWaypoint(Transform player)
+        {
+            if(missionWaypoint==null)return;
+            if(!StoryModeSession.Started)
+            {
+                missionWaypoint.gameObject.SetActive(false);
+                return;
+            }
+            StoryObjectiveTrigger target=null;
+            foreach(var candidate in FindObjectsOfType<StoryObjectiveTrigger>())
+                if(candidate.IsActiveObjective){target=candidate;break;}
+            if(target==null)
+            {
+                missionWaypoint.gameObject.SetActive(false);
+                return;
+            }
+            Vector3 delta=target.WorldPosition-player.position;
+            float x=Vector3.Dot(delta,player.right)/42f;
+            float y=Vector3.Dot(delta,player.forward)/42f;
+            missionWaypoint.anchoredPosition=new Vector2(Mathf.Clamp(x,-.88f,.88f)*82f,Mathf.Clamp(y,-.88f,.88f)*62f);
+            missionWaypoint.gameObject.SetActive(true);
         }
 
         private void BuildMovement()
