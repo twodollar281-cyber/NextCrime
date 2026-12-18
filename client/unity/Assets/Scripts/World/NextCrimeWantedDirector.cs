@@ -12,11 +12,13 @@ namespace NextCrime.World
         public static NextCrimeWantedDirector Instance { get; private set; }
         private static readonly float[] Thresholds = { 0f, 1.15f, 2.8f, 4.9f, 7.8f, 11.5f };
         private float heat;
+        private Vector3 lastCrimePosition;
         private float lastCrimeAt = -1000f;
         private float lastPoliceSightAt = -1000f;
         private float nextHudRefresh;
         private int wantedLevel;
         public int WantedLevel => wantedLevel;
+        public Vector3 LastCrimePosition => lastCrimePosition;
 
         private void Awake()
         {
@@ -29,6 +31,7 @@ namespace NextCrime.World
         {
             if(!StoryModeSession.Started||severity<=0f)return;
             heat=Mathf.Clamp(heat+severity,0f,16f);
+            lastCrimePosition=position;
             lastCrimeAt=Time.time;
             RefreshWantedLevel();
         }
@@ -42,7 +45,12 @@ namespace NextCrime.World
         {
             if(!StoryModeSession.Started)
             {
-                if(wantedLevel!=0){heat=0f;wantedLevel=0;ApplyHud();}
+                if(wantedLevel!=0||heat>0f)
+                {
+                    heat=0f;
+                    wantedLevel=0;
+                    ApplyHud();
+                }
                 return;
             }
             if(heat>0f&&Time.time-lastCrimeAt>18f&&Time.time-lastPoliceSightAt>9f)
@@ -90,6 +98,7 @@ namespace NextCrime.World
         private AudioSource siren;
         private Transform player;
         private bool pursuing;
+        private bool playerOccupiedPoliceVehicle;
         private float nextSightCheck;
 
         private void Awake()
@@ -114,11 +123,20 @@ namespace NextCrime.World
         {
             var wanted=NextCrimeWantedDirector.Instance;
             bool shouldPursue=StoryModeSession.Started&&wanted!=null&&wanted.WantedLevel>0;
-            if(!shouldPursue||seat!=null&&seat.IsOccupied)
+            if(seat!=null&&seat.IsOccupied)
             {
-                if(pursuing)
+                playerOccupiedPoliceVehicle=true;
+                pursuing=false;
+                if(traffic!=null)traffic.enabled=false;
+                if(siren!=null)siren.volume=0f;
+                return;
+            }
+            if(!shouldPursue)
+            {
+                if(pursuing||playerOccupiedPoliceVehicle)
                 {
                     pursuing=false;
+                    playerOccupiedPoliceVehicle=false;
                     if(traffic!=null)traffic.enabled=true;
                 }
                 if(siren!=null)siren.volume=0f;
@@ -127,6 +145,7 @@ namespace NextCrime.World
             if(!pursuing)
             {
                 pursuing=true;
+                playerOccupiedPoliceVehicle=false;
                 if(traffic!=null)traffic.enabled=false;
             }
             if(player==null)
