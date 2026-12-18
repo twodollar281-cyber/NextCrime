@@ -98,6 +98,15 @@ integration_checks = {
     "Vehicles/AmbientTrafficDriver.cs": (
         "ForwardAxis => transform.right", "Quaternion.Euler(0f,-90f,0f)",
     ),
+    "Vehicles/VehicleDamageController.cs": (
+        "MonoBehaviour, IDamageable", "TakeDamage(float amount,GameObject source)",
+    ),
+    "Combat/PlayerCombatController.cs": (
+        "GetComponentInParent<IDamageable>", "private bool defeated", "DontRequireReceiver",
+    ),
+    "Story/AmbientPedestrianAI.cs": (
+        "OnDefeated(GameObject source)", "agent.enabled=false", "RigidbodyInterpolation.Interpolate",
+    ),
     "World/NextCrimeCityBlock.cs": (
         "CreateBox(string name,Vector3 position,Vector3 scale,Material material,bool collision=true)",
         "CreateBox(\"Broken lane marking\",pos,scale,lanePaint,false)",
