@@ -174,14 +174,14 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                         };
 
                         let existing_id = sessions.get(&peer)
-                            .filter(|session| session.identity.device_id == identity.device_id)
+                            .filter(|session| session.identity.account_id == identity.account_id)
                             .map(|session| session.id);
                         let session_id = if let Some(id) = existing_id {
                             id
                         } else {
                             // A device may hold only one active realtime session.
                             sessions.retain(|address, session| {
-                                *address == peer || session.identity.device_id != identity.device_id
+                                *address == peer || session.identity.account_id != identity.account_id
                             });
                             if sessions.len() >= MAX_SESSIONS {
                                 let denied = encode_packet(AUTH_FAILED, 0, 0, b"server_full");
@@ -194,7 +194,7 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                                 continue;
                             };
                             next_session_id = next_id;
-                            println!("authenticated guest {} ({})", identity.display_name, identity.device_id);
+                            println!("authenticated guest {} ({})", identity.display_name, identity.account_id);
                             sessions.insert(peer, Session::new(id, now, identity));
                             id
                         };
