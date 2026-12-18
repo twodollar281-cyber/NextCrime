@@ -46,10 +46,13 @@ namespace NextCrime.Multiplayer
         private ulong lastServerTick;
         private float nextInputAt;
         private float nextHeartbeatAt;
+        private float connectionDeadline;
+        private float lastServerPacketAt;
         private bool connecting;
         private bool connected;
         private string accountPassword;
         private string authToken;
+        private string authenticatedDisplayName = "Guest";
 
         public bool IsConnected => connected;
         public string Status { get; private set; } = "OFFLINE";
@@ -122,6 +125,8 @@ namespace NextCrime.Multiplayer
                     yield break;
                 }
                 authToken = response.token;
+                authenticatedDisplayName = string.IsNullOrWhiteSpace(response.displayName)
+                    ? guestName : SanitizeName(response.displayName);
                 accountPassword=string.Empty;
             }
 
@@ -133,6 +138,10 @@ namespace NextCrime.Multiplayer
                 udp = new UdpClient(address.AddressFamily);
                 serverEndpoint = new IPEndPoint(address, udpPort);
                 udp.Connect(serverEndpoint);
+                inputSequence = 0;
+                lastServerTick = 0;
+                lastServerPacketAt = Time.unscaledTime;
+                connectionDeadline = Time.unscaledTime + 10f;
                 SendPacket(1, 0, 0, Encoding.UTF8.GetBytes(authToken));
                 SetStatus("WAITING FOR SERVER");
             }
@@ -146,6 +155,10 @@ namespace NextCrime.Multiplayer
 
         private void Update()
         {
+            if (connecting && !connected && udp != null && Time.unscaledTime >= connectionDeadline)
+                FailConnection("SERVER DID NOT RESPOND");
+            if (connected && Time.unscaledTime - lastServerPacketAt > 8f)
+                FailConnection("CONNECTION LOST");
             if (udp != null)
             {
                 ReceivePackets();
@@ -193,6 +206,7 @@ namespace NextCrime.Multiplayer
                     ulong sequence = BitConverter.ToUInt64(packet, 14);
                     int payloadLength = BitConverter.ToUInt16(packet, 22);
                     if (packet.Length != 24 + payloadLength) continue;
+                    lastServerPacketAt = Time.unscaledTime;
                     byte kind = packet[5];
                     if (kind == 0x81)
                     {
@@ -202,7 +216,9 @@ namespace NextCrime.Multiplayer
                         connecting = false;
                         nextInputAt = Time.unscaledTime;
                         nextHeartbeatAt = Time.unscaledTime + heartbeatInterval;
+                        lastServerPacketAt = Time.unscaledTime;
                         localPlayer = FindPlayer();
+                        PublishRoster();
                         SetStatus("CONNECTED  /  SESSION " + sessionId);
                     }
                     else if (kind == 0x83)
@@ -210,6 +226,8 @@ namespace NextCrime.Multiplayer
                         string reason = Encoding.UTF8.GetString(packet, 24, payloadLength);
                         connecting = false;
                         connected = false;
+                        authToken = null;
+                        CloseSocket();
                         SetStatus("SERVER REJECTED: " + reason);
                     }
                     else if (kind == 0x82 && connected && packetSession == sessionId)
@@ -288,6 +306,7 @@ namespace NextCrime.Multiplayer
             remote.target = position;
             remote.targetYaw = yaw;
             remote.lastSeen = Time.unscaledTime;
+            PublishRoster();
             RemotePlayerUpdated?.Invoke(id, position);
         }
 
@@ -301,6 +320,30 @@ namespace NextCrime.Multiplayer
                 if (remotePlayers[id].gameObject != null) Destroy(remotePlayers[id].gameObject);
                 remotePlayers.Remove(id);
             }
+            if (remove.Count > 0) PublishRoster();
+        }
+
+        private void PublishRoster()
+        {
+            var names = new List<string> { authenticatedDisplayName };
+            foreach (var id in remotePlayers.Keys) names.Add("PLAYER " + id);
+            var hud = FindObjectOfType<AndroidGameHUD>();
+            if (hud != null) hud.SetPlayerRoster(names.ToArray());
+        }
+
+        private void FailConnection(string reason)
+        {
+            connecting = false;
+            connected = false;
+            sessionId = 0;
+            authToken = null;
+            accountPassword = string.Empty;
+            CloseSocket();
+            foreach (var pair in remotePlayers)
+                if (pair.Value.gameObject != null) Destroy(pair.Value.gameObject);
+            remotePlayers.Clear();
+            PublishRoster();
+            SetStatus(reason);
         }
 
         private void SendPacket(byte kind, ulong id, ulong sequence, byte[] payload)
@@ -352,6 +395,7 @@ namespace NextCrime.Multiplayer
             CloseSocket();
             foreach (var pair in remotePlayers) if (pair.Value.gameObject != null) Destroy(pair.Value.gameObject);
             remotePlayers.Clear();
+            PublishRoster();
             SetStatus("DISCONNECTED");
         }
 
@@ -362,7 +406,7 @@ namespace NextCrime.Multiplayer
             udp = null;
         }
 
-        private void OnApplicationPause(bool paused) { if (paused && connected) Disconnect(); }
+        private void OnApplicationPause(bool paused) { if (paused && (connected || connecting)) Disconnect(); }
         private void OnApplicationQuit() { Disconnect(); }
         private void OnDestroy()
         {
