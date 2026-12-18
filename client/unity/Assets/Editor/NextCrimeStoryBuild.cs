@@ -146,7 +146,7 @@ namespace NextCrime.Editor
                     var collider=marker.GetComponent<Collider>();collider.isTrigger=true;
                     var trigger=marker.AddComponent<StoryObjectiveTrigger>();
                     trigger.Configure(campaign[i].id,step,1,kind);
-                    if(step==0)
+                    if(step==0||step==3)
                     {
                         var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
                         checkpoint.Configure(i,marker.transform,campaign[i].id);
