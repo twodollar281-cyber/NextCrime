@@ -207,7 +207,7 @@ print("PASS: runtime world/camera/HUD/menu integration markers are present.")
 print("PASS: Unity editor version, Android asset-generation steps and enabled scene metadata agree.")
 character_generator = ROOT / "tools/blender/generate_character_assets.py"
 ast.parse(character_generator.read_text(), filename=str(character_generator))
-for token in ("make_armature", "bind_to_bone", "build_character", "nextcrime-rafi.fbx", "nextcrime-kamran.fbx"):
+for token in ("make_armature", "bind_to_bone", "build_character(\"Rafi\"", "build_character(\"Kamran\"", "character_id.lower()", ".fbx"):
     if token not in character_generator.read_text():
         raise SystemExit(f"Character asset generator missing required marker: {token}")
 print("PASS: generated city and vehicle FBX assets are published for Cloud Build scene assembly.")
