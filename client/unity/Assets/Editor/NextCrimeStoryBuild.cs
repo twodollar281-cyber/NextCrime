@@ -131,6 +131,25 @@ namespace NextCrime.Editor
                     }
                 }
             }
+
+            var sideJobs=new[]{
+                new {id="SIDE-LEYLA-01",position=new Vector3(-56,0,22)},
+                new {id="SIDE-MURAD-01",position=new Vector3(52,0,-12)},
+                new {id="SIDE-NIGAR-01",position=new Vector3(24,0,62)},
+                new {id="SIDE-TURAL-01",position=new Vector3(-18,0,-64)},
+                new {id="SIDE-FARID-01",position=new Vector3(68,0,48)}
+            };
+            foreach(var job in sideJobs)
+            {
+                var marker=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                marker.name="SIDE MISSION OBJECTIVE | "+job.id;
+                marker.transform.SetParent(parent,false);
+                marker.transform.position=GroundPosition(job.position)+Vector3.up*1.0f;
+                marker.transform.localScale=Vector3.one*1.25f;
+                marker.GetComponent<Renderer>().sharedMaterial=CreateEmissionMaterial("NC Side Mission "+job.id,new Color(1f,.62f,.12f));
+                var trigger=marker.GetComponent<Collider>();trigger.isTrigger=true;
+                marker.AddComponent<StorySideMissionObjective>().Configure(job.id);
+            }
         }
 
         private static Material CreateEmissionMaterial(string name,Color color)
