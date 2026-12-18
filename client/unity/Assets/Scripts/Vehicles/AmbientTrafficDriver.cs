@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NextCrime.Vehicles
 {
-    /// <summary>Waypoint-driven city traffic with obstacle detection, smooth acceleration and braking.</summary>
+    /// <summary>Waypoint-driven traffic. Generated vehicle meshes face local +X, so transform.right is their forward axis.</summary>
     public sealed class AmbientTrafficDriver : MonoBehaviour
     {
         [SerializeField] private Transform[] waypoints;
@@ -18,6 +18,7 @@ namespace NextCrime.Vehicles
         private float currentSpeed;
         private Rigidbody body;
 
+        private Vector3 ForwardAxis => transform.right;
         private void Awake(){body=GetComponent<Rigidbody>();}
         private void FixedUpdate()
         {
@@ -26,21 +27,22 @@ namespace NextCrime.Vehicles
             if(target==null){Advance();return;}
             Vector3 direction=target.position-transform.position;direction.y=0;
             if(direction.magnitude<waypointRadius){Advance();return;}
-            Vector3 origin=transform.position+transform.forward*1.8f+Vector3.up*.75f;
-            stoppedForObstacle=Physics.Raycast(origin,transform.forward,out RaycastHit hit,obstacleDistance,obstacleMask,QueryTriggerInteraction.Ignore)
+            Vector3 forward=ForwardAxis;
+            Vector3 origin=transform.position+forward*1.8f+Vector3.up*.75f;
+            stoppedForObstacle=Physics.Raycast(origin,forward,out RaycastHit hit,obstacleDistance,obstacleMask,QueryTriggerInteraction.Ignore)
                 &&hit.transform!=transform&&!hit.transform.IsChildOf(transform);
             float targetSpeed=stoppedForObstacle?0f:cruiseSpeed;
             currentSpeed=Mathf.MoveTowards(currentSpeed,targetSpeed,(stoppedForObstacle?braking:acceleration)*Time.fixedDeltaTime);
-            Quaternion rotation=Quaternion.LookRotation(direction.normalized,Vector3.up);
+            Quaternion rotation=Quaternion.LookRotation(direction.normalized,Vector3.up)*Quaternion.Euler(0f,-90f,0f);
             if(body!=null&&!body.isKinematic)
             {
                 body.MoveRotation(Quaternion.Slerp(body.rotation,rotation,turnSpeed*Time.fixedDeltaTime));
-                body.MovePosition(body.position+transform.forward*currentSpeed*Time.fixedDeltaTime);
+                body.MovePosition(body.position+ForwardAxis*currentSpeed*Time.fixedDeltaTime);
             }
             else
             {
                 transform.rotation=Quaternion.Slerp(transform.rotation,rotation,turnSpeed*Time.fixedDeltaTime);
-                transform.position+=transform.forward*currentSpeed*Time.fixedDeltaTime;
+                transform.position+=ForwardAxis*currentSpeed*Time.fixedDeltaTime;
             }
         }
         private void Advance(){index=(index+1)%waypoints.Length;}
