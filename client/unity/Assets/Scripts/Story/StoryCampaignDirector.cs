@@ -358,6 +358,7 @@ namespace NextCrime.Story
         }
     }
 
+    [DefaultExecutionOrder(-100)]
     public sealed class StoryCheckpointTrigger : MonoBehaviour
     {
         [SerializeField] private int checkpointId;
