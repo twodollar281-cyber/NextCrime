@@ -71,7 +71,8 @@ integration_checks = {
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
     ),
     "Presentation/NextCrimeVisualQualityDirector.cs": (
-        "AddComponent<UniversalAdditionalCameraData>", "CycleQualityPreset", "NextCrime.Graphics.Preset",
+        "AddComponent<UniversalAdditionalCameraData>", "CycleQualityPreset", "CurrentPresetLabel",
+        "NextCrime.Graphics.Preset", "gpuMemoryUnknown",
     ),
     "Editor/NextCrimeStoryBuild.cs": (
         "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
@@ -86,9 +87,6 @@ integration_checks = {
     "World/NextCrimeCityBlock.cs": (
         "CreateBox(string name,Vector3 position,Vector3 scale,Material material,bool collision=true)",
         "CreateBox(\"Broken lane marking\",pos,scale,lanePaint,false)",
-    ),
-    "Presentation/NextCrimeVisualQualityDirector.cs": (
-        "CycleQualityPreset", "CurrentPresetLabel", "NextCrime.Graphics.Preset", "gpuMemoryUnknown",
     ),
     "Story/StoryCampaignDirector.cs": (
         "objectiveProgressFill", "fillAmount", "RetryFromCheckpoint",
