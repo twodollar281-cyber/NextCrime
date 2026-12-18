@@ -301,6 +301,7 @@ namespace NextCrime.Story
         [SerializeField] private bool oneShot = true;
         [SerializeField] private string requiredMissionId;
         private bool activated;
+        public void Configure(string missionId,int amount=1){requiredMissionId=missionId;progressAmount=Mathf.Max(1,amount);}
         private void OnTriggerEnter(Collider other)
         {
             if (activated || !other.CompareTag("Player")) return;
@@ -316,6 +317,7 @@ namespace NextCrime.Story
     {
         [SerializeField] private int checkpointId;
         [SerializeField] private Transform respawnPoint;
+        public void Configure(int id,Transform point){checkpointId=id;respawnPoint=point;}
         private void OnTriggerEnter(Collider other)
         {
             if (!other.CompareTag("Player")) return;
