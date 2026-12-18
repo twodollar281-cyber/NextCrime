@@ -21,8 +21,13 @@ namespace NextCrime.Editor
             var diagnosticValue = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC");
             bool builtInDiagnostic = diagnosticValue == "1" ||
                 string.Equals(diagnosticValue, "true", System.StringComparison.OrdinalIgnoreCase);
-            if (builtInDiagnostic)
+            var vulkanValue = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_VULKAN_DIAGNOSTIC");
+            bool vulkanDiagnostic = vulkanValue == "1" ||
+                string.Equals(vulkanValue, "true", System.StringComparison.OrdinalIgnoreCase);
+            if (builtInDiagnostic || vulkanDiagnostic)
             {
+                var diagnosticApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
+                var expectedApi = vulkanDiagnostic ? GraphicsDeviceType.Vulkan : GraphicsDeviceType.OpenGLES3;
                 if (GraphicsSettings.defaultRenderPipeline != null)
                     throw new BuildFailedException("NC_BUILTIN_DIAG_PIPELINE_NOT_NULL: default pipeline must be Built-in.");
                 var diagnosticQualityNames = QualitySettings.names;
@@ -37,10 +42,8 @@ namespace NextCrime.Editor
                 if (diagnosticQualityNames.Length > 0)
                     QualitySettings.SetQualityLevel(Mathf.Clamp(diagnosticPreviousQuality, 0,
                         diagnosticQualityNames.Length - 1), false);
-                var diagnosticApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
-                if (diagnosticApis == null || diagnosticApis.Length == 0 ||
-                    diagnosticApis[0] != GraphicsDeviceType.OpenGLES3)
-                    throw new BuildFailedException("NEXTCRIME_GRAPHICS_API_INVALID: Built-in diagnostic requires OpenGLES3.");
+                if (diagnosticApis == null || diagnosticApis.Length != 1 || diagnosticApis[0] != expectedApi)
+                    throw new BuildFailedException("NEXTCRIME_GRAPHICS_API_INVALID: diagnostic requires " + expectedApi + ".");
                 Debug.Log("[NC_BUILTIN_DIAG_GUARD] PASS pipeline=BuiltIn qualityTiers=" +
                     diagnosticQualityNames.Length + " graphicsAPI=" + diagnosticApis[0]);
                 return;
