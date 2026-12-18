@@ -29,7 +29,7 @@ namespace NextCrime.Audio
         private AudioSource uiSource;
         private AudioSource[] effects;
         private int nextEffect;
-        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity;
+        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload;
         private const int EffectVoices = 12;
 
         private void Awake()
@@ -46,6 +46,8 @@ namespace NextCrime.Audio
             fallbackEngine = MakeEngineLoop();
             fallbackSkid = MakeNoise("NC Tyre Skid", 1.2f, 1450f, .035f);
             fallbackCity = MakeCityLoop();
+            fallbackGunshot = MakeNoise("NC Procedural Gunshot", .19f, 5200f, .34f);
+            fallbackReload = MakeTone("NC Procedural Reload", .14f, 1250f, 420f, .22f);
             musicSource = MakeSource("Music", false, 0f);
             ambienceSource = MakeSource("City Ambience", true, 0f);
             uiSource = MakeSource("UI", false, 0f);
@@ -208,6 +210,10 @@ namespace NextCrime.Audio
             source.spatialBlend = .85f;
             source.PlayOneShot(clip);
         }
+
+        public void PlayGunshot(Vector3 position,float volume=1f){PlayOneShot(fallbackGunshot,position,volume,Random.Range(.94f,1.06f));}
+        public void PlayReload(Vector3 position){PlayOneShot(fallbackReload,position,.55f,1f);}
+        public void PlayFootstep(Vector3 position,float volume=.22f){PlayOneShot(fallbackSkid,position,volume,Random.Range(.72f,.9f));}
 
         public void PlayCollision(Vector3 position, float impact)
         {
