@@ -164,6 +164,8 @@ namespace NextCrime.Story
                 return;
             }
             var mission = CurrentMission;
+            var leadSwitcher=FindObjectOfType<StoryProtagonistSwitcher>();
+            if(leadSwitcher!=null)leadSwitcher.SelectProtagonist(mission.protagonistId);
             chapterText.text = mission.act + "  /  CHAPTER " + (save.missionIndex + 1).ToString("00") + "  /  " + mission.title;
             briefingText.text = "[" + mission.protagonistId + "]  " + mission.briefing;
             RefreshObjective();
