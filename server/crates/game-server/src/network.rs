@@ -307,7 +307,7 @@ mod tests {
             };
             if snapshot.kind != SNAPSHOT
                 || snapshot.payload.is_empty()
-                || snapshot.payload.len() % SNAPSHOT_BYTES != 0
+                || !snapshot.payload.chunks_exact(SNAPSHOT_BYTES).remainder().is_empty()
             {
                 continue;
             }
