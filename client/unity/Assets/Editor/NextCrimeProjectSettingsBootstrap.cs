@@ -32,6 +32,12 @@ namespace NextCrime.Editor
             configuring = true;
             try
             {
+                if (IsVulkanDiagnostic())
+                {
+                    ConfigureVulkanDiagnostic();
+                    return;
+                }
+
                 if (IsBuiltInDiagnostic())
                 {
                     ConfigureBuiltInDiagnostic();
@@ -126,6 +132,36 @@ namespace NextCrime.Editor
             {
                 configuring = false;
             }
+        }
+
+        private static bool IsVulkanDiagnostic()
+        {
+            var value = Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_VULKAN_DIAGNOSTIC");
+            return value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ConfigureVulkanDiagnostic()
+        {
+            // Keep the Built-in pipeline used by PR #4, changing only the Android
+            // graphics API so this is an A/B test against the GLES3 diagnostic.
+            GraphicsSettings.defaultRenderPipeline = null;
+            int previousQuality = QualitySettings.GetQualityLevel();
+            string[] qualityNames = QualitySettings.names;
+            for (int i = 0; i < qualityNames.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = null;
+            }
+            if (qualityNames.Length > 0)
+                QualitySettings.SetQualityLevel(Mathf.Clamp(previousQuality, 0, qualityNames.Length - 1), false);
+
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Low);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
+            AssetDatabase.SaveAssets();
+            Debug.Log("[NC_VULKAN_DIAG] CONFIGURED pipeline=BuiltIn defaultPipeline=null " +
+                "qualityOverrides=null graphicsAPI=Vulkan backend=IL2CPP architecture=ARM64");
         }
 
         private static bool IsBuiltInDiagnostic()
