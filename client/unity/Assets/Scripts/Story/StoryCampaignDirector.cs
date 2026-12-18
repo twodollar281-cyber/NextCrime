@@ -44,6 +44,7 @@ namespace NextCrime.Story
         private CanvasGroup panel;
         private bool missionFailed;
         private AndroidGameHUD androidHud;
+        private string lastDialogueMissionId;
 
         public int CurrentMissionIndex => save != null ? save.missionIndex : 0;
         public bool IsMissionFailed => missionFailed;
@@ -168,6 +169,14 @@ namespace NextCrime.Story
             if (promptText != null) promptText.gameObject.SetActive(false);
             if (androidHud != null) androidHud.SetMissionStatus(mission.objective);
             MissionStarted?.Invoke(mission);
+            if (lastDialogueMissionId != mission.id)
+            {
+                lastDialogueMissionId = mission.id;
+                var dialogue = FindObjectOfType<StoryDialogueController>();
+                if (dialogue == null)
+                    dialogue = new GameObject("NextCrime Dialogue Controller").AddComponent<StoryDialogueController>();
+                dialogue.Play(StoryChapterDialogueCatalog.Get(save.missionIndex));
+            }
         }
 
         private void RefreshObjective()
