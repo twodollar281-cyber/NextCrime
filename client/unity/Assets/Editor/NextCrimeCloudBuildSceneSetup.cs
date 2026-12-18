@@ -31,6 +31,14 @@ namespace NextCrime.Editor
                 return;
             }
 
+            var minimalDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_DIAGNOSTIC");
+            if (minimalDiagnostic == "1" ||
+                string.Equals(minimalDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase))
+            {
+                NextCrimeStoryBuild.PrepareMinimalDiagnosticSceneForCloudBuild();
+                return;
+            }
+
             Directory.CreateDirectory("Assets/Scenes");
             var existing = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
             if (existing == null)
@@ -100,6 +108,14 @@ namespace NextCrime.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
             Debug.Log("[NEXTCRIME_ANDROID_GRAPHICS] Explicit graphics API: " +
                 string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)));
+
+            // The isolated minimal-player test intentionally bypasses all Story scene
+            // generation and its required Blender assets. Keep normal Story builds unchanged.
+            if (NextCrimeStoryBuild.MinimalDiagnosticBuildActive)
+            {
+                Debug.Log("[NC_MINIMAL_DIAG] Story scene preprocessor bypassed.");
+                return;
+            }
 
             // Never allow a successful-looking Android build from the placeholder scene.
             // The complete Story scene requires the Blender-generated city and vehicle FBX files.

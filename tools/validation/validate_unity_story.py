@@ -108,6 +108,9 @@ integration_checks = {
         "Quaternion.LookRotation(Vector3.right,Vector3.up)",
         "hitCollider=root.AddComponent<CapsuleCollider>()", "NextCrime.Combat.SimpleHealth",
         "ScenePreparedForCurrentEditorSession",
+        "BuildAndroidMinimalDiagnostic", "MinimalDiagnosticBuildActive",
+        "MinimalDiagnosticScenePath", "NC_MINIMAL_DIAG",
+        "PrepareMinimalDiagnosticSceneForCloudBuild",
     ),
     "Vehicles/ArcadeVehicleDriveController.cs": (
         "ForwardAxis => transform.right", "LateralAxis => transform.forward",
@@ -170,7 +173,9 @@ if missing_assets:
     raise SystemExit(f"Generated Unity FBX assets are missing from the branch: {missing_assets}")
 
 cloud_setup = (ASSETS / "Editor/NextCrimeCloudBuildSceneSetup.cs").read_text()
-for token in ("IPreprocessBuildWithReport", "NextCrimeStoryBuild.BuildStoryScene()", "RequiredVehicles"):
+for token in ("IPreprocessBuildWithReport", "NextCrimeStoryBuild.BuildStoryScene()", "RequiredVehicles",
+              "NextCrimeStoryBuild.MinimalDiagnosticBuildActive", "Story scene preprocessor bypassed",
+              "NEXTCRIME_MINIMAL_DIAGNOSTIC", "PrepareMinimalDiagnosticSceneForCloudBuild"):
     if token not in cloud_setup:
         raise SystemExit(f"Android Cloud Build scene preprocessor missing integration marker: {token}")
 
@@ -209,7 +214,9 @@ project_match = re.search(r"m_EditorVersion:\s*([0-9.]+f[0-9]+)", project_versio
 if not version_match or not project_match or version_match.group(1) != project_match.group(1):
     raise SystemExit("Unity editor version mismatch between ProjectVersion.txt and Android build workflow.")
 for step in ("Generate city FBX for Unity", "Generate original vehicle catalogue",
-             "Build Unity Story Mode scene and Android APK"):
+             "Build Unity Story Mode scene and Android APK",
+             "BuildAndroidMinimalDiagnostic", "inputs.minimal",
+             "NextCrime-Minimal-Diagnostic.apk", "nextcrime-minimal-diagnostic-apk"):
     if step not in workflow:
         raise SystemExit(f"Android build workflow step missing: {step}")
 
