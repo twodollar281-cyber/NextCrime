@@ -13,6 +13,9 @@ namespace NextCrime.Story
         [TextArea] public string briefing;
         public string objective;
         public int requiredObjectives = 1;
+        public int estimatedMinutes = 20;
+        public string protagonistId;
+        public string act;
     }
 
     [Serializable]
@@ -24,6 +27,7 @@ namespace NextCrime.Story
         public Vector3 checkpointPosition;
         public Vector3 checkpointRotation;
         public bool hasCheckpoint;
+        public bool campaignComplete;
     }
 
     /// <summary>
@@ -42,6 +46,7 @@ namespace NextCrime.Story
 
         public int CurrentMissionIndex => save != null ? save.missionIndex : 0;
         public bool IsMissionFailed => missionFailed;
+        public bool IsCampaignComplete => save != null && save.campaignComplete;
         public event Action<StoryMission> MissionStarted;
         public event Action<int> ObjectiveProgressChanged;
         public event Action<StoryMission> MissionCompleted;
@@ -67,13 +72,8 @@ namespace NextCrime.Story
 
         private void BuildCampaignIfMissing()
         {
-            if (campaign != null && campaign.Length > 0) return;
-            campaign = new[]
-            {
-                new StoryMission { id="S01", title="COLD STREETS", briefing="The city never sleeps. Tonight, one small job will pull you into a much bigger war.", objective="Reach the meeting point", requiredObjectives=1 },
-                new StoryMission { id="S02", title="NO TURNING BACK", briefing="A deal goes wrong. Get out, keep your head down, and find the person who set you up.", objective="Escape the district", requiredObjectives=2 },
-                new StoryMission { id="S03", title="OLD DEBTS", briefing="An old contact has information, but nothing in this city comes free.", objective="Complete the contact's tasks", requiredObjectives=3 }
-            };
+            if (campaign == null || campaign.Length == 0)
+                campaign = StoryCampaignContent.CreateCampaign();
         }
 
         private void LoadProgress()
@@ -150,8 +150,8 @@ namespace NextCrime.Story
         {
             missionFailed = false;
             var mission = CurrentMission;
-            chapterText.text = "CHAPTER " + (save.missionIndex + 1).ToString("00") + "  /  " + mission.title;
-            briefingText.text = mission.briefing;
+            chapterText.text = mission.act + "  /  CHAPTER " + (save.missionIndex + 1).ToString("00") + "  /  " + mission.title;
+            briefingText.text = "[" + mission.protagonistId + "]  " + mission.briefing;
             RefreshObjective();
             if (promptText != null) promptText.gameObject.SetActive(false);
             MissionStarted?.Invoke(mission);
@@ -165,7 +165,7 @@ namespace NextCrime.Story
 
         public void AddObjectiveProgress(int amount = 1)
         {
-            if (missionFailed || amount <= 0) return;
+            if (missionFailed || save.campaignComplete || amount <= 0) return;
             save.objectiveProgress = Mathf.Min(CurrentMission.requiredObjectives, save.objectiveProgress + amount);
             SaveProgress();
             RefreshObjective();
@@ -175,12 +175,20 @@ namespace NextCrime.Story
 
         public void CompleteCurrentMission()
         {
-            if (missionFailed) return;
+            if (missionFailed || save.campaignComplete) return;
             var completed = CurrentMission;
             MissionCompleted?.Invoke(completed);
-            save.missionIndex = Mathf.Min(save.missionIndex + 1, campaign.Length - 1);
             save.objectiveProgress = 0;
             save.hasCheckpoint = false;
+            if (save.missionIndex >= campaign.Length - 1)
+            {
+                save.campaignComplete = true;
+                SaveProgress();
+                if (briefingText != null) briefingText.text = "THE CITY REMEMBERS. CAMPAIGN COMPLETE."; 
+                if (objectiveText != null) objectiveText.text = "STORY MODE COMPLETE";
+                return;
+            }
+            save.missionIndex++;
             SaveProgress();
             StartCurrentMission();
         }
