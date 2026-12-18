@@ -1,5 +1,8 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::collections::{HashMap, VecDeque};
+use std::net::{IpAddr, TcpListener, TcpStream};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 pub use nextcrime_server::{InputCommand, PlayerState, Vec3};
 
@@ -77,6 +80,24 @@ fn account_auth_response(body: &[u8], register: bool) -> (String, String) {
     }
 }
 
+fn allow_auth_attempt(address: IpAddr) -> bool {
+    static ATTEMPTS: OnceLock<Mutex<HashMap<IpAddr, VecDeque<Instant>>>> = OnceLock::new();
+    let limiter = ATTEMPTS.get_or_init(|| Mutex::new(HashMap::new()));
+    let Ok(mut attempts) = limiter.lock() else {
+        return false;
+    };
+    let now = Instant::now();
+    let history = attempts.entry(address).or_default();
+    while history.front().is_some_and(|time| now.duration_since(*time) > Duration::from_secs(60)) {
+        history.pop_front();
+    }
+    if history.len() >= 10 {
+        return false;
+    }
+    history.push_back(now);
+    true
+}
+
 fn write_response(stream: &mut TcpStream, status: &str, body: &str) -> std::io::Result<()> {
     write!(
         stream,
@@ -123,12 +144,16 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
         }
     }
 
-    if method == "POST" && path == "/auth/register" {
-        let (status, response) = account_auth_response(&body, true);
-        return write_response(&mut stream, &status, &response);
-    }
-    if method == "POST" && path == "/auth/login" {
-        let (status, response) = account_auth_response(&body, false);
+    if method == "POST" && (path == "/auth/register" || path == "/auth/login") {
+        let peer_ip = stream.peer_addr()?.ip();
+        if !allow_auth_attempt(peer_ip) {
+            return write_response(
+                &mut stream,
+                "429 Too Many Requests",
+                r#"{"error":"too_many_attempts"}"#,
+            );
+        }
+        let (status, response) = account_auth_response(&body, path == "/auth/register");
         return write_response(&mut stream, &status, &response);
     }
     if method != "GET" && method != "HEAD" {
