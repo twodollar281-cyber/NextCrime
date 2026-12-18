@@ -1,0 +1,83 @@
+name: Build NextCrime Story Mode Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextcrime-story-android
+  cancel-in-progress: false
+
+jobs:
+  build-story-apk:
+    name: Generate world assets and build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Unity license secret
+        env:
+          UNITY_LICENSE: \${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Add the Unity license file as repository secret UNITY_LICENSE, then rerun this workflow."
+            exit 1
+          fi
+
+      - name: Cache Blender 4.5.3
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: \${{ runner.temp }}/blender-4.5.3-linux-x64
+          key: blender-4.5.3-linux-x64-\${{ runner.os }}
+
+      - name: Install Blender
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wget xz-utils
+          wget -q https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -O "$RUNNER_TEMP/blender.tar.xz"
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+
+      - name: Add Blender to PATH
+        run: echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Generate city FBX for Unity
+        run: |
+          mkdir -p client/unity/Assets/Art/Environment/Generated
+          mkdir -p build
+          NEXTCRIME_EXPORT="$GITHUB_WORKSPACE/client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.glb" \
+          NEXTCRIME_FBX_EXPORT="$GITHUB_WORKSPACE/client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx" \
+          NEXTCRIME_BLEND_EXPORT="$GITHUB_WORKSPACE/build/nextcrime-city-assets.blend" \
+            blender --background --factory-startup --python tools/blender/generate_city_assets.py
+
+      - name: Generate original vehicle catalogue
+        run: |
+          mkdir -p client/unity/Assets/Art/Vehicles/Generated
+          NEXTCRIME_VEHICLE_OUT="$GITHUB_WORKSPACE/client/unity/Assets/Art/Vehicles/Generated" \
+            blender --background --factory-startup --python tools/blender/generate_vehicle_assets.py
+
+      - name: Build Unity Story Mode scene and Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: \${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: client/unity
+          unityVersion: 6000.0.23f1
+          targetPlatform: Android
+          buildMethod: NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid
+          versioning: None
+          allowDirtyBuild: true
+          customParameters: -nographics -logFile -
+
+      - name: Upload installable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcrime-story-android-apk
+          path: client/unity/Build/NextCrime-Story.apk
+          if-no-files-found: error
+          retention-days: 14
