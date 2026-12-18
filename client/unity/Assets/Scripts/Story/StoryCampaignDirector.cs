@@ -42,6 +42,7 @@ namespace NextCrime.Story
         private StorySave save;
         private Text chapterText, briefingText, objectiveText, promptText;
         private CanvasGroup panel;
+        private Image objectiveProgressFill;
         private bool missionFailed;
         private AndroidGameHUD androidHud;
         private string lastDialogueMissionId;
@@ -124,11 +125,43 @@ namespace NextCrime.Story
             rect.anchorMin = new Vector2(0.035f, 0.84f);
             rect.anchorMax = new Vector2(0.39f, 0.985f);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
-            groupObject.GetComponent<Image>().color = new Color(0.018f, 0.035f, 0.055f, 0.88f);
+            groupObject.GetComponent<Image>().color = new Color(0.012f, 0.027f, 0.044f, 0.94f);
             panel = groupObject.GetComponent<CanvasGroup>();
-            chapterText = MakeLabel(groupObject.transform, "CHAPTER 01  /  STORY MODE", 22, new Vector2(18,-12), new Vector2(520,36), new Color(0.35f,0.78f,1f));
-            briefingText = MakeLabel(groupObject.transform, "", 17, new Vector2(18,-51), new Vector2(610,58), Color.white);
-            objectiveText = MakeLabel(groupObject.transform, "", 18, new Vector2(18,-112), new Vector2(600,38), new Color(1f,0.78f,0.34f));
+
+            var accentObject = new GameObject("Mission card accent", typeof(RectTransform), typeof(Image));
+            accentObject.transform.SetParent(groupObject.transform, false);
+            var accentRect = accentObject.GetComponent<RectTransform>();
+            accentRect.anchorMin = new Vector2(0f, 0f);
+            accentRect.anchorMax = new Vector2(0f, 1f);
+            accentRect.pivot = new Vector2(0f, 0.5f);
+            accentRect.anchoredPosition = Vector2.zero;
+            accentRect.sizeDelta = new Vector2(5f, 0f);
+            accentObject.GetComponent<Image>().color = new Color(0.12f, 0.62f, 0.96f, 1f);
+
+            chapterText = MakeLabel(groupObject.transform, "CHAPTER 01  /  STORY MODE", 21, new Vector2(18,-12), new Vector2(560,36), new Color(0.35f,0.78f,1f));
+            briefingText = MakeLabel(groupObject.transform, "", 16, new Vector2(18,-50), new Vector2(610,58), Color.white);
+            objectiveText = MakeLabel(groupObject.transform, "", 17, new Vector2(18,-108), new Vector2(610,34), new Color(1f,0.82f,0.48f));
+
+            var trackObject = new GameObject("Mission progress track", typeof(RectTransform), typeof(Image));
+            trackObject.transform.SetParent(groupObject.transform, false);
+            var trackRect = trackObject.GetComponent<RectTransform>();
+            trackRect.anchorMin = new Vector2(0.04f, 0.08f);
+            trackRect.anchorMax = new Vector2(0.96f, 0.08f);
+            trackRect.sizeDelta = new Vector2(0f, 7f);
+            trackObject.GetComponent<Image>().color = new Color(0.12f, 0.20f, 0.28f, 1f);
+
+            var fillObject = new GameObject("Mission progress fill", typeof(RectTransform), typeof(Image));
+            fillObject.transform.SetParent(trackObject.transform, false);
+            var fillRect = fillObject.GetComponent<RectTransform>();
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+            objectiveProgressFill = fillObject.GetComponent<Image>();
+            objectiveProgressFill.color = new Color(0.16f, 0.66f, 1f, 1f);
+            objectiveProgressFill.type = Image.Type.Filled;
+            objectiveProgressFill.fillMethod = Image.FillMethod.Horizontal;
+            objectiveProgressFill.fillAmount = 0f;
+
             promptText = MakeLabel(root.transform, "", 24, Vector2.zero, new Vector2(760,120), Color.white);
             var promptRect = promptText.rectTransform;
             promptRect.anchorMin = promptRect.anchorMax = new Vector2(.5f,.5f);
@@ -214,6 +247,9 @@ namespace NextCrime.Story
             if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             if (objectiveText != null)
                 objectiveText.text = "OBJECTIVE  " + CurrentMission.objective + "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
+            if (objectiveProgressFill != null)
+                objectiveProgressFill.fillAmount = CurrentMission.requiredObjectives <= 0 ? 1f :
+                    Mathf.Clamp01((float)save.objectiveProgress / CurrentMission.requiredObjectives);
             if (androidHud != null)
                 androidHud.SetMissionStatus(CurrentMission.objective + "  " + save.objectiveProgress + "/" + CurrentMission.requiredObjectives);
         }
