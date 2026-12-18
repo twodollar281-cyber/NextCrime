@@ -68,13 +68,13 @@ namespace NextCrime.Combat
     public interface IDamageable { void TakeDamage(float amount,GameObject source); }
     public sealed class SimpleHealth : MonoBehaviour,IDamageable
     {
-        [SerializeField] private float maxHealth=100f;private float health;
+        [SerializeField] private float maxHealth=100f;private float health;private bool defeated;
         public float Current=>health;
         private void Awake(){health=maxHealth;}
         public void TakeDamage(float amount,GameObject source)
         {
             health=Mathf.Max(0,health-Mathf.Max(0,amount));
-            if(health<=0)gameObject.SendMessage("OnDefeated",source,SendMessageOptions.DontRequireReceiver);
+            if(health<=0&&!defeated){defeated=true;gameObject.SendMessage("OnDefeated",source,SendMessageOptions.DontRequireReceiver);}
         }
     }
 }
