@@ -29,7 +29,7 @@ namespace NextCrime.Audio
         private AudioSource uiSource;
         private AudioSource[] effects;
         private int nextEffect;
-        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMusic;
+        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMusic, fallbackFootstep;
         private const int EffectVoices = 12;
 
         private void Awake()
@@ -49,6 +49,7 @@ namespace NextCrime.Audio
             fallbackGunshot = MakeNoise("NC Procedural Gunshot", .19f, 5200f, .34f);
             fallbackReload = MakeTone("NC Procedural Reload", .14f, 1250f, 420f, .22f);
             fallbackMusic = MakeMusicLoop();
+            fallbackFootstep = MakeNoise("NC Procedural Footstep", .075f, 620f, .20f);
             musicSource = MakeSource("Music", false, 0f);
             ambienceSource = MakeSource("City Ambience", true, 0f);
             uiSource = MakeSource("UI", false, 0f);
@@ -182,7 +183,7 @@ namespace NextCrime.Audio
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null) return;
-            var selected = clip != null ? clip : storyMusic != null ? storyMusic : menuMusic != null ? menuMusic : fallbackMusic;
+            var selected = clip != null ? clip : fallbackMusic;
             if (selected == null) { musicSource.Stop(); return; }
             if (musicSource.clip == selected && musicSource.isPlaying) return;
             musicSource.Stop();
@@ -214,7 +215,7 @@ namespace NextCrime.Audio
 
         public void PlayGunshot(Vector3 position,float volume=1f){PlayOneShot(fallbackGunshot,position,volume,Random.Range(.94f,1.06f));}
         public void PlayReload(Vector3 position){PlayOneShot(fallbackReload,position,.55f,1f);}
-        public void PlayFootstep(Vector3 position,float volume=.22f){PlayOneShot(fallbackSkid,position,volume,Random.Range(.72f,.9f));}
+        public void PlayFootstep(Vector3 position,float volume=.22f){PlayOneShot(fallbackFootstep,position,volume,Random.Range(.88f,1.08f));}
 
         public void PlayCollision(Vector3 position, float impact)
         {
