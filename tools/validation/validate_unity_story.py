@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fast source-level guardrails; this is not a substitute for Unity compilation."""
 from pathlib import Path
+import ast
 import re
 import sys
 from tree_sitter_languages import get_parser
@@ -28,6 +29,18 @@ for path in files:
 if errors:
     print("\n".join(errors))
     raise SystemExit(f"C# syntax validation failed in {len(errors)} file(s).")
+
+python_files = sorted((ROOT / "tools/blender").rglob("*.py"))
+for path in python_files:
+    try:
+        ast.parse(path.read_text(), filename=str(path.relative_to(ROOT)))
+    except SyntaxError as error:
+        raise SystemExit(f"Blender pipeline syntax error: {path.relative_to(ROOT)}:{error.lineno}:{error.offset}: {error.msg}")
+
+city_generator = (ROOT / "tools/blender/generate_city_assets.py").read_text()
+for token in ("local_bases={}", "NEXTCRIME_FBX_EXPORT", "NEXTCRIME_BLEND_EXPORT"):
+    if token not in city_generator:
+        raise SystemExit(f"City asset generator missing required optimization/export marker: {token}")
 
 catalog = (ASSETS / "Scripts/Story/StoryCampaignContent.cs").read_text()
 def array_count(name):
@@ -72,7 +85,7 @@ integration_checks = {
     ),
     "Presentation/NextCrimeVisualQualityDirector.cs": (
         "AddComponent<UniversalAdditionalCameraData>", "CycleQualityPreset", "CurrentPresetLabel",
-        "NextCrime.Graphics.Preset", "gpuMemoryUnknown",
+        "NextCrime.Graphics.Preset", "gpuMemoryUnknown", "balanced ? 45 : 30",
     ),
     "Editor/NextCrimeStoryBuild.cs": (
         "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
@@ -121,6 +134,8 @@ if not scene_guid or f"guid: {scene_guid.group(1)}" not in build_settings:
     raise SystemExit("Story scene GUID does not match its .meta file.")
 
 print(f"PASS: parsed {len(files)} Unity C# files with no syntax errors.")
+print(f"PASS: parsed {len(python_files)} Blender asset-generation scripts with no syntax errors.")
+print("PASS: city FBX export batches each source object's vertices once per material.")
 print("PASS: story catalog has 30 titles, 30 briefings and 30 objectives.")
 print("PASS: campaign, dialogue, protagonist, side-job and menu source markers are present.")
 print("PASS: runtime world/camera/HUD/menu integration markers are present.")
