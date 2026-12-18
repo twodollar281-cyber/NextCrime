@@ -203,7 +203,10 @@ mod tests {
         let mut player = PlayerState::default();
         let mut input = command(1, 1.0, 0.0, 0.0);
         input.yaw = f32::NAN;
-        assert_eq!(player.apply_input(input), Err(InputError::NonFiniteRotation));
+        assert_eq!(
+            player.apply_input(input),
+            Err(InputError::NonFiniteRotation)
+        );
         assert_eq!(player.last_processed_sequence, None);
         assert_eq!(player.position, Vec3::ZERO);
     }
