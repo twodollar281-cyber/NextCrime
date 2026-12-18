@@ -90,6 +90,14 @@ namespace NextCrime.Story
             if (save == null) save = new StorySave();
             save.missionIndex = Mathf.Clamp(save.missionIndex, 0, campaign.Length - 1);
             save.objectiveProgress = Mathf.Clamp(save.objectiveProgress, 0, CurrentMission.requiredObjectives);
+            if(!save.hasCheckpoint)
+            {
+                save.checkpointPosition=new Vector3(0f,1.15f,-18f);
+                save.checkpointRotation=Vector3.zero;
+                save.checkpointIndex=-1;
+                save.hasCheckpoint=true;
+                SaveProgress();
+            }
         }
 
         private void SaveProgress()
