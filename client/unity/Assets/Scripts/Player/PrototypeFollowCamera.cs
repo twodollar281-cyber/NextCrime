@@ -12,9 +12,18 @@ namespace NextCrime
         [SerializeField] private LayerMask collisionMask=~0;
         [SerializeField] private float touchSensitivity=.30f;
         [SerializeField] private float minPitch=-12f,maxPitch=62f;
+        public float TouchSensitivity => touchSensitivity;
+        private const string SensitivityKey="NextCrime.Camera.Sensitivity";
         private Transform target;
         private float yaw,pitch=12f;
+        private void Awake(){touchSensitivity=PlayerPrefs.GetFloat(SensitivityKey,touchSensitivity);}
         public void SetTarget(Transform value){target=value;if(value!=null)yaw=value.eulerAngles.y;}
+        public void CycleTouchSensitivity()
+        {
+            touchSensitivity=touchSensitivity>=.46f?.20f:(touchSensitivity>=.28f?.34f:.50f);
+            PlayerPrefs.SetFloat(SensitivityKey,touchSensitivity);
+            PlayerPrefs.Save();
+        }
 
         private void LateUpdate()
         {
