@@ -90,18 +90,31 @@ namespace NextCrime.Editor
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            if(report.summary.platform!=BuildTarget.Android)return;
-            var city=AssetDatabase.LoadAssetAtPath<GameObject>(CityPath);
-            if(city==null)return;
+            if (report.summary.platform != BuildTarget.Android) return;
 
-            foreach(var vehicle in RequiredVehicles)
+            // Never allow a successful-looking Android build from the placeholder scene.
+            // The complete Story scene requires the Blender-generated city and vehicle FBX files.
+            var city = AssetDatabase.LoadAssetAtPath<GameObject>(CityPath);
+            if (city == null)
             {
-                var asset=AssetDatabase.LoadAssetAtPath<GameObject>(VehicleFolder+"/"+vehicle);
-                if(asset==null)
-                    throw new BuildFailedException("Generated city exists but required traffic asset is missing: "+vehicle);
+                throw new BuildFailedException(
+                    "NEXTCRIME_STORY_ASSETS_MISSING: " + CityPath +
+                    " was not generated. Use the repository's GitHub Actions workflow " +
+                    "'Build NextCrime Story Mode Android APK', which runs Blender before Unity.");
             }
 
-            if(!NextCrimeStoryBuild.ScenePreparedForCurrentEditorSession)
+            foreach (var vehicle in RequiredVehicles)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(VehicleFolder + "/" + vehicle);
+                if (asset == null)
+                {
+                    throw new BuildFailedException(
+                        "NEXTCRIME_STORY_ASSET_MISSING: " + VehicleFolder + "/" + vehicle +
+                        ". Run the Blender vehicle-generation step before building.");
+                }
+            }
+
+            if (!NextCrimeStoryBuild.ScenePreparedForCurrentEditorSession)
             {
                 Debug.Log("NEXTCRIME_ANDROID_PREBUILD: generating authored city, NavMesh, contacts, pedestrians and traffic.");
                 NextCrimeStoryBuild.BuildStoryScene();
