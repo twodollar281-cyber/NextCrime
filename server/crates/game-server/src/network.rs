@@ -307,13 +307,11 @@ mod tests {
             let Some(snapshot) = decode_packet(&buffer[..length]) else {
                 continue;
             };
-            if snapshot.kind != SNAPSHOT
-                || snapshot.payload.is_empty()
-                || !snapshot.payload.chunks_exact(SNAPSHOT_BYTES).remainder().is_empty()
-            {
+            let (records, remainder) = snapshot.payload.as_chunks::<SNAPSHOT_BYTES>();
+            if snapshot.kind != SNAPSHOT || records.is_empty() || !remainder.is_empty() {
                 continue;
             }
-            for record in snapshot.payload.chunks_exact(SNAPSHOT_BYTES) {
+            for record in records {
                 let player_id = u64::from_le_bytes(record[..8].try_into().unwrap());
                 let x = f32::from_le_bytes(record[8..12].try_into().unwrap());
                 if player_id == player_a_id && x > 0.0 {
@@ -380,9 +378,10 @@ mod tests {
     #[test]
     fn snapshot_batch_respects_datagram_limit() {
         assert_eq!(MAX_SNAPSHOT_RECORDS, 58);
-        let payload_len = MAX_SNAPSHOT_RECORDS * SNAPSHOT_BYTES;
-        assert!(HEADER_BYTES + payload_len <= MAX_DATAGRAM_BYTES);
-        assert!(HEADER_BYTES + (MAX_SNAPSHOT_RECORDS + 1) * SNAPSHOT_BYTES > MAX_DATAGRAM_BYTES);
+        let max_payload = vec![0_u8; MAX_SNAPSHOT_RECORDS * SNAPSHOT_BYTES];
+        let oversized_payload = vec![0_u8; (MAX_SNAPSHOT_RECORDS + 1) * SNAPSHOT_BYTES];
+        assert!(encode_packet(SNAPSHOT, 1, 1, &max_payload).is_some());
+        assert!(encode_packet(SNAPSHOT, 1, 1, &oversized_payload).is_none());
     }
 
     #[test]
