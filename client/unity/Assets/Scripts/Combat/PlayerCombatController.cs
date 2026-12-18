@@ -71,6 +71,7 @@ namespace NextCrime.Combat
         [SerializeField] private float maxHealth=100f;private float health;private bool defeated;
         public float Current=>health;
         private void Awake(){health=maxHealth;}
+        public void ResetHealth(){health=maxHealth;defeated=false;}
         public void TakeDamage(float amount,GameObject source)
         {
             health=Mathf.Max(0,health-Mathf.Max(0,amount));
