@@ -10,6 +10,7 @@ namespace NextCrime.Story
     {
         public string speaker;
         [TextArea(2,5)] public string text;
+        public AudioClip voiceClip;
         public bool isPlayerLine;
         public string[] choices;
         public int[] choiceNextLineIndices;
@@ -31,6 +32,7 @@ namespace NextCrime.Story
         private CanvasGroup group;
         private Text speakerText, bodyText, hintText;
         private Button continueButton;
+        private AudioSource voiceSource;
         private RectTransform choiceRoot;
         private readonly List<GameObject> choiceObjects = new List<GameObject>();
         private DialogueLine[] activeLines;
@@ -49,6 +51,8 @@ namespace NextCrime.Story
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            voiceSource=gameObject.AddComponent<AudioSource>();
+            voiceSource.playOnAwake=false;
             BuildUi();
         }
 
@@ -124,6 +128,7 @@ namespace NextCrime.Story
             ClearChoices();
             if(activeLines==null||lineIndex<0||lineIndex>=activeLines.Length){Finish();return;}
             var line=activeLines[lineIndex];
+            if(voiceSource!=null){voiceSource.Stop();if(line.voiceClip!=null)voiceSource.PlayOneShot(line.voiceClip);}
             speakerText.text=line.speaker;
             bodyText.text=line.text;
             bool hasChoices=line.choices!=null&&line.choices.Length>0;
@@ -187,6 +192,7 @@ namespace NextCrime.Story
         private void Finish()
         {
             showing=false;ClearChoices();
+            if(voiceSource!=null)voiceSource.Stop();
             group.alpha=0;group.blocksRaycasts=false;
             Time.timeScale=previousTimeScale;
             var callback=completed;completed=null;callback?.Invoke();
