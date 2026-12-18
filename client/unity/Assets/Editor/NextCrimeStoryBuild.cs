@@ -284,29 +284,38 @@ namespace NextCrime.Editor
         [MenuItem("NextCrime/Story Mode/Build Android APK")]
         public static void BuildAndroid()
         {
-            BuildStoryScene();
-            string projectRoot=Directory.GetParent(Application.dataPath).FullName;
-            string outputPath=Path.Combine(projectRoot,OutputPath);
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
-            PlayerSettings.companyName="NextCrime Studio";
-            PlayerSettings.productName="NextCrime";
-            PlayerSettings.applicationIdentifier="com.nextcrime.openworld";
-            PlayerSettings.bundleVersion="0.1.0";
-            PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
-            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android,ScriptingImplementation.IL2CPP);
-            PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
-            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android,BuildTarget.Android);
-            var options=new BuildPlayerOptions
+            try
             {
-                scenes=new[]{ScenePath},
-                locationPathName=outputPath,
-                target=BuildTarget.Android,
-                options=BuildOptions.None
-            };
-            var report=BuildPipeline.BuildPlayer(options);
-            if(report.summary.result!=BuildResult.Succeeded)
-                throw new Exception("Android build failed: "+report.summary.result+" / "+report.summary.totalErrors+" errors.");
-            Debug.Log("NEXTCRIME_ANDROID_APK_READY "+outputPath+" bytes="+report.summary.totalSize);
+                BuildStoryScene();
+                string projectRoot=Directory.GetParent(Application.dataPath).FullName;
+                string outputPath=Path.Combine(projectRoot,OutputPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+                PlayerSettings.companyName="NextCrime Studio";
+                PlayerSettings.productName="NextCrime";
+                PlayerSettings.applicationIdentifier="com.nextcrime.openworld";
+                PlayerSettings.bundleVersion="0.1.0";
+                PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
+                PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android,ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android,BuildTarget.Android);
+                var options=new BuildPlayerOptions
+                {
+                    scenes=new[]{ScenePath},
+                    locationPathName=outputPath,
+                    target=BuildTarget.Android,
+                    options=BuildOptions.None
+                };
+                var report=BuildPipeline.BuildPlayer(options);
+                if(report.summary.result!=BuildResult.Succeeded)
+                    throw new Exception("Android build failed: "+report.summary.result+" / "+report.summary.totalErrors+" errors.");
+                Debug.Log("NEXTCRIME_ANDROID_APK_READY "+outputPath+" bytes="+report.summary.totalSize);
+                EditorApplication.Exit(0);
+            }
+            catch(Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
         }
     }
 }
