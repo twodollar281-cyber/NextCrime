@@ -470,6 +470,116 @@ for x, y in [(-12,0), (12,0), (0,-12), (0,12)]:
     cube("Central plaza | low lighting plinth", (x, y, 0.55), (1.1, 1.1, 0.7), dark_concrete, 0.12)
     cylinder("Central plaza | light diffuser", (x, y, 0.93), 0.38, 0.08, white_concrete, 20)
 
+
+
+# ---------------------------------------------------------------------------
+# NEXTCRIME ART PASS 03 — architectural identity, landscaped streets and finish.
+# Geometry is additive: preserve the original block layout and all prior detail.
+# ---------------------------------------------------------------------------
+# Give repeated residential shells distinct vertical rhythm and balcony depth.
+residential_shells = [o for o in list(bpy.data.objects)
+                      if o.type == "MESH" and o.name == "Limestone facade mass"]
+for index, shell in enumerate(residential_shells):
+    p = shell.matrix_world.translation
+    x, y, z = p.x, p.y, p.z
+    front = y - 6.12
+    facade_mat = facade_variants[index % len(facade_variants)]
+    # Sculpted corner pilasters and a subtle entrance-level stone belt.
+    for side in (-1, 1):
+        cube("Architecture 03 | residential stone pilaster",
+             (x + side*6.62, front-0.08, z+9.45),
+             (0.34, 0.34, 18.9), white_concrete, 0.055)
+    for floor in range(1, 6):
+        cube("Architecture 03 | residential floor shadow reveal",
+             (x, front-0.16, z+floor*3.15),
+             (13.85, 0.12, 0.075), dark_concrete, 0.018)
+    # Planter boxes make balconies feel occupied without adding heavy geometry.
+    for floor in range(1, 6):
+        for side in (-1, 1):
+            bx = x + side*4.5
+            cube("Architecture 03 | balcony planter",
+                 (bx, front-1.40, z+floor*3.15+0.18),
+                 (1.35, 0.34, 0.28), dark_concrete, 0.045)
+            cube("Architecture 03 | balcony foliage",
+                 (bx, front-1.40, z+floor*3.15+0.39),
+                 (1.12, 0.22, 0.18), green, 0.07)
+
+# Tower crowns and curtain-wall fins create recognizable skyline silhouettes.
+tower_shells = [o for o in list(bpy.data.objects)
+                if o.type == "MESH" and o.name == "Office tower core"]
+for index, shell in enumerate(tower_shells):
+    p = shell.matrix_world.translation
+    x, y, z = p.x, p.y, p.z
+    front = y - 7.12
+    for side in (-1, 1):
+        cube("Architecture 03 | tower edge fin",
+             (x+side*8.32, front-0.12, z+19.5),
+             (0.32, 0.34, 39.0), metal, 0.045)
+    for col in range(5):
+        xx = x - 7.0 + col*3.5
+        cube("Architecture 03 | tower vertical mullion",
+             (xx, front-0.16, z+19.2),
+             (0.075, 0.16, 38.4), white_concrete, 0.012)
+    # A stepped crown lip and a small mechanical screen add roofline variation.
+    cube("Architecture 03 | tower crown cornice",
+         (x, y, z+39.15), (17.8, 14.8, 0.42), metal, 0.08)
+    cube("Architecture 03 | rooftop mechanical screen",
+         (x+3.2, y+1.2, z+40.0), (5.4, 4.2, 1.25), dark_concrete, 0.08)
+    for fin in range(5):
+        cube("Architecture 03 | rooftop screen louvre",
+             (x+1.2+fin*0.82, y-0.94, z+40.0),
+             (0.10, 0.08, 1.0), metal, 0.015)
+
+# Retail corners receive layered canopies and a contrasting stone base trim.
+retail_shells = [o for o in list(bpy.data.objects)
+                 if o.type == "MESH" and o.name == "Retail upper facade"]
+for index, shell in enumerate(retail_shells):
+    p = shell.matrix_world.translation
+    x, y, z = p.x, p.y, p.z
+    front = y - 6.08
+    accent = shopfront_colors[index % len(shopfront_colors)]
+    cube("Architecture 03 | retail projecting canopy",
+         (x, front-0.78, z-1.05), (14.8, 1.55, 0.20), accent, 0.07)
+    cube("Architecture 03 | retail stone sill",
+         (x, front-0.16, z-2.42), (15.8, 0.30, 0.22), white_concrete, 0.04)
+    for side in (-1, 1):
+        cube("Architecture 03 | retail corner pier",
+             (x+side*7.55, front-0.10, z-0.10), (0.32, 0.28, 4.8), metal, 0.04)
+
+# Better street surface reading: subtle service covers, drainage channels and
+# raised tactile paving near selected crossings (small, low-cost geometry).
+for x, y in [(-60,-9), (0,51), (60,-69), (120,51), (-120,111), (0,-129)]:
+    cube("Street finish 03 | utility access cover", (x+3.8,y,0.018),
+         (0.92,0.92,0.055), metal, 0.06)
+    for offset in (-0.24, 0.0, 0.24):
+        cube("Street finish 03 | access cover groove",
+             (x+3.8+offset,y,0.049), (0.035,0.58,0.012), dark_concrete, 0.004)
+    cube("Street finish 03 | storm drain",
+         (x-3.6,y+5.6,0.025), (1.45,0.34,0.06), dark_concrete, 0.025)
+    for slot in range(8):
+        cube("Street finish 03 | drain slot",
+             (x-4.22+slot*0.18,y+5.6,0.061), (0.055,0.24,0.012), metal, 0.004)
+
+# More convincing green edges: low hedges and planted beds around the plaza.
+for x, y in [(-15,-15),(15,-15),(-15,15),(15,15),(-24,0),(24,0),(0,-24),(0,24)]:
+    cube("Landscape 03 | raised planting bed", (x,y,0.36),
+         (5.2,1.65,0.62), dark_concrete, 0.10)
+    cube("Landscape 03 | dense hedge", (x,y,0.88),
+         (4.75,1.22,0.48), green, 0.16)
+    for offset in (-1.55,0,1.55):
+        cube("Landscape 03 | flowering accent",
+             (x+offset,y-0.12,1.15), (0.48,0.36,0.16),
+             facade_variants[(int(abs(x+y))+int(abs(offset)))%len(facade_variants)], 0.07)
+
+# Warm architectural accents make the city less monochrome in golden-hour light.
+for index, surface in enumerate((glass, metal, wood, stone)):
+    nodes = surface.node_tree.nodes
+    shader = nodes.get("Principled BSDF")
+    if shader:
+        shader.inputs["Roughness"].default_value = (0.20,0.30,0.48,0.72)[index]
+
+print("NEXTCRIME_ART_PASS_03_COMPLETE | architecture=varied | street_finish=expanded | landscape=expanded", flush=True)
+
 print("NEXTCRIME_ART_PASS_02_COMPLETE | facade_variants=4 | street_detail=expanded", flush=True)
 
 print("NEXTCRIME_CITY_GENERATED objects=" + str(len(bpy.data.objects)), flush=True)
