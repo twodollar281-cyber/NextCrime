@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NextCrime.Story
 {
-    /// <summary>Two playable leads. Assign the two original character prefabs in the inspector.</summary>
+    /// <summary>Switches between the two campaign leads. Assign final character prefabs when art is ready.</summary>
     public sealed class StoryProtagonistSwitcher : MonoBehaviour
     {
         [SerializeField] private GameObject rafiPrefab;
@@ -10,6 +10,8 @@ namespace NextCrime.Story
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private KeyCode switchKey=KeyCode.Tab;
         private GameObject activeCharacter;
+        private GameObject fallbackTemplate;
+        private PrototypeFollowCamera followCamera;
         private int activeIndex;
         private const string SaveKey="NextCrime.Story.Protagonist";
         public string ActiveProtagonistId=>activeIndex==0?"RAFI":"KAMRAN";
@@ -18,29 +20,61 @@ namespace NextCrime.Story
         private void Start()
         {
             activeIndex=Mathf.Clamp(PlayerPrefs.GetInt(SaveKey,0),0,1);
-            SpawnActive();
+            var existing=GameObject.FindGameObjectWithTag("Player");
+            if(existing!=null)
+            {
+                fallbackTemplate=Instantiate(existing);
+                fallbackTemplate.name="NextCrime hidden protagonist template";
+                fallbackTemplate.tag="Untagged";
+                fallbackTemplate.SetActive(false);
+                activeCharacter=existing;
+            }
+            followCamera=FindObjectOfType<PrototypeFollowCamera>();
+            ApplyLeadIdentity();
         }
+
         private void Update()
         {
             if(Input.GetKeyDown(switchKey))SwitchProtagonist();
         }
+
         public void SwitchProtagonist()
         {
             activeIndex=1-activeIndex;
             PlayerPrefs.SetInt(SaveKey,activeIndex);PlayerPrefs.Save();
             Vector3 position=activeCharacter!=null?activeCharacter.transform.position:(spawnPoint!=null?spawnPoint.position:Vector3.zero);
-            Quaternion rotation=activeCharacter!=null?activeCharacter.transform.rotation:Quaternion.identity;
-            if(activeCharacter!=null)Destroy(activeCharacter);
-            SpawnActive(position,rotation);
-        }
-        private void SpawnActive(Vector3? position=null,Quaternion? rotation=null)
-        {
+            Quaternion rotation=activeCharacter!=null?activeCharacter.transform.rotation:(spawnPoint!=null?spawnPoint.rotation:Quaternion.identity);
             GameObject prefab=activeIndex==0?rafiPrefab:kamranPrefab;
-            if(prefab==null)return;
-            Vector3 p=position??(spawnPoint!=null?spawnPoint.position:Vector3.zero);
-            Quaternion r=rotation??(spawnPoint!=null?spawnPoint.rotation:Quaternion.identity);
-            activeCharacter=Instantiate(prefab,p,r);
-            activeCharacter.tag="Player";
+            if(prefab==null)prefab=fallbackTemplate;
+            if(prefab!=null)
+            {
+                var old=activeCharacter;
+                activeCharacter=Instantiate(prefab,position,rotation);
+                activeCharacter.name=ActiveProtagonistId+" | PLAYER";
+                activeCharacter.tag="Player";
+                activeCharacter.SetActive(true);
+                if(old!=null)Destroy(old);
+                if(followCamera!=null)followCamera.SetTarget(activeCharacter.transform);
+            }
+            ApplyLeadIdentity();
+        }
+
+        private void ApplyLeadIdentity()
+        {
+            if(activeCharacter==null)return;
+            activeCharacter.name=ActiveProtagonistId+" | PLAYER";
+            var renderers=activeCharacter.GetComponentsInChildren<Renderer>();
+            var block=new MaterialPropertyBlock();
+            Color tint=activeIndex==0?new Color(.55f,.78f,1f):new Color(1f,.72f,.48f);
+            foreach(var renderer in renderers)
+            {
+                renderer.GetPropertyBlock(block);
+                block.SetColor("_Color",tint);
+                block.SetColor("_BaseColor",tint);
+                renderer.SetPropertyBlock(block);
+            }
+            var hud=FindObjectOfType<AndroidGameHUD>();
+            if(hud!=null)hud.SetMissionStatus("PLAYING AS  /  "+(activeIndex==0?"RAFI KARIM":"KAMRAN ALIYEV"));
         }
     }
 }
