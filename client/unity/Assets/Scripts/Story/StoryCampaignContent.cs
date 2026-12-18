@@ -137,6 +137,65 @@ namespace NextCrime.Story
             "COLLECT","DRIVE","ESCAPE","DEFEND","DRIVE","ESCAPE","INTERACT","ESCAPE","ESCAPE","REACH"
         };
 
+
+        private static readonly string[] StepFour =
+        {
+            "Search the alley for the second contact","Collect the tools from the locked cabinet","Search the warehouse office",
+            "Find the courier's route sheet","Collect the witness's phone","Reach the second route checkpoint",
+            "Collect the hidden receipt","Find the stolen car's tracker","Defend the relay while it reboots",
+            "Find the container number","Search the archive for the missing page","Collect the safehouse access card",
+            "Recover the informant's recording","Collect the negotiation documents","Reach the second roadblock",
+            "Collect supplies for the families","Find the second family address","Search the old garage for the key",
+            "Collect the tower access badge","Find the alternate exit","Search the evidence cache for the original seal",
+            "Collect the crew's emergency supplies","Find the collector's account book","Collect the backup generator parts",
+            "Collect the final operation equipment","Find the archive's second access code","Collect the family photographs",
+            "Reach the second escape route","Collect the operation radio","Find the final route marker"
+        };
+        private static readonly string[] StepFive =
+        {
+            "Escape the alley before the patrol arrives","Return the tools to Leyla","Escape the warehouse after the alarm",
+            "Escape the courier's lookout","Drive the witness phone to Nigar","Escape the route checkpoint",
+            "Deliver the receipt to Kamran","Drive the tracked car to the safehouse","Collect the rebooted signal data",
+            "Escape the container yard","Escape the records office","Escape the safehouse perimeter",
+            "Escape the informant's block","Deliver the documents to the crew","Defeat the second roadblock guards",
+            "Drive the supplies to the family shelter","Escape the family block unnoticed","Return the key to the old crew",
+            "Escape the tower security sweep","Drive the crew through the alternate exit","Escape the evidence cache",
+            "Return the emergency supplies to the crew","Escape the collector's backup team","Defend the generator parts",
+            "Return the operation equipment to the staging area","Escape the archive security team","Drive the photographs to the family",
+            "Escape the second route checkpoint","Return the radio to the operation leader","Escape the final route under pressure"
+        };
+        private static readonly string[] StepSix =
+        {
+            "Meet the contact for the next chapter","Speak with Leyla to close the garage job","Return to the crew with the warehouse report",
+            "Deliver the recovered package to the safehouse","Confirm the witness is safe","Finish the delivery at the crew garage",
+            "Meet Nigar with the completed investigation","Return the stolen car to its owner","Meet Kamran with the relay data",
+            "Deliver the harbour evidence to the crew","Meet the crew to plan the next move","Drive the safehouse team to the next district",
+            "Meet the crew for the next lead","Return the negotiation result to the safehouse","Meet the contact beyond the overpass",
+            "Meet the family after the evacuation","Deliver the family lead to Tural","Meet the crew at the restored garage",
+            "Deliver the tower access badge to the crew","Meet the crew at the fallback location","Deliver the sealed evidence to Nigar",
+            "Meet the crew for the reunion","Deliver the collector's book to the crew","Meet the district team after the repair",
+            "Confirm the final plan with both protagonists","Meet the crew outside the archive","Return the photographs to the family",
+            "Meet the crew after the final run","Return the radio and regroup","Complete the final chapter briefing"
+        };
+        private static readonly string[] StepFourKinds =
+        {
+            "COLLECT","COLLECT","REACH","COLLECT","COLLECT","REACH","COLLECT","COLLECT","DEFEND","INTERACT",
+            "COLLECT","COLLECT","COLLECT","COLLECT","REACH","COLLECT","REACH","COLLECT","COLLECT","REACH",
+            "COLLECT","COLLECT","COLLECT","COLLECT","COLLECT","INTERACT","COLLECT","REACH","COLLECT","REACH"
+        };
+        private static readonly string[] StepFiveKinds =
+        {
+            "ESCAPE","INTERACT","ESCAPE","ESCAPE","DRIVE","ESCAPE","INTERACT","DRIVE","COLLECT","ESCAPE",
+            "ESCAPE","ESCAPE","ESCAPE","DRIVE","ELIMINATE","DRIVE","ESCAPE","DRIVE","ESCAPE","DRIVE",
+            "ESCAPE","DRIVE","ELIMINATE","DEFEND","DRIVE","ESCAPE","DRIVE","ESCAPE","DRIVE","ESCAPE"
+        };
+        private static readonly string[] StepSixKinds =
+        {
+            "INTERACT","INTERACT","DRIVE","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE",
+            "INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE",
+            "INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","DRIVE","INTERACT","INTERACT"
+        };
+
         public static StoryMission[] CreateCampaign()
         {
             var missions=new StoryMission[Titles.Length];
@@ -148,9 +207,9 @@ namespace NextCrime.Story
                     title=Titles[i],
                     briefing=Briefings[i],
                     objective=Objectives[i],
-                    requiredObjectives=3,
-                    objectiveSteps=new[]{StepOne[i],StepTwo[i],StepThree[i]},
-                    objectiveKinds=new[]{StepOneKinds[i],StepTwoKinds[i],StepThreeKinds[i]},
+                    requiredObjectives=6,
+                    objectiveSteps=new[]{StepOne[i],StepTwo[i],StepThree[i],StepFour[i],StepFive[i],StepSix[i]},
+                    objectiveKinds=new[]{StepOneKinds[i],StepTwoKinds[i],StepThreeKinds[i],StepFourKinds[i],StepFiveKinds[i],StepSixKinds[i]},
                     estimatedMinutes=20,
                     protagonistId=(i%4==0||i%4==3)?"RAFI":"KAMRAN",
                     act="ACT "+(i/10+1)
