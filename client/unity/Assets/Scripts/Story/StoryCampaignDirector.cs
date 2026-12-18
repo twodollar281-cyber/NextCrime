@@ -335,7 +335,7 @@ namespace NextCrime.Story
         private bool activated;
         private Renderer[] cachedRenderers;
         private Collider markerCollider;
-        private bool lastVisible;
+        private bool lastVisible=true;
         private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();markerCollider=GetComponent<Collider>();}
         public void Configure(string missionId,int amount=1){requiredMissionId=missionId;progressAmount=Mathf.Max(1,amount);}
         private void Update()
@@ -363,12 +363,17 @@ namespace NextCrime.Story
         [SerializeField] private int checkpointId;
         [SerializeField] private Transform respawnPoint;
         [SerializeField] private string requiredMissionId;
+        private Collider checkpointCollider;
+        private bool lastVisible=true;
+        private void Awake(){checkpointCollider=GetComponent<Collider>();}
         public void Configure(int id,Transform point,string missionId=""){checkpointId=id;respawnPoint=point;requiredMissionId=missionId;}
         private void Update()
         {
             var director=StoryCampaignDirector.Instance;
             bool current=StoryModeSession.Started && director!=null && (string.IsNullOrEmpty(requiredMissionId)||director.CurrentMissionId==requiredMissionId);
-            var collider=GetComponent<Collider>();if(collider!=null)collider.enabled=current;
+            if(current==lastVisible)return;
+            lastVisible=current;
+            if(checkpointCollider!=null)checkpointCollider.enabled=current;
         }
         private void OnTriggerEnter(Collider other)
         {
