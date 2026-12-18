@@ -48,6 +48,7 @@ namespace NextCrime.Editor
 
             ConfigureLighting();
             BakeNavigation(city);
+            BuildPlayer(world.transform);
             BuildObjectiveMarkers(world.transform);
             BuildStoryContacts(world.transform);
             BuildAmbientPedestrians(world.transform);
@@ -107,6 +108,46 @@ namespace NextCrime.Editor
             if(NavMesh.SamplePosition(candidate,out NavMeshHit hit,18f,NavMesh.AllAreas))
                 return hit.position;
             return candidate;
+        }
+
+        private static void BuildPlayer(Transform parent)
+        {
+            // The art-first scene disables the greybox bootstrap player, so the
+            // authored Story scene must explicitly create its playable character and camera.
+            Vector3 spawn = GroundPosition(new Vector3(0f, 0f, -18f)) + Vector3.up * 1.15f;
+            var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            player.name = "RAFI | PLAYER";
+            player.tag = "Player";
+            player.transform.SetParent(parent, false);
+            player.transform.SetPositionAndRotation(spawn, Quaternion.identity);
+            player.transform.localScale = new Vector3(.82f, 1f, .82f);
+
+            var primitiveCollider = player.GetComponent<CapsuleCollider>();
+            if (primitiveCollider != null) UnityEngine.Object.DestroyImmediate(primitiveCollider);
+
+            var controller = player.AddComponent<CharacterController>();
+            controller.height = 1.9f;
+            controller.radius = .38f;
+            controller.center = new Vector3(0f, .95f, 0f);
+            player.AddComponent<PrototypeThirdPersonController>();
+            player.AddComponent<NextCrime.Combat.PlayerCombatController>();
+            player.AddComponent<NextCrime.Combat.SimpleHealth>();
+            player.AddComponent<StoryProtagonistVisual>();
+
+            var cameraObject = new GameObject("NEXTCRIME | Third Person Camera");
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.position = spawn + new Vector3(0f, 3.3f, -6.5f);
+            cameraObject.transform.rotation = Quaternion.LookRotation(
+                spawn + Vector3.up * 1.45f - cameraObject.transform.position, Vector3.up);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 68f;
+            camera.nearClipPlane = .08f;
+            camera.farClipPlane = 650f;
+            cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<PrototypeFollowCamera>().SetTarget(player.transform);
+
+            parent.gameObject.AddComponent<StoryProtagonistSwitcher>();
+            Debug.Log("NEXTCRIME_PLAYER_READY: player, combat, health, protagonist switcher and follow camera created.");
         }
 
         private static void BuildObjectiveMarkers(Transform parent)
