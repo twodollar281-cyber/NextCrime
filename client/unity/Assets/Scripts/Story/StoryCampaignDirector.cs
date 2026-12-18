@@ -152,6 +152,7 @@ namespace NextCrime.Story
 
         private void StartCurrentMission()
         {
+            if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             missionFailed = false;
             Time.timeScale = 1f;
             if (save.campaignComplete)
@@ -198,6 +199,7 @@ namespace NextCrime.Story
 
         private void RefreshObjective()
         {
+            if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             if (objectiveText != null)
                 objectiveText.text = "OBJECTIVE  " + CurrentMission.objective + "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
             if (androidHud != null)
@@ -284,6 +286,7 @@ namespace NextCrime.Story
         {
             PlayerPrefs.DeleteKey(SaveKey);
             save = new StorySave();
+            lastDialogueMissionId=string.Empty;
             SaveProgress();
             StartCurrentMission();
         }
