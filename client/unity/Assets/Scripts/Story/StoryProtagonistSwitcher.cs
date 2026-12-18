@@ -75,6 +75,7 @@ namespace NextCrime.Story
             Color tint=activeIndex==0?new Color(.55f,.78f,1f):new Color(1f,.72f,.48f);
             foreach(var renderer in renderers)
             {
+                if(!renderer.gameObject.name.Contains("Jacket")&&!renderer.gameObject.name.Contains("Shirt"))continue;
                 renderer.GetPropertyBlock(block);
                 block.SetColor("_Color",tint);
                 block.SetColor("_BaseColor",tint);
