@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering.Universal;
 using NextCrime.Vehicles;
+using NextCrime.Audio;
 using NextCrime.Combat;
 using NextCrime.Story;
 using NextCrime.World;
@@ -168,6 +169,7 @@ namespace NextCrime.Presentation
                 for (int n = 1; n < renderers.Length; n++) bounds.Encapsulate(renderers[n].bounds);
             }
 
+            if (root.GetComponent<NextCrimeVehicleAudio>() == null) root.gameObject.AddComponent<NextCrimeVehicleAudio>();
             var body = root.GetComponent<Rigidbody>();
             if (body == null) body = root.gameObject.AddComponent<Rigidbody>();
             bool bike = root.name.ToLowerInvariant().Contains("bike") ||
