@@ -115,17 +115,25 @@ namespace NextCrime.Editor
             // The art-first scene disables the greybox bootstrap player, so the
             // authored Story scene must explicitly create its playable character and camera.
             Vector3 spawn = GroundPosition(new Vector3(0f, 0f, -18f)) + Vector3.up * 1.15f;
-            var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            var rafiAsset = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Resources/Characters/nextcrime-rafi.fbx");
+            GameObject player = rafiAsset != null
+                ? PrefabUtility.InstantiatePrefab(rafiAsset) as GameObject
+                : null;
+            if (player == null)
+            {
+                player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                player.transform.localScale = new Vector3(.82f, 1f, .82f);
+                var primitiveCollider = player.GetComponent<CapsuleCollider>();
+                if (primitiveCollider != null) UnityEngine.Object.DestroyImmediate(primitiveCollider);
+            }
             player.name = "RAFI | PLAYER";
             player.tag = "Player";
             player.transform.SetParent(parent, false);
             player.transform.SetPositionAndRotation(spawn, Quaternion.identity);
-            player.transform.localScale = new Vector3(.82f, 1f, .82f);
 
-            var primitiveCollider = player.GetComponent<CapsuleCollider>();
-            if (primitiveCollider != null) UnityEngine.Object.DestroyImmediate(primitiveCollider);
-
-            var controller = player.AddComponent<CharacterController>();
+            var controller = player.GetComponent<CharacterController>();
+            if (controller == null) controller = player.AddComponent<CharacterController>();
             controller.height = 1.9f;
             controller.radius = .38f;
             controller.center = new Vector3(0f, .95f, 0f);
