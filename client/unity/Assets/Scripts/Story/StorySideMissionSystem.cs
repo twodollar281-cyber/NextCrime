@@ -77,7 +77,7 @@ namespace NextCrime.Story
     public sealed class StorySideMissionObjective : MonoBehaviour
     {
         [SerializeField] private string missionId;
-        [SerializeField] private bool oneShot=true;
+        [SerializeField] private bool oneShot=false;
         private bool done;
         public void Configure(string id){missionId=id;}
         private void OnTriggerEnter(Collider other)
