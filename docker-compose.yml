@@ -1,0 +1,20 @@
+services:
+  nextcrime-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: nextcrime-server:local
+    restart: unless-stopped
+    environment:
+      NEXTCRIME_BIND: "0.0.0.0:8080"
+      NEXTCRIME_UDP_BIND: "0.0.0.0:9000"
+      NEXTCRIME_AUTH_SECRET: ${NEXTCRIME_AUTH_SECRET:?Set NEXTCRIME_AUTH_SECRET in .env}
+      NEXTCRIME_DB_PATH: /var/lib/nextcrime/nextcrime.sqlite3
+      NEXTCRIME_TRUST_PROXY: "false"
+    ports:
+      - "8080:8080/tcp"
+      - "9000:9000/udp"
+    volumes:
+      - nextcrime-data:/var/lib/nextcrime
+volumes:
+  nextcrime-data:

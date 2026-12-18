@@ -51,6 +51,16 @@
 
 See [Network Protocol](docs/protocol/NETWORK_PROTOCOL.md) for packet layout and security limitations.
 
+## Deploy the multiplayer prototype
+
+A Docker Compose deployment template is included for the current authenticated movement prototype.
+It publishes HTTP account endpoints and the UDP realtime endpoint, persists the SQLite database,
+and keeps the signing secret server-side. Public HTTP authentication still requires a TLS reverse proxy.
+
+See [Server Deployment](docs/deployment/SERVER_DEPLOYMENT.md). This is not production matchmaking:
+only player movement/facing are replicated; vehicle/combat/NPC/mission replication and online
+progression remain future work.
+
 ## Build and test the server
 
 Requirements: Rust stable toolchain.
