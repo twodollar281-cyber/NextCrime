@@ -30,6 +30,7 @@ namespace NextCrime
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
         private RectTransform missionWaypoint;
+        private GameObject movementJoystick;
         private StoryObjectiveTrigger currentWaypointTarget;
         private float waypointRefresh;
         private GameObject onFootGroup, vehicleGroup, pausePanel, settingsPanel, phonePanel, playersPanel, miniMapFrame, missionFrame;
@@ -165,11 +166,13 @@ namespace NextCrime
 
         private void BuildMovement()
         {
-            var stick=CirclePanel("Movement joystick | outer base",root,new Vector2(0,0),new Vector2(0,0),new Vector2(178,172),new Vector2(250,250),new Color(.012f,.035f,.058f,.58f));
-            var ring=CirclePanel("Movement joystick | precision ring",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(218,218),new Color(.22f,.66f,1f,.42f),true);
-            var inner=CirclePanel("Movement joystick | inner well",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(196,196),new Color(.025f,.075f,.12f,.92f));
-            var center=CirclePanel("Movement joystick | floating thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(102,102),new Color(.12f,.53f,.86f,.96f));
-            CirclePanel("Movement joystick | thumb core",center,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(62,62),new Color(.32f,.76f,1f,.78f));
+            var stick=CirclePanel("Movement joystick | outer base",root,new Vector2(0,0),new Vector2(0,0),new Vector2(178,172),new Vector2(300,300),new Color(.012f,.035f,.058f,.68f));
+            movementJoystick=stick.gameObject;
+            CirclePanel("Movement joystick | outer halo",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(284,284),new Color(.12f,.42f,.72f,.28f),true);
+            CirclePanel("Movement joystick | precision ring",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(266,266),new Color(.22f,.66f,1f,.50f),true);
+            CirclePanel("Movement joystick | inner well",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(236,236),new Color(.025f,.075f,.12f,.96f));
+            var center=CirclePanel("Movement joystick | floating thumb",stick,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(118,118),new Color(.12f,.53f,.86f,.98f));
+            CirclePanel("Movement joystick | thumb core",center,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(70,70),new Color(.32f,.76f,1f,.84f));
             var joy=stick.gameObject.AddComponent<AndroidJoystick>();
             joy.Initialize(stick,center);
             var joystickDrag=stick.gameObject.AddComponent<AndroidHudDraggable>();
@@ -187,25 +190,25 @@ namespace NextCrime
         {
             onFootGroup=new GameObject("On foot actions",typeof(RectTransform));onFootGroup.transform.SetParent(root,false);
             var rt=onFootGroup.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
-            HoldButton("SPRINT",onFootGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(380,115),new Vector2(142,76),new Color(.12f,.42f,.67f,.88f),()=>AndroidMobileInput.SprintHeld=true,()=>AndroidMobileInput.SprintHeld=false,14);
-            ActionButton("JUMP",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-150,145),new Vector2(112,92),accent,()=>AndroidMobileInput.JumpPressed=true,15);
-            HoldButton("AIM",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-285,80),new Vector2(102,74),panel,()=>AndroidMobileInput.AimHeld=true,()=>AndroidMobileInput.AimHeld=false,13);
-            HoldButton("FIRE",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-155,265),new Vector2(118,100),new Color(.78f,.20f,.19f,.92f),()=>AndroidMobileInput.FireHeld=true,()=>AndroidMobileInput.FireHeld=false,16);
-            ActionButton("RELOAD",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-300,280),new Vector2(104,66),panel,()=>AndroidMobileInput.ReloadPressed=true,12);
-            ActionButton("WEAPON",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-300,190),new Vector2(104,66),panel,()=>AndroidMobileInput.ChangeWeaponPressed=true,12);
-            ActionButton("USE",onFootGroup.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,80),new Vector2(108,68),new Color(.12f,.48f,.35f,.9f),()=>AndroidMobileInput.InteractPressed=true,14);
+            HoldButton("SPRINT",onFootGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(440,120),new Vector2(160,90),new Color(.12f,.42f,.67f,.88f),()=>AndroidMobileInput.SprintHeld=true,()=>AndroidMobileInput.SprintHeld=false,14);
+            ActionButton("JUMP",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-150,145),new Vector2(130,104),accent,()=>AndroidMobileInput.JumpPressed=true,15);
+            HoldButton("AIM",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-300,80),new Vector2(122,86),panel,()=>AndroidMobileInput.AimHeld=true,()=>AndroidMobileInput.AimHeld=false,13);
+            HoldButton("FIRE",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-155,265),new Vector2(136,116),new Color(.78f,.20f,.19f,.92f),()=>AndroidMobileInput.FireHeld=true,()=>AndroidMobileInput.FireHeld=false,16);
+            ActionButton("RELOAD",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-310,285),new Vector2(120,78),panel,()=>AndroidMobileInput.ReloadPressed=true,12);
+            ActionButton("WEAPON",onFootGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-310,190),new Vector2(120,78),panel,()=>AndroidMobileInput.ChangeWeaponPressed=true,12);
+            ActionButton("USE",onFootGroup.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,80),new Vector2(120,78),new Color(.12f,.48f,.35f,.9f),()=>AndroidMobileInput.InteractPressed=true,14);
         }
 
         private void BuildVehicleControls()
         {
             vehicleGroup=new GameObject("Vehicle controls",typeof(RectTransform));vehicleGroup.transform.SetParent(root,false);
             var rt=vehicleGroup.GetComponent<RectTransform>();rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
-            HoldButton("STEER ◀",vehicleGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(155,150),new Vector2(118,82),panel,()=>AndroidMobileInput.Steering=-1,()=>AndroidMobileInput.Steering=0,13);
-            HoldButton("STEER ▶",vehicleGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(285,150),new Vector2(118,82),panel,()=>AndroidMobileInput.Steering=1,()=>AndroidMobileInput.Steering=0,13);
-            HoldButton("BRAKE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-285,120),new Vector2(126,82),new Color(.75f,.28f,.18f,.9f),()=>AndroidMobileInput.BrakeHeld=true,()=>AndroidMobileInput.BrakeHeld=false,14);
-            HoldButton("THROTTLE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-145,190),new Vector2(126,112),accent,()=>AndroidMobileInput.Throttle=1,()=>AndroidMobileInput.Throttle=0,14);
-            HoldButton("HANDBRAKE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-285,225),new Vector2(126,72),panel,()=>AndroidMobileInput.HandbrakeHeld=true,()=>AndroidMobileInput.HandbrakeHeld=false,12);
-            ActionButton("EXIT",vehicleGroup.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,80),new Vector2(112,68),new Color(.72f,.22f,.18f,.94f),()=>AndroidMobileInput.InteractPressed=true,14);
+            HoldButton("STEER ◀",vehicleGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(150,150),new Vector2(150,104),panel,()=>AndroidMobileInput.Steering=-1,()=>AndroidMobileInput.Steering=0,13);
+            HoldButton("STEER ▶",vehicleGroup.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(320,150),new Vector2(150,104),panel,()=>AndroidMobileInput.Steering=1,()=>AndroidMobileInput.Steering=0,13);
+            HoldButton("BRAKE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-320,120),new Vector2(150,104),new Color(.75f,.28f,.18f,.9f),()=>AndroidMobileInput.BrakeHeld=true,()=>AndroidMobileInput.BrakeHeld=false,14);
+            HoldButton("THROTTLE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-155,190),new Vector2(150,132),accent,()=>AndroidMobileInput.Throttle=1,()=>AndroidMobileInput.Throttle=0,14);
+            HoldButton("HANDBRAKE",vehicleGroup.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-320,245),new Vector2(140,82),panel,()=>AndroidMobileInput.HandbrakeHeld=true,()=>AndroidMobileInput.HandbrakeHeld=false,12);
+            ActionButton("EXIT",vehicleGroup.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,80),new Vector2(130,82),new Color(.72f,.22f,.18f,.94f),()=>AndroidMobileInput.InteractPressed=true,14);
         }
 
         private void BuildPauseAndSettings()
@@ -322,6 +325,12 @@ namespace NextCrime
             inVehicle=value;
             if(onFootGroup!=null)onFootGroup.SetActive(!value);
             if(vehicleGroup!=null)vehicleGroup.SetActive(value);
+            if(movementJoystick!=null)movementJoystick.SetActive(!value);
+            AndroidMobileInput.Move=Vector2.zero;
+            AndroidMobileInput.Steering=0f;
+            AndroidMobileInput.Throttle=0f;
+            AndroidMobileInput.BrakeHeld=false;
+            AndroidMobileInput.HandbrakeHeld=false;
             if(vehicleSpeedLabel!=null)vehicleSpeedLabel.gameObject.SetActive(value);
             if(vehicleConditionLabel!=null)vehicleConditionLabel.gameObject.SetActive(value);
             if(combatLabel!=null)combatLabel.gameObject.SetActive(!value);
