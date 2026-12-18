@@ -191,23 +191,32 @@ namespace NextCrime.Editor
             var root=new GameObject(name);
             root.transform.SetParent(parent,false);
             root.transform.position=position;
-            var body=GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name=name+" | body";
-            body.transform.SetParent(root.transform,false);
-            body.transform.localPosition=Vector3.up*.95f;
-            body.transform.localScale=new Vector3(.72f,.95f,.72f);
-            body.GetComponent<Renderer>().sharedMaterial=CreateEmissionMaterial(name+" | clothing",clothing);
-            var bodyCollider=body.GetComponent<Collider>();
-            if(bodyCollider!=null)UnityEngine.Object.DestroyImmediate(bodyCollider);
-            var head=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name=name+" | head";
-            head.transform.SetParent(body.transform,false);
-            head.transform.localPosition=new Vector3(0,.88f,0);
-            head.transform.localScale=new Vector3(.48f,.48f,.48f);
-            head.GetComponent<Renderer>().sharedMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
-            var headCollider=head.GetComponent<Collider>();
-            if(headCollider!=null)UnityEngine.Object.DestroyImmediate(headCollider);
+            var clothingMaterial=CreateEmissionMaterial(name+" | clothing",clothing);
+            var skinMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
+            var torso=CreateCharacterPart(name+" | torso",PrimitiveType.Capsule,root.transform,new Vector3(0,1.12f,0),new Vector3(.43f,.62f,.30f),clothingMaterial);
+            var head=CreateCharacterPart(name+" | head",PrimitiveType.Sphere,root.transform,new Vector3(0,1.93f,0),new Vector3(.27f,.31f,.27f),skinMaterial);
+            var leftArm=CreateCharacterPart(name+" | left arm",PrimitiveType.Capsule,root.transform,new Vector3(-.43f,1.12f,0),new Vector3(.17f,.47f,.17f),clothingMaterial);
+            var rightArm=CreateCharacterPart(name+" | right arm",PrimitiveType.Capsule,root.transform,new Vector3(.43f,1.12f,0),new Vector3(.17f,.47f,.17f),clothingMaterial);
+            leftArm.transform.localRotation=Quaternion.Euler(0,0,-8f);
+            rightArm.transform.localRotation=Quaternion.Euler(0,0,8f);
+            var leftLeg=CreateCharacterPart(name+" | left leg",PrimitiveType.Capsule,root.transform,new Vector3(-.17f,.46f,0),new Vector3(.20f,.48f,.20f),new Material(clothingMaterial));
+            var rightLeg=CreateCharacterPart(name+" | right leg",PrimitiveType.Capsule,root.transform,new Vector3(.17f,.46f,0),new Vector3(.20f,.48f,.20f),new Material(clothingMaterial));
+            var gait=root.AddComponent<ProceduralPedestrianAnimation>();
+            gait.Configure(torso.transform,leftArm.transform,rightArm.transform,leftLeg.transform,rightLeg.transform,head.transform);
             return root;
+        }
+
+        private static GameObject CreateCharacterPart(string name,PrimitiveType type,Transform parent,Vector3 localPosition,Vector3 localScale,Material material)
+        {
+            var part=GameObject.CreatePrimitive(type);
+            part.name=name;
+            part.transform.SetParent(parent,false);
+            part.transform.localPosition=localPosition;
+            part.transform.localScale=localScale;
+            part.GetComponent<Renderer>().sharedMaterial=material;
+            var collider=part.GetComponent<Collider>();
+            if(collider!=null)UnityEngine.Object.DestroyImmediate(collider);
+            return part;
         }
 
         private static void BuildAmbientPedestrians(Transform parent)
