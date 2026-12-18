@@ -1,8 +1,9 @@
+use crate::auth::{verify_guest_ticket, GuestIdentity};
 use crate::{InputCommand, PlayerState, Vec3};
-use std::collections::{hash_map::Entry, HashMap};
+use std::collections::HashMap;
 use std::io;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
 use tokio::time;
 
@@ -25,6 +26,7 @@ const HEARTBEAT: u8 = 3;
 const DISCONNECT: u8 = 4;
 const WELCOME: u8 = 0x81;
 const SNAPSHOT: u8 = 0x82;
+const AUTH_FAILED: u8 = 0x83;
 
 #[derive(Debug, PartialEq, Eq)]
 struct Packet<'a> {
@@ -77,6 +79,7 @@ fn encode_packet(kind: u8, session_id: u64, sequence: u64, payload: &[u8]) -> Op
 #[derive(Debug)]
 struct Session {
     id: u64,
+    identity: GuestIdentity,
     player: PlayerState,
     latest_input: Vec3,
     last_client_sequence: Option<u64>,
@@ -85,9 +88,10 @@ struct Session {
 }
 
 impl Session {
-    fn new(id: u64, now: Instant) -> Self {
+    fn new(id: u64, now: Instant, identity: GuestIdentity) -> Self {
         Self {
             id,
+            identity,
             player: PlayerState::default(),
             latest_input: Vec3::ZERO,
             last_client_sequence: None,
@@ -122,13 +126,18 @@ fn encode_snapshot(player_id: u64, position: Vec3) -> [u8; SNAPSHOT_BYTES] {
 pub async fn run_udp() -> io::Result<()> {
     let address =
         std::env::var("NEXTCRIME_UDP_BIND").unwrap_or_else(|_| "127.0.0.1:9000".to_string());
+    let secret = std::env::var("NEXTCRIME_AUTH_SECRET")
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NEXTCRIME_AUTH_SECRET is required"))?;
+    if secret.as_bytes().len() < 32 {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "NEXTCRIME_AUTH_SECRET must contain at least 32 bytes"));
+    }
     let socket = UdpSocket::bind(&address).await?;
-    println!("NextCrime UDP development endpoint listening on {address}");
-    println!("Protocol v1: Hello, Input, Heartbeat, Disconnect, Welcome, Snapshot");
-    run_udp_socket(socket).await
+    println!("NextCrime authenticated UDP endpoint listening on {address}");
+    println!("Protocol v1: signed guest ticket required before Welcome");
+    run_udp_socket(socket, secret.as_bytes()).await
 }
 
-async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
+async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()> {
     let mut sessions: HashMap<SocketAddr, Session> = HashMap::new();
     let mut next_session_id = 1_u64;
     let mut receive_buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
@@ -148,23 +157,46 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                 let now = Instant::now();
 
                 match packet.kind {
-                    HELLO if packet.session_id == 0 && packet.payload.is_empty() => {
-                        let at_capacity = sessions.len() >= MAX_SESSIONS;
-                        let session_id = match sessions.entry(peer) {
-                            Entry::Occupied(entry) => entry.get().id,
-                            Entry::Vacant(entry) => {
-                                if at_capacity {
-                                    continue;
-                                }
-                                let id = next_session_id;
-                                let Some(next_id) = next_session_id.checked_add(1) else {
-                                    eprintln!("session id space exhausted");
-                                    continue;
-                                };
-                                next_session_id = next_id;
-                                entry.insert(Session::new(id, now));
-                                id
+                    HELLO if packet.session_id == 0 && !packet.payload.is_empty() => {
+                        let Ok(ticket) = std::str::from_utf8(packet.payload) else {
+                            let denied = encode_packet(AUTH_FAILED, 0, 0, b"invalid_ticket");
+                            if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
+                            continue;
+                        };
+                        let now_unix = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs();
+                        let Some(identity) = verify_guest_ticket(ticket, auth_secret, now_unix) else {
+                            let denied = encode_packet(AUTH_FAILED, 0, 0, b"invalid_or_expired_ticket");
+                            if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
+                            continue;
+                        };
+
+                        let existing_id = sessions.get(&peer)
+                            .filter(|session| session.identity.device_id == identity.device_id)
+                            .map(|session| session.id);
+                        let session_id = if let Some(id) = existing_id {
+                            id
+                        } else {
+                            // A device may hold only one active realtime session.
+                            sessions.retain(|address, session| {
+                                *address == peer || session.identity.device_id != identity.device_id
+                            });
+                            if sessions.len() >= MAX_SESSIONS {
+                                let denied = encode_packet(AUTH_FAILED, 0, 0, b"server_full");
+                                if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
+                                continue;
                             }
+                            let id = next_session_id;
+                            let Some(next_id) = next_session_id.checked_add(1) else {
+                                eprintln!("session id space exhausted");
+                                continue;
+                            };
+                            next_session_id = next_id;
+                            println!("authenticated guest {} ({})", identity.display_name, identity.device_id);
+                            sessions.insert(peer, Session::new(id, now, identity));
+                            id
                         };
                         if let Some(session) = sessions.get_mut(&peer) {
                             session.last_packet_at = now;
@@ -258,14 +290,18 @@ mod tests {
     async fn two_clients_receive_server_authoritative_snapshots() {
         let server_socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let server_address = server_socket.local_addr().unwrap();
-        let server_task = tokio::spawn(run_udp_socket(server_socket));
+        const TEST_SECRET: &[u8] = b"nextcrime-network-test-secret-32-bytes";
+        let server_task = tokio::spawn(run_udp_socket(server_socket, TEST_SECRET));
 
         let client_a = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let client_b = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let hello = encode_packet(HELLO, 0, 0, &[]).unwrap();
+        let ticket_a = crate::auth::issue_guest_ticket("0123456789abcdef", "PlayerA", TEST_SECRET).unwrap();
+        let ticket_b = crate::auth::issue_guest_ticket("fedcba9876543210", "PlayerB", TEST_SECRET).unwrap();
+        let hello_a = encode_packet(HELLO, 0, 0, ticket_a.as_bytes()).unwrap();
+        let hello_b = encode_packet(HELLO, 0, 0, ticket_b.as_bytes()).unwrap();
         let mut buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
 
-        client_a.send_to(&hello, server_address).await.unwrap();
+        client_a.send_to(&hello_a, server_address).await.unwrap();
         let (length, _) = time::timeout(Duration::from_secs(1), client_a.recv_from(&mut buffer))
             .await
             .unwrap()
@@ -274,7 +310,7 @@ mod tests {
         assert_eq!(welcome_a.kind, WELCOME);
         let player_a_id = welcome_a.session_id;
 
-        client_b.send_to(&hello, server_address).await.unwrap();
+        client_b.send_to(&hello_b, server_address).await.unwrap();
         let (length, _) = time::timeout(Duration::from_secs(1), client_b.recv_from(&mut buffer))
             .await
             .unwrap()
