@@ -151,6 +151,20 @@ namespace NextCrime.Editor
                         var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
                         checkpoint.Configure(i*2+(step==3?1:0),marker.transform,campaign[i].id);
                     }
+                    if(kind=="DEFEND")
+                    {
+                        for(int guardIndex=0;guardIndex<2;guardIndex++)
+                        {
+                            Vector3 guardPosition=GroundPosition(pos+new Vector3(guardIndex==0?-5f:5f,0f,guardIndex==0?4f:-4f));
+                            var guard=CreateHumanoid("Defend Guard | "+campaign[i].id+" | "+guardIndex,
+                                guardPosition,new Color(.34f,.075f,.065f),parent);
+                            var agent=guard.AddComponent<NavMeshAgent>();
+                            agent.speed=2.5f;agent.angularSpeed=360f;agent.acceleration=11f;
+                            agent.radius=.34f;agent.height=1.8f;agent.stoppingDistance=1.35f;
+                            guard.AddComponent<StoryMissionTarget>().Configure(campaign[i].id,step,false);
+                            guard.AddComponent<StoryMissionGuardAI>();
+                        }
+                    }
                 }
             }
 
