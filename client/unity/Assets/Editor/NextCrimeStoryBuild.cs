@@ -238,6 +238,27 @@ namespace NextCrime.Editor
             return root;
         }
 
+        private static void PoseSeatedDriver(Transform root)
+        {
+            if(root==null)return;
+            var torso=root.Find(root.name+" | jacket torso");
+            var head=root.Find(root.name+" | head");
+            var leftArm=root.Find(root.name+" | left sleeve");
+            var rightArm=root.Find(root.name+" | right sleeve");
+            var leftLeg=root.Find(root.name+" | left trouser");
+            var rightLeg=root.Find(root.name+" | right trouser");
+            var leftShoe=root.Find(root.name+" | left trouser/"+root.name+" | left shoe");
+            var rightShoe=root.Find(root.name+" | right trouser/"+root.name+" | right shoe");
+            if(torso!=null){torso.localPosition=new Vector3(0f,.22f,0f);torso.localScale=new Vector3(.43f,.48f,.30f);}
+            if(head!=null)head.localPosition=new Vector3(0f,.88f,0f);
+            if(leftArm!=null){leftArm.localPosition=new Vector3(-.24f,.55f,-.02f);leftArm.localScale=new Vector3(.14f,.28f,.14f);leftArm.localRotation=Quaternion.Euler(-90f,0f,-10f);}
+            if(rightArm!=null){rightArm.localPosition=new Vector3(.24f,.55f,-.02f);rightArm.localScale=new Vector3(.14f,.28f,.14f);rightArm.localRotation=Quaternion.Euler(-90f,0f,10f);}
+            if(leftLeg!=null){leftLeg.localPosition=new Vector3(-.16f,-.22f,.18f);leftLeg.localScale=new Vector3(.17f,.30f,.17f);leftLeg.localRotation=Quaternion.Euler(90f,0f,0f);}
+            if(rightLeg!=null){rightLeg.localPosition=new Vector3(.16f,-.22f,.18f);rightLeg.localScale=new Vector3(.17f,.30f,.17f);rightLeg.localRotation=Quaternion.Euler(90f,0f,0f);}
+            if(leftShoe!=null)leftShoe.localPosition=new Vector3(0f,.50f,.12f);
+            if(rightShoe!=null)rightShoe.localPosition=new Vector3(0f,.50f,.12f);
+        }
+
         private static GameObject CreateCharacterPart(string name,PrimitiveType type,Transform parent,Vector3 localPosition,Vector3 localScale,Material material)
         {
             var part=GameObject.CreatePrimitive(type);
@@ -320,7 +341,9 @@ namespace NextCrime.Editor
                 var drive=car.AddComponent<ArcadeVehicleDriveController>();drive.enabled=false;
                 var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints,(i+1)%waypoints.Length);
                 var driver=CreateHumanoid("NPC Driver "+(i+1),car.transform.position,new Color(.12f,.16f,.2f),parent);
-                driver.transform.SetParent(seat.transform,false);driver.transform.localPosition=Vector3.zero;
+                driver.transform.SetParent(seat.transform,false);
+                driver.transform.localPosition=new Vector3(0f,-.35f,0f);
+                PoseSeatedDriver(driver.transform);
                 var agent=driver.AddComponent<NavMeshAgent>();agent.speed=1.8f;agent.enabled=false;
                 var occupant=car.AddComponent<VehicleNpcDriverSeat>();
                 occupant.Configure(driver.transform,seat.transform,exit.transform);
