@@ -65,9 +65,14 @@ namespace NextCrime.Editor
             AssetDatabase.Refresh();
             int trafficCount=world.GetComponentsInChildren<VehicleEnterExitController>(true).Length;
             int pedestrianCount=world.GetComponentsInChildren<AmbientPedestrianAI>(true).Length;
+            int playableControllers=world.GetComponentsInChildren<PrototypeThirdPersonController>(true).Length;
+            var player=GameObject.FindGameObjectWithTag("Player");
             if(trafficCount!=8)throw new Exception("Story scene traffic validation failed. Expected 8 vehicles, found "+trafficCount);
             if(pedestrianCount<19)throw new Exception("Story scene pedestrian validation failed. Expected at least 19 pedestrians, found "+pedestrianCount);
-            Debug.Log("NEXTCRIME_STORY_SCENE_READY chapters=30 contacts=5 traffic="+trafficCount+" pedestrians="+pedestrianCount+" navmesh=baked");
+            if(player==null||playableControllers!=1)throw new Exception("Story scene player validation failed. A single tagged player with a movement controller is required.");
+            if(Camera.main==null||Camera.main.GetComponent<PrototypeFollowCamera>()==null)
+                throw new Exception("Story scene camera validation failed. A tagged follow camera is required.");
+            Debug.Log("NEXTCRIME_STORY_SCENE_READY chapters=30 contacts=5 player=1 camera=1 traffic="+trafficCount+" pedestrians="+pedestrianCount+" navmesh=baked");
         }
 
         private static void ConfigureLighting()
