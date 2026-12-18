@@ -289,6 +289,7 @@ namespace NextCrime.Story
                 }
             }
             save.objectiveProgress = 0;
+            StoryObjectiveTrigger.ResetMission(CurrentMissionId);
             SaveProgress();
             StartCurrentMission();
             if (promptText != null) promptText.gameObject.SetActive(false);
@@ -338,6 +339,11 @@ namespace NextCrime.Story
         private bool lastVisible=true;
         private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();markerCollider=GetComponent<Collider>();}
         public void Configure(string missionId,int amount=1){requiredMissionId=missionId;progressAmount=Mathf.Max(1,amount);}
+        public static void ResetMission(string missionId)
+        {
+            foreach(var trigger in FindObjectsOfType<StoryObjectiveTrigger>(true))
+                if(trigger.requiredMissionId==missionId)trigger.activated=false;
+        }
         private void Update()
         {
             var director=StoryCampaignDirector.Instance;
@@ -349,7 +355,7 @@ namespace NextCrime.Story
         }
         private void OnTriggerEnter(Collider other)
         {
-            if (activated || !other.CompareTag("Player")) return;
+            if (!StoryModeSession.Started || activated || !other.CompareTag("Player")) return;
             var director = StoryCampaignDirector.Instance;
             if (director == null) return;
             if (!string.IsNullOrEmpty(requiredMissionId) && director.CurrentMissionId != requiredMissionId) return;
