@@ -6,6 +6,7 @@ using System.Net.Sockets;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
+using NextCrime.Story;
 
 namespace NextCrime.Multiplayer
 {
@@ -270,7 +271,7 @@ namespace NextCrime.Multiplayer
                 if (collider != null) Destroy(collider);
                 var renderer = go.GetComponent<Renderer>();
                 if (renderer != null) renderer.enabled = false;
-                go.AddComponent<Story.StoryProtagonistVisual>();
+                go.AddComponent<StoryProtagonistVisual>();
                 remote = new RemotePlayer { gameObject = go, target = position, lastSeen = Time.unscaledTime };
                 remotePlayers.Add(id, remote);
             }
@@ -316,7 +317,7 @@ namespace NextCrime.Multiplayer
             if (string.IsNullOrEmpty(value)) return "Guest";
             var result = new StringBuilder(24);
             foreach (char c in value)
-                if (char.IsAsciiLetterOrDigit(c) || c == '_' || c == '-') result.Append(c);
+                if (((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) || c == '_' || c == '-') result.Append(c);
             if (result.Length < 3) return "Guest";
             if (result.Length > 24) result.Length = 24;
             return result.ToString();
