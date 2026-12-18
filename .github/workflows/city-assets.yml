@@ -8,7 +8,7 @@ on:
       - ".github/workflows/city-assets.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: nextcrime-city-assets
@@ -40,11 +40,18 @@ jobs:
 
       - name: Generate original architectural asset pack
         run: |
-          mkdir -p build/city-assets
+          mkdir -p build/city-assets client/unity/Assets/Art/Environment/Generated
           NEXTCRIME_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.glb" \
-          NEXTCRIME_FBX_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.fbx" \
+          NEXTCRIME_FBX_EXPORT="$GITHUB_WORKSPACE/client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx" \
           NEXTCRIME_BLEND_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.blend" \
             blender --background --factory-startup --python tools/blender/generate_city_assets.py
+
+      - name: Generate original vehicle catalogue for Unity
+        run: |
+          mkdir -p build/vehicles client/unity/Assets/Art/Vehicles/Generated
+          NEXTCRIME_VEHICLE_OUT="$GITHUB_WORKSPACE/build/vehicles" \
+            blender --background --factory-startup --python tools/blender/generate_vehicle_assets.py
+          cp build/vehicles/*.fbx client/unity/Assets/Art/Vehicles/Generated/
 
       - name: Render a visual preview without Unity
         run: |
@@ -52,14 +59,27 @@ jobs:
             blender --background build/city-assets/nextcrime-city-assets.blend \
             --python tools/blender/render_city_preview.py
 
+      - name: Commit generated Unity FBX assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx client/unity/Assets/Art/Vehicles/Generated/*.fbx
+          if git diff --cached --quiet; then
+            echo "Generated Unity FBX assets are already up to date."
+          else
+            git commit -m "chore: refresh generated NextCrime Unity city and vehicle assets"
+            git push
+          fi
+
       - name: Upload complete city asset pack
         uses: actions/upload-artifact@v4
         with:
           name: nextcrime-city-assets
           path: |
-            build/city-assets/nextcrime-city-assets.fbx
             build/city-assets/nextcrime-city-assets.blend
             build/city-assets/nextcrime-city-assets.glb
+            client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx
+            client/unity/Assets/Art/Vehicles/Generated/*.fbx
           if-no-files-found: error
           retention-days: 14
 
