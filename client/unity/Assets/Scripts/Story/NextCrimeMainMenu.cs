@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using NextCrime.Multiplayer;
+using NextCrime.Audio;
 
 namespace NextCrime.Story
 {
@@ -25,6 +26,7 @@ namespace NextCrime.Story
 
         private void Awake()
         {
+            if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.PlayMenuMusic();
             if(Instance!=null&&Instance!=this){Destroy(gameObject);return;}
             Instance=this;DontDestroyOnLoad(gameObject);Build();
         }
