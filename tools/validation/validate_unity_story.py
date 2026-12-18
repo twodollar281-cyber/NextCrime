@@ -74,6 +74,8 @@ integration_checks = {
         "EnsureWorld", "EnsureCharacterController", "PrototypeFollowCamera",
         "EnsureStorySystems", "EnsureAndroidHud", "NextCrimeOpeningSequence", "StaticBatchingUtility.Combine",
         "AddComponent<UniversalAdditionalCameraData>",
+        "halfWidth = Mathf.Max(0.55f, Mathf.Abs(sizeLocal.z) * 0.5f)",
+        "Quaternion.LookRotation(Vector3.right, Vector3.up)",
     ),
     "Android/AndroidGameHUD.cs": (
         "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
@@ -91,6 +93,8 @@ integration_checks = {
     "Editor/NextCrimeStoryBuild.cs": (
         "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
         "Quaternion.Euler(0f,-90f,0f)",
+        "new Vector3(.42f,1.43f,-.43f)",
+        "Quaternion.LookRotation(Vector3.right,Vector3.up)",
         "hitCollider=root.AddComponent<CapsuleCollider>()", "NextCrime.Combat.SimpleHealth",
         "ScenePreparedForCurrentEditorSession",
     ),
