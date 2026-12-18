@@ -2,8 +2,8 @@ use argon2::{
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
     Argon2,
 };
-use rand_core::OsRng;
 use hmac::{Hmac, Mac};
+use rand_core::OsRng;
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::Sha256;
 use std::path::PathBuf;
