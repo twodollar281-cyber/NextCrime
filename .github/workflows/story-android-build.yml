@@ -2,6 +2,12 @@ name: Build NextCrime Story Mode Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      diagnostic:
+        description: 'Build a Development APK with startup diagnostics and GLES3'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,7 +79,7 @@ jobs:
           projectPath: client/unity
           unityVersion: 6000.6.12f1
           targetPlatform: Android
-          buildMethod: NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid
+          buildMethod: ${{ inputs.diagnostic && 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroidDiagnostic' || 'NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid' }}
           versioning: None
           allowDirtyBuild: true
           customParameters: -nographics -logFile -
@@ -103,7 +109,7 @@ jobs:
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: nextcrime-story-android-apk
+          name: ${{ inputs.diagnostic && 'nextcrime-story-android-diagnostic-apk' || 'nextcrime-story-android-apk' }}
           path: client/unity/Build/NextCrime-Story.apk
           if-no-files-found: error
           retention-days: 14
