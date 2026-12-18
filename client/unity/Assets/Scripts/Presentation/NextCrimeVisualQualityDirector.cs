@@ -45,8 +45,8 @@ namespace NextCrime.Presentation
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = high ? 60 : 30;
             QualitySettings.antiAliasing = high ? 4 : (balanced ? 2 : 0);
-            QualitySettings.shadows = high ? ShadowQuality.All : ShadowQuality.HardOnly;
-            QualitySettings.shadowResolution = high ? ShadowResolution.VeryHigh : (balanced ? ShadowResolution.High : ShadowResolution.Medium);
+            QualitySettings.shadows = high ? UnityEngine.ShadowQuality.All : UnityEngine.ShadowQuality.HardOnly;
+            QualitySettings.shadowResolution = high ? UnityEngine.ShadowResolution.VeryHigh : (balanced ? UnityEngine.ShadowResolution.High : UnityEngine.ShadowResolution.Medium);
             QualitySettings.shadowDistance = high ? 105f : (balanced ? 62f : 28f);
             QualitySettings.shadowCascades = high ? 4 : (balanced ? 2 : 1);
             QualitySettings.lodBias = high ? 1.6f : (balanced ? 1.15f : 0.8f);
