@@ -63,6 +63,7 @@ namespace NextCrime.Story
         [SerializeField] private float range=2.8f;
         [SerializeField] private KeyCode interactKey=KeyCode.F;
         private Transform player;
+        public void Configure(StorySideMission value){mission=value;}
         private void Update()
         {
             if(player==null){var p=GameObject.FindGameObjectWithTag("Player");if(p!=null)player=p.transform;}
