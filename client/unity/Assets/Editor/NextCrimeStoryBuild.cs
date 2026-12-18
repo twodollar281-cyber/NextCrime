@@ -59,7 +59,11 @@ namespace NextCrime.Editor
             EditorBuildSettings.scenes=scenes.ToArray();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("NEXTCRIME_STORY_SCENE_READY chapters=30 contacts=5 traffic=4");
+            int trafficCount=world.GetComponentsInChildren<VehicleEnterExitController>(true).Length;
+            int pedestrianCount=world.GetComponentsInChildren<AmbientPedestrianAI>(true).Length;
+            if(trafficCount!=4)throw new Exception("Story scene traffic validation failed. Expected 4 vehicles, found "+trafficCount);
+            if(pedestrianCount<19)throw new Exception("Story scene pedestrian validation failed. Expected at least 19 pedestrians, found "+pedestrianCount);
+            Debug.Log("NEXTCRIME_STORY_SCENE_READY chapters=30 contacts=5 traffic="+trafficCount+" pedestrians="+pedestrianCount+" navmesh=baked");
         }
 
         private static void ConfigureLighting()
@@ -268,7 +272,7 @@ namespace NextCrime.Editor
             for(int i=0;i<names.Length;i++)
             {
                 var asset=AssetDatabase.LoadAssetAtPath<GameObject>(VehicleFolder+"/"+names[i]);
-                if(asset==null){Debug.LogWarning("Vehicle asset missing: "+names[i]);continue;}
+                if(asset==null)throw new Exception("Required traffic vehicle asset missing: "+VehicleFolder+"/"+names[i]);
                 var car=PrefabUtility.InstantiatePrefab(asset) as GameObject;
                 if(car==null)car=UnityEngine.Object.Instantiate(asset);
                 car.name="NextCrime Vehicle | "+Path.GetFileNameWithoutExtension(names[i]);
