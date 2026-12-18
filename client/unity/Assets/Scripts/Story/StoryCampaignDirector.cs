@@ -373,6 +373,8 @@ namespace NextCrime.Story
         private Renderer[] cachedRenderers;
         private Collider markerCollider;
         private bool lastVisible=true;
+        public bool IsActiveObjective => !activated && markerCollider != null && markerCollider.enabled;
+        public Vector3 WorldPosition => transform.position;
         private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();markerCollider=GetComponent<Collider>();}
         public void Configure(string missionId,int amount=1){requiredMissionId=missionId;progressAmount=Mathf.Max(1,amount);}
         public static void ResetMission(string missionId)
