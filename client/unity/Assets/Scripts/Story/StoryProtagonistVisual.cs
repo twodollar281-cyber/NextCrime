@@ -62,7 +62,7 @@ namespace NextCrime.Story
             if(name.Contains("Sleeve"))
                 Part(name+" Hand",PrimitiveType.Sphere,pivot,new Vector3(0,-.72f,.01f),new Vector3(.19f,.18f,.18f),skin);
             else
-                Part(name+" Shoe",PrimitiveType.Cube,pivot,new Vector3(0,-.75f,.14f),new Vector3(.30f,.15f,.46f),footwear);
+                Part(name+" Shoe",PrimitiveType.Cube,pivot,new Vector3(0,-.60f,.14f),new Vector3(.30f,.15f,.46f),footwear);
             return pivot;
         }
 
