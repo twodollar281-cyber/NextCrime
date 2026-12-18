@@ -2,6 +2,7 @@
 """Fast source-level guardrails; this is not a substitute for Unity compilation."""
 from pathlib import Path
 import ast
+import json
 import re
 import sys
 from tree_sitter_languages import get_parser
@@ -180,6 +181,28 @@ for token in ("contents: write", "Generate original vehicle catalogue for Unity"
         raise SystemExit(f"Generated asset publishing workflow missing integration marker: {token}")
 
 project_version = (ROOT / "client/unity/ProjectSettings/ProjectVersion.txt").read_text()
+manifest = json.loads((ROOT / "client/unity/Packages/manifest.json").read_text())
+urp_version = manifest.get("dependencies", {}).get("com.unity.render-pipelines.universal")
+if urp_version != "17.5.0":
+    raise SystemExit(f"Unity 6000.6 requires the pinned URP 17.5.0 package; found {urp_version!r}.")
+for config_file, markers in {
+    "Editor/NextCrimeProjectSettingsBootstrap.cs": (
+        "ExecuteMenuItem", "GraphicsSettings.defaultRenderPipeline",
+        "QualitySettings.renderPipeline", "ManagedStrippingLevel.Low",
+        "AndroidArchitecture.ARM64", "OpenGLES3",
+    ),
+    "Editor/NextCrimeProjectSettingsBuildGuard.cs": (
+        "NEXTCRIME_URP_NOT_ACTIVE", "NEXTCRIME_URP_QUALITY_MISSING",
+        "NEXTCRIME_GRAPHICS_API_INVALID",
+    ),
+}.items():
+    path = ASSETS / config_file
+    if not path.is_file():
+        raise SystemExit(f"Required deterministic Unity configuration source missing: {config_file}")
+    source_text = path.read_text()
+    missing = [marker for marker in markers if marker not in source_text]
+    if missing:
+        raise SystemExit(f"{config_file} missing configuration guard markers: {missing}")
 workflow = (ROOT / ".github/workflows/story-android-build.yml").read_text()
 version_match = re.search(r"unityVersion:\s*([0-9.]+f[0-9]+)", workflow)
 project_match = re.search(r"m_EditorVersion:\s*([0-9.]+f[0-9]+)", project_version)
