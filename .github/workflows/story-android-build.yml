@@ -78,6 +78,28 @@ jobs:
           allowDirtyBuild: true
           customParameters: -nographics -logFile -
 
+      - name: Verify Unity Android player data inside APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="client/unity/Build/NextCrime-Story.apk"
+          test -s "$APK"
+          echo "APK_SIZE_BYTES=$(stat -c '%s' "$APK")"
+          # A truncated/corrupt APK can still be uploaded as a workflow artifact.
+          unzip -t "$APK"
+          unzip -Z1 "$APK" > "$RUNNER_TEMP/nextcrime-apk-entries.txt"
+          for required in \
+            "assets/bin/Data/level0" \
+            "assets/bin/Data/globalgamemanagers" \
+            "lib/arm64-v8a/libunity.so" \
+            "lib/arm64-v8a/libil2cpp.so"; do
+            if ! grep -Fxq "$required" "$RUNNER_TEMP/nextcrime-apk-entries.txt"; then
+              echo "::error::APK is missing required Unity runtime entry: $required"
+              exit 1
+            fi
+          done
+          sha256sum "$APK"
+
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
