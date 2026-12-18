@@ -62,12 +62,18 @@ fn account_auth_response(body: &[u8], register: bool) -> (String, String) {
             })
             .to_string(),
         ),
-        Err(message) if message == "invalid_username_or_password" =>
-            json_response("401 Unauthorized", serde_json::json!({"error":message}).to_string()),
-        Err(message) if message == "username_already_taken" =>
-            json_response("409 Conflict", serde_json::json!({"error":message}).to_string()),
-        Err(message) =>
-            json_response("400 Bad Request", serde_json::json!({"error":message}).to_string()),
+        Err(message) if message == "invalid_username_or_password" => json_response(
+            "401 Unauthorized",
+            serde_json::json!({"error":message}).to_string(),
+        ),
+        Err(message) if message == "username_already_taken" => json_response(
+            "409 Conflict",
+            serde_json::json!({"error":message}).to_string(),
+        ),
+        Err(message) => json_response(
+            "400 Bad Request",
+            serde_json::json!({"error":message}).to_string(),
+        ),
     }
 }
 
