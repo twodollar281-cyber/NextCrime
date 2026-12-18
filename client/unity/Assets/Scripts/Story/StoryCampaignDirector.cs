@@ -12,6 +12,8 @@ namespace NextCrime.Story
         public string title;
         [TextArea] public string briefing;
         public string objective;
+        public string[] objectiveSteps;
+        public string[] objectiveKinds;
         public int requiredObjectives = 1;
         public int estimatedMinutes = 20;
         public string protagonistId;
@@ -246,7 +248,10 @@ namespace NextCrime.Story
         {
             if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             if (objectiveText != null)
-                objectiveText.text = "OBJECTIVE  " + CurrentMission.objective + "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
+                objectiveText.text = "OBJECTIVE  " +
+                    (CurrentMission.objectiveSteps != null && save.objectiveProgress < CurrentMission.objectiveSteps.Length
+                        ? CurrentMission.objectiveSteps[save.objectiveProgress] : CurrentMission.objective) +
+                    "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
             if (objectiveProgressFill != null)
                 objectiveProgressFill.fillAmount = CurrentMission.requiredObjectives <= 0 ? 1f :
                     Mathf.Clamp01((float)save.objectiveProgress / CurrentMission.requiredObjectives);
@@ -369,37 +374,121 @@ namespace NextCrime.Story
         [SerializeField] private int progressAmount = 1;
         [SerializeField] private bool oneShot = true;
         [SerializeField] private string requiredMissionId;
+        [SerializeField] private string objectiveKind = "REACH";
+        [SerializeField] private float holdSeconds = 12f;
         private bool activated;
+        private bool playerInside;
+        private float holdTimer;
         private Renderer[] cachedRenderers;
         private Collider markerCollider;
         private bool lastVisible=true;
         public bool IsActiveObjective => !activated && markerCollider != null && markerCollider.enabled;
         public Vector3 WorldPosition => transform.position;
         private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();markerCollider=GetComponent<Collider>();}
-        public void Configure(string missionId,int amount=1){requiredMissionId=missionId;progressAmount=Mathf.Max(1,amount);}
+        public void Configure(string missionId,int amount=1,string kind="REACH")
+        {
+            requiredMissionId=missionId;
+            progressAmount=Mathf.Max(1,amount);
+            objectiveKind=string.IsNullOrEmpty(kind)?"REACH":kind.ToUpperInvariant();
+        }
         public static void ResetMission(string missionId)
         {
             foreach(var trigger in FindObjectsOfType<StoryObjectiveTrigger>(true))
-                if(trigger.requiredMissionId==missionId)trigger.activated=false;
+                if(trigger.requiredMissionId==missionId){trigger.activated=false;trigger.holdTimer=0f;}
+            foreach(var target in FindObjectsOfType<StoryMissionTarget>(true))
+                if(target.RequiredMissionId==missionId)target.ResetTarget();
+        }
+        private bool IsCurrentMission()
+        {
+            var director=StoryCampaignDirector.Instance;
+            return StoryModeSession.Started && director!=null &&
+                director.CurrentMissionId==requiredMissionId && !activated;
         }
         private void Update()
         {
-            var director=StoryCampaignDirector.Instance;
-            bool current=StoryModeSession.Started && director!=null && director.CurrentMissionId==requiredMissionId && !activated;
-            if(current==lastVisible)return;
-            lastVisible=current;
-            foreach(var renderer in cachedRenderers)renderer.enabled=current;
-            if(markerCollider!=null)markerCollider.enabled=current;
+            bool current=IsCurrentMission();
+            if(current!=lastVisible)
+            {
+                lastVisible=current;
+                foreach(var renderer in cachedRenderers)renderer.enabled=current;
+                if(markerCollider!=null)markerCollider.enabled=current;
+            }
+            if(!current||objectiveKind!="DEFEND"||!playerInside)return;
+            holdTimer+=Time.deltaTime;
+            if(holdTimer>=holdSeconds)CompleteObjective();
         }
         private void OnTriggerEnter(Collider other)
         {
-            if (!StoryModeSession.Started || activated || !other.CompareTag("Player")) return;
-            var director = StoryCampaignDirector.Instance;
-            if (director == null) return;
-            if (!string.IsNullOrEmpty(requiredMissionId) && director.CurrentMissionId != requiredMissionId) return;
-            activated = oneShot;
-            director.AddObjectiveProgress(progressAmount);
+            if(!IsCurrentMission())return;
+            if(other.CompareTag("Player"))
+            {
+                playerInside=true;
+                if(objectiveKind=="REACH"||objectiveKind=="COLLECT")CompleteObjective();
+                else if(objectiveKind=="DEFEND")holdTimer=0f;
+            }
+            if(objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")
+            {
+                var vehicle=other.GetComponentInParent<NextCrime.Vehicles.ArcadeVehicleDriveController>();
+                if(vehicle!=null)CompleteObjective();
+            }
         }
+        private void OnTriggerStay(Collider other)
+        {
+            if(!IsCurrentMission())return;
+            if(objectiveKind=="INTERACT"&&other.CompareTag("Player")&&
+                (Input.GetKeyDown(KeyCode.F)||AndroidMobileInput.ConsumeInteract()))
+                CompleteObjective();
+            if(objectiveKind=="DEFEND"&&other.CompareTag("Player"))playerInside=true;
+            if(objectiveKind=="DRIVE"||objectiveKind=="ESCAPE")
+            {
+                var vehicle=other.GetComponentInParent<NextCrime.Vehicles.ArcadeVehicleDriveController>();
+                if(vehicle!=null)CompleteObjective();
+            }
+        }
+        private void OnTriggerExit(Collider other)
+        {
+            if(other.CompareTag("Player")){playerInside=false;if(objectiveKind=="DEFEND")holdTimer=0f;}
+        }
+        public void CompleteObjective()
+        {
+            if(activated||!IsCurrentMission())return;
+            activated=oneShot;
+            var director=StoryCampaignDirector.Instance;
+            if(director!=null)director.AddObjectiveProgress(progressAmount);
+        }
+    }
+
+    /// <summary>Mission-scoped hostile target; defeating it advances the active objective.</summary>
+    public sealed class StoryMissionTarget : MonoBehaviour
+    {
+        [SerializeField] private string requiredMissionId;
+        private Renderer[] renderers;
+        private Collider[] colliders;
+        private bool defeated;
+        private bool visible;
+        public string RequiredMissionId=>requiredMissionId;
+        public void Configure(string missionId){requiredMissionId=missionId;}
+        private void Awake(){renderers=GetComponentsInChildren<Renderer>(true);colliders=GetComponentsInChildren<Collider>(true);}
+        private void Update()
+        {
+            var director=StoryCampaignDirector.Instance;
+            bool active=!defeated&&StoryModeSession.Started&&director!=null&&director.CurrentMissionId==requiredMissionId;
+            if(active==visible)return;
+            visible=active;
+            foreach(var renderer in renderers)renderer.enabled=active;
+            foreach(var collider in colliders)collider.enabled=active;
+        }
+        public void OnDefeated(GameObject source)
+        {
+            if(defeated)return;
+            var director=StoryCampaignDirector.Instance;
+            if(director==null||!StoryModeSession.Started||director.CurrentMissionId!=requiredMissionId)return;
+            defeated=true;
+            foreach(var renderer in renderers)renderer.enabled=false;
+            foreach(var collider in colliders)collider.enabled=false;
+            director.AddObjectiveProgress();
+        }
+        public void ResetTarget(){defeated=false;}
     }
 
     [DefaultExecutionOrder(-100)]
