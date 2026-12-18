@@ -95,6 +95,11 @@ fn allow_auth_attempt(address: IpAddr) -> bool {
         return false;
     }
     history.push_back(now);
+    if attempts.len() > 4096 {
+        attempts.retain(|_, recent| {
+            recent.back().is_some_and(|time| now.duration_since(*time) <= Duration::from_secs(60))
+        });
+    }
     true
 }
 
@@ -115,6 +120,7 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     let method = request_parts.next().unwrap_or("");
     let path = request_parts.next().unwrap_or("/");
     let mut content_length = 0usize;
+    let mut forwarded_for: Option<IpAddr> = None;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line)? == 0 || line == "\r\n" || line == "\n" {
@@ -123,6 +129,11 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
                 content_length = value.trim().parse().unwrap_or(usize::MAX);
+            } else if name.eq_ignore_ascii_case("x-forwarded-for") {
+                forwarded_for = value
+                    .split(',')
+                    .next()
+                    .and_then(|candidate| candidate.trim().parse::<IpAddr>().ok());
             }
         }
     }
@@ -146,7 +157,15 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
 
     if method == "POST" && (path == "/auth/register" || path == "/auth/login") {
         let peer_ip = stream.peer_addr()?.ip();
-        if !allow_auth_attempt(peer_ip) {
+        let trust_proxy = std::env::var("NEXTCRIME_TRUST_PROXY")
+            .map(|value| value.eq_ignore_ascii_case("true"))
+            .unwrap_or(false);
+        let rate_limit_ip = if trust_proxy {
+            forwarded_for.unwrap_or(peer_ip)
+        } else {
+            peer_ip
+        };
+        if !allow_auth_attempt(rate_limit_ip) {
             return write_response(
                 &mut stream,
                 "429 Too Many Requests",
