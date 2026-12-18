@@ -63,7 +63,7 @@ namespace NextCrime.Editor
             AssetDatabase.Refresh();
             int trafficCount=world.GetComponentsInChildren<VehicleEnterExitController>(true).Length;
             int pedestrianCount=world.GetComponentsInChildren<AmbientPedestrianAI>(true).Length;
-            if(trafficCount!=4)throw new Exception("Story scene traffic validation failed. Expected 4 vehicles, found "+trafficCount);
+            if(trafficCount!=8)throw new Exception("Story scene traffic validation failed. Expected 8 vehicles, found "+trafficCount);
             if(pedestrianCount<19)throw new Exception("Story scene pedestrian validation failed. Expected at least 19 pedestrians, found "+pedestrianCount);
             Debug.Log("NEXTCRIME_STORY_SCENE_READY chapters=30 contacts=5 traffic="+trafficCount+" pedestrians="+pedestrianCount+" navmesh=baked");
         }
@@ -266,8 +266,14 @@ namespace NextCrime.Editor
 
         private static void BuildTraffic(Transform parent)
         {
-            var names=new[]{"police_suv.fbx","luxury_sports_coupe.fbx","performance_sedan.fbx","urban_suv.fbx"};
-            var routePositions=new[]{new Vector3(-60,0,-60),new Vector3(-60,0,60),new Vector3(60,0,60),new Vector3(60,0,-60)};
+            var names=new[]{
+                "police_suv.fbx","luxury_sports_coupe.fbx","performance_sedan.fbx","urban_suv.fbx",
+                "police_interceptor_sedan.fbx","hypercar.fbx","police_motorcycle_i.fbx","street_sport_bike.fbx"
+            };
+            var routePositions=new[]{
+                new Vector3(-60,0,-60),new Vector3(0,0,-60),new Vector3(60,0,-60),new Vector3(60,0,0),
+                new Vector3(60,0,60),new Vector3(0,0,60),new Vector3(-60,0,60),new Vector3(-60,0,0)
+            };
             var waypoints=new Transform[routePositions.Length];
             for(int i=0;i<routePositions.Length;i++)
             {
@@ -286,19 +292,22 @@ namespace NextCrime.Editor
                 // Generated Blender vehicles face local +X; align that nose with the route direction.
                 car.transform.rotation=Quaternion.LookRotation(routePositions[(i+1)%routePositions.Length]-routePositions[i],Vector3.up)*Quaternion.Euler(0f,-90f,0f);
                 car.transform.localScale=Vector3.one;
+                bool bike=names[i].Contains("bike")||names[i].Contains("motorcycle");
                 var body=car.GetComponent<Rigidbody>();if(body==null)body=car.AddComponent<Rigidbody>();
-                body.mass=1350;body.centerOfMass=new Vector3(0,-.35f,0);
+                body.mass=bike?240f:1350f;body.centerOfMass=bike?new Vector3(0,-.22f,0):new Vector3(0,-.35f,0);
                 var collider=car.GetComponent<Collider>();
                 if(collider==null)
                 {
-                    var box=car.AddComponent<BoxCollider>();box.center=new Vector3(0,.72f,0);box.size=new Vector3(2.1f,1.45f,4.7f);
+                    var box=car.AddComponent<BoxCollider>();
+                    box.center=bike?new Vector3(0,.9f,0):new Vector3(0,.72f,0);
+                    box.size=bike?new Vector3(2.6f,1.6f,.85f):new Vector3(4.7f,1.45f,2.1f);
                 }
                 var seat=new GameObject("NC_DRIVER_SEAT");seat.transform.SetParent(car.transform,false);
-                seat.transform.localPosition=new Vector3(.42f,1.43f,-.43f);
+                seat.transform.localPosition=bike?new Vector3(.12f,1.05f,0f):new Vector3(.42f,1.43f,-.43f);
                 var exit=new GameObject("NC_EXIT_POINT");exit.transform.SetParent(car.transform,false);
-                exit.transform.localPosition=seat.transform.localPosition+new Vector3(0f,-1.1f,-1.35f);
+                exit.transform.localPosition=seat.transform.localPosition+(bike?new Vector3(0f,-.85f,-.85f):new Vector3(0f,-1.1f,-1.35f));
                 var camera=new GameObject("NC_SEATED_CAMERA");camera.transform.SetParent(car.transform,false);
-                camera.transform.localPosition=seat.transform.localPosition+new Vector3(-1.1f,.72f,0f);
+                camera.transform.localPosition=seat.transform.localPosition+(bike?new Vector3(-.85f,.65f,0f):new Vector3(-1.1f,.72f,0f));
                 var driverFacing=Quaternion.LookRotation(Vector3.right,Vector3.up);
                 seat.transform.localRotation=driverFacing;
                 exit.transform.localRotation=driverFacing;
