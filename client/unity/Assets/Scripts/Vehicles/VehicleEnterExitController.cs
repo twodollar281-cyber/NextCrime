@@ -138,7 +138,11 @@ namespace NextCrime.Vehicles
             player.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
             if (characterController != null) characterController.enabled = true;
             if (playerMovement != null) playerMovement.enabled = true;
-            if (followCamera != null) followCamera.enabled = true;
+            if (followCamera != null)
+            {
+                followCamera.SetTarget(player);
+                followCamera.enabled = true;
+            }
             if (combatController != null) combatController.enabled = true;
             if(vehicleDrive!=null)vehicleDrive.enabled=false;
             if (playerAnimator != null && !string.IsNullOrEmpty(exitTrigger)) playerAnimator.SetTrigger(exitTrigger);
