@@ -344,6 +344,7 @@ mod tests {
         payload.extend_from_slice(&movement.x.to_le_bytes());
         payload.extend_from_slice(&movement.y.to_le_bytes());
         payload.extend_from_slice(&movement.z.to_le_bytes());
+        payload.extend_from_slice(&0.0_f32.to_le_bytes());
         let input = encode_packet(INPUT, player_a_id, 1, &payload).unwrap();
         client_a.send_to(&input, server_address).await.unwrap();
 
@@ -421,6 +422,7 @@ mod tests {
             f32::NAN.to_le_bytes(),
             0.0_f32.to_le_bytes(),
             0.0_f32.to_le_bytes(),
+            0.0_f32.to_le_bytes(),
         ]
         .concat();
         assert!(decode_movement(&payload).is_none());
@@ -428,7 +430,7 @@ mod tests {
 
     #[test]
     fn snapshot_batch_respects_datagram_limit() {
-        assert_eq!(MAX_SNAPSHOT_RECORDS, 58);
+        assert_eq!(MAX_SNAPSHOT_RECORDS, 49);
         let max_payload = vec![0_u8; MAX_SNAPSHOT_RECORDS * SNAPSHOT_BYTES];
         let oversized_payload = vec![0_u8; (MAX_SNAPSHOT_RECORDS + 1) * SNAPSHOT_BYTES];
         assert!(encode_packet(SNAPSHOT, 1, 1, &max_payload).is_some());
@@ -444,10 +446,12 @@ mod tests {
                 y: 2.0,
                 z: 3.0,
             },
+            90.0,
         );
         assert_eq!(u64::from_le_bytes(payload[..8].try_into().unwrap()), 9);
         assert_eq!(f32::from_le_bytes(payload[8..12].try_into().unwrap()), 1.0);
         assert_eq!(f32::from_le_bytes(payload[12..16].try_into().unwrap()), 2.0);
         assert_eq!(f32::from_le_bytes(payload[16..20].try_into().unwrap()), 3.0);
+        assert_eq!(f32::from_le_bytes(payload[20..24].try_into().unwrap()), 90.0);
     }
 }
