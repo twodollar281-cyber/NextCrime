@@ -60,6 +60,7 @@ namespace NextCrime.Presentation
                 Object.DontDestroyOnLoad(cinematic);
                 cinematic.AddComponent<NextCrimeOpeningSequence>();
             }
+            NextCrimeMainMenu.Ensure();
         }
         private static void WireVehicle(VehicleEnterExitController enter)
         {
