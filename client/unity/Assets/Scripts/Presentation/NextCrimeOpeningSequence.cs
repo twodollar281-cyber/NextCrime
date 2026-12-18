@@ -68,6 +68,7 @@ namespace NextCrime.Presentation
             if(follow!=null)follow.enabled=true;
             if(player!=null&&follow!=null)follow.SetTarget(player);
             if(group!=null)Destroy(group.gameObject);
+            NextCrime.Story.NextCrimeMainMenu.Ensure().Show();
             Destroy(this);
         }
     }
