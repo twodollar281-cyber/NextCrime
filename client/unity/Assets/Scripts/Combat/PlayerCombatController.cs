@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using NextCrime;
+using NextCrime.Audio;
 
 namespace NextCrime.Combat
 {
@@ -38,6 +39,7 @@ namespace NextCrime.Combat
             nextShot=Time.time+1f/Mathf.Max(1f,fireRate);
             if(ammo<=0){if(reserveAmmo>0)StartCoroutine(Reload());return;}
             ammo--;
+            if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.PlayGunshot(muzzle!=null?muzzle.position:transform.position);
             Vector3 origin=aimCamera.transform.position;
             Vector3 direction=aimCamera.transform.forward;
             var hits=Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore);
@@ -60,7 +62,9 @@ namespace NextCrime.Combat
         private IEnumerator Reload()
         {
             if(reloading||ammo==magazineSize||reserveAmmo<=0)yield break;
-            reloading=true;yield return new WaitForSeconds(reloadSeconds);
+            reloading=true;
+            if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.PlayReload(transform.position);
+            yield return new WaitForSeconds(reloadSeconds);
             int needed=magazineSize-ammo;int loaded=Mathf.Min(needed,reserveAmmo);
             ammo+=loaded;reserveAmmo-=loaded;reloading=false;
         }
