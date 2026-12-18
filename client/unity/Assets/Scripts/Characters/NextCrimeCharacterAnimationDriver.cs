@@ -13,6 +13,8 @@ namespace NextCrime.Story
         private Quaternion lThighRest, lCalfRest, rThighRest, rCalfRest;
         private Vector3 chestPosition;
         private float gait, footstepTimer;
+        private Vector3 lastPosition;
+        private bool hasLastPosition;
         private bool initialized;
 
         public void Initialize()
@@ -61,6 +63,12 @@ namespace NextCrime.Story
         {
             if(!initialized||!enabled)return;
             float speed=controller!=null?controller.velocity.magnitude:0f;
+            if(controller==null)
+            {
+                if(hasLastPosition&&Time.deltaTime>0f)speed=(transform.position-lastPosition).magnitude/Time.deltaTime;
+                lastPosition=transform.position;
+                hasLastPosition=true;
+            }
             float weight=Mathf.Clamp01(speed/2.5f);
             gait+=Time.deltaTime*Mathf.Lerp(1.5f,8.2f,weight);
             float swing=Mathf.Sin(gait)*34f*weight;
