@@ -82,6 +82,8 @@ integration_checks = {
         "CycleGraphicsQuality", "graphicsStatus", "ResetHudLayout",
         "CycleCameraSensitivity", "CycleAudioVolume", "MOVE JOYSTICK",
         "UpdateMissionWaypoint", "missionWaypoint", "waypointRefresh",
+        "new Vector2(300,300)", "movementJoystick.SetActive(!value)",
+        "AndroidMobileInput.Move=Vector2.zero",
     ),
     "Story/NextCrimeMainMenu.cs": (
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
