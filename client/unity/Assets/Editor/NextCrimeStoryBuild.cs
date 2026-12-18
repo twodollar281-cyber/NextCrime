@@ -266,7 +266,7 @@ namespace NextCrime.Editor
                 var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints);
                 var driver=CreateHumanoid("NPC Driver "+(i+1),car.transform.position,new Color(.12f,.16f,.2f),parent);
                 driver.transform.SetParent(seat.transform,false);driver.transform.localPosition=Vector3.zero;
-                var agent=driver.AddComponent<NavMeshAgent>();agent.enabled=false;
+                var agent=driver.AddComponent<NavMeshAgent>();agent.baseOffset=-.9f;agent.speed=1.8f;agent.enabled=false;
                 var occupant=car.AddComponent<VehicleNpcDriverSeat>();
                 occupant.Configure(driver.transform,seat.transform,exit.transform);
             }
