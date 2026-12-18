@@ -43,6 +43,7 @@ namespace NextCrime
 
         private void Awake()
         {
+            AudioListener.volume=PlayerPrefs.GetFloat("NextCrime.Audio.Volume",1f);
             if(forceLandscape) Screen.orientation=ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout=SleepTimeout.NeverSleep;
             enableHaptics=PlayerPrefs.GetInt("NextCrime.Haptics",1)==1;
@@ -135,6 +136,8 @@ namespace NextCrime
             CirclePanel("Movement joystick | thumb core",center,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(62,62),new Color(.32f,.76f,1f,.78f));
             var joy=stick.gameObject.AddComponent<AndroidJoystick>();
             joy.Initialize(stick,center);
+            var joystickDrag=stick.gameObject.AddComponent<AndroidHudDraggable>();
+            joystickDrag.Initialize(stick,"MOVE JOYSTICK");
             Label("MOVE",stick,new Vector2(.5f,0),new Vector2(0,14),Vector2.zero,13,new Color(.72f,.84f,.94f),TextAnchor.MiddleCenter);
             // Transparent right-side swipe area controls camera without blocking buttons.
             var look=MakeRect("Camera swipe area",root);
@@ -180,7 +183,10 @@ namespace NextCrime
             AddOverlayButton(settingsPanel.transform,"HUD SIZE  •  tap to cycle",CycleHudScale);
             AddOverlayButton(settingsPanel.transform,"GRAPHICS QUALITY  •  cycle preset",CycleGraphicsQuality);
             AddOverlayButton(settingsPanel.transform,"EDIT HUD  •  drag controls",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
+            AddOverlayButton(settingsPanel.transform,"CAMERA SENSITIVITY  •  cycle",CycleCameraSensitivity);
+            AddOverlayButton(settingsPanel.transform,"AUDIO VOLUME  •  cycle",CycleAudioVolume);
             AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();});
+            AddOverlayButton(settingsPanel.transform,"RESET HUD LAYOUT",ResetHudLayout);
             AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);if(settingsReturnToPhone)phonePanel.SetActive(true);else pausePanel.SetActive(true);});
             graphicsStatus=Label("GRAPHICS / AUTO",settingsPanel.transform,new Vector2(.5f,.08f),Vector2.zero,new Vector2(420,32),14,new Color(.48f,.76f,.96f),TextAnchor.MiddleCenter);
             var qualityDirector=FindObjectOfType<NextCrimeVisualQualityDirector>();
@@ -235,6 +241,28 @@ namespace NextCrime
             bool show=!pausePanel.activeSelf;pausePanel.SetActive(show);
             Time.timeScale=show?0f:1f;
         }
+        private void CycleCameraSensitivity()
+        {
+            var camera=FindObjectOfType<PrototypeFollowCamera>();
+            if(camera!=null)camera.CycleTouchSensitivity();
+        }
+
+        private void CycleAudioVolume()
+        {
+            float current=PlayerPrefs.GetFloat("NextCrime.Audio.Volume",1f);
+            float next=current>.85f?.65f:(current>.5f?.35f:1f);
+            PlayerPrefs.SetFloat("NextCrime.Audio.Volume",next);
+            PlayerPrefs.Save();
+            AudioListener.volume=next;
+            if(graphicsStatus!=null)graphicsStatus.text="AUDIO / "+Mathf.RoundToInt(next*100f)+"%";
+        }
+
+        private void ResetHudLayout()
+        {
+            foreach(var draggable in FindObjectsOfType<AndroidHudDraggable>())
+                draggable.ResetPosition();
+        }
+
         private void CycleGraphicsQuality()
         {
             var director=FindObjectOfType<NextCrimeVisualQualityDirector>();
@@ -367,7 +395,7 @@ namespace NextCrime
         public void OnPointerDown(PointerEventData e){OnDrag(e);}
         public void OnDrag(PointerEventData e)
         {
-            if(area==null)return;RectTransformUtility.ScreenPointToLocalPointInRectangle(area,e.position,e.pressEventCamera,out var p);
+            if(area==null||AndroidHudDraggable.EditMode)return;RectTransformUtility.ScreenPointToLocalPointInRectangle(area,e.position,e.pressEventCamera,out var p);
             origin=Vector2.zero;Vector2 v=Vector2.ClampMagnitude(p-origin,radius);thumb.anchoredPosition=v;
             AndroidMobileInput.Move=v/radius;
         }
@@ -403,14 +431,23 @@ namespace NextCrime
     {
         public static bool EditMode { get; set; }
         private RectTransform rect;
+        private Vector2 defaultPosition;
         private string saveKey;
         public void Initialize(RectTransform target,string key)
         {
-            rect=target;saveKey="NextCrime.HUD."+target.parent.name+"."+key;
+            rect=target;defaultPosition=target.anchoredPosition;saveKey="NextCrime.HUD."+target.parent.name+"."+key;
             if(PlayerPrefs.HasKey(saveKey+"X"))
                 rect.anchoredPosition=new Vector2(PlayerPrefs.GetFloat(saveKey+"X"),PlayerPrefs.GetFloat(saveKey+"Y"));
         }
         public void OnBeginDrag(PointerEventData eventData){}
+        public void ResetPosition()
+        {
+            if(rect==null)return;
+            rect.anchoredPosition=defaultPosition;
+            PlayerPrefs.DeleteKey(saveKey+"X");
+            PlayerPrefs.DeleteKey(saveKey+"Y");
+            PlayerPrefs.Save();
+        }
         public void OnDrag(PointerEventData eventData)
         {
             if(!EditMode||rect==null)return;
