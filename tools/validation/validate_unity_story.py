@@ -241,11 +241,11 @@ for relative_path, tokens in feature_checks.items():
 server_auth = (ROOT / "server/crates/game-server/src/auth.rs").read_text()
 server_main = (ROOT / "server/crates/game-server/src/main.rs").read_text()
 server_network = (ROOT / "server/crates/game-server/src/network.rs").read_text()
-for token in ("Argon2", "register_account", "login_account", "verify_guest_ticket"):
+for token in ("Argon2", "register_account", "login_account", "verify_account_ticket"):
     if token not in server_auth:
         raise SystemExit(f"Server authentication missing marker: {token}")
 for token in ("/auth/register", "/auth/login", "NEXTCRIME_AUTH_SECRET"):
     if token not in server_main:
         raise SystemExit(f"Server HTTP auth route missing marker: {token}")
-if "verify_guest_ticket" not in server_network:
+if "verify_account_ticket" not in server_network:
     raise SystemExit("UDP server is not validating signed account tickets.")
