@@ -1,5 +1,7 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -64,6 +66,42 @@ namespace NextCrime.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("NEXTCRIME_BUILD_SCENE_CONFIGURED: " + ScenePath);
+        }
+    }
+
+    /// <summary>Builds the authored city/NPC/traffic scene automatically when generated FBX assets are present.</summary>
+    public sealed class NextCrimeStoryScenePreprocessor : IPreprocessBuildWithReport
+    {
+        private const string CityPath="Assets/Art/Environment/Generated/nextcrime-city-assets.fbx";
+        private const string VehicleFolder="Assets/Art/Vehicles/Generated";
+        private static readonly string[] RequiredVehicles =
+        {
+            "police_suv.fbx",
+            "luxury_sports_coupe.fbx",
+            "performance_sedan.fbx",
+            "urban_suv.fbx"
+        };
+
+        public int callbackOrder => -1000;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if(report.summary.platform!=BuildTarget.Android)return;
+            var city=AssetDatabase.LoadAssetAtPath<GameObject>(CityPath);
+            if(city==null)return;
+
+            foreach(var vehicle in RequiredVehicles)
+            {
+                var asset=AssetDatabase.LoadAssetAtPath<GameObject>(VehicleFolder+"/"+vehicle);
+                if(asset==null)
+                    throw new BuildFailedException("Generated city exists but required traffic asset is missing: "+vehicle);
+            }
+
+            if(!NextCrimeStoryBuild.ScenePreparedForCurrentEditorSession)
+            {
+                Debug.Log("NEXTCRIME_ANDROID_PREBUILD: generating authored city, NavMesh, contacts, pedestrians and traffic.");
+                NextCrimeStoryBuild.BuildStoryScene();
+            }
         }
     }
 }
