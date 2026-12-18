@@ -91,7 +91,7 @@ namespace NextCrime.Story
                     objective=Objectives[i],
                     requiredObjectives=(i%5==0)?2:1,
                     estimatedMinutes=20,
-                    protagonistId=(i%4==0||i%4==3)?"KAMRAN":"RAFI",
+                    protagonistId=(i%4==0||i%4==3)?"RAFI":"KAMRAN",
                     act="ACT "+(i/10+1)
                 };
             }
