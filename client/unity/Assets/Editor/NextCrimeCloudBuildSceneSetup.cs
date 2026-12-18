@@ -5,6 +5,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 
 namespace NextCrime.Editor
 {
@@ -91,6 +92,14 @@ namespace NextCrime.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.Android) return;
+
+            // Diagnostic compatibility baseline for Android devices: bypass Vulkan
+            // and use GLES3 explicitly. This project currently has no committed
+            // GraphicsSettings/PlayerSettings assets, so do not inherit editor defaults.
+            // The target POCO device reports OpenGL ES 3.2 support.
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+            Debug.Log("[NEXTCRIME_ANDROID_GRAPHICS] Explicit graphics API: " +
+                string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)));
 
             // Never allow a successful-looking Android build from the placeholder scene.
             // The complete Story scene requires the Blender-generated city and vehicle FBX files.
