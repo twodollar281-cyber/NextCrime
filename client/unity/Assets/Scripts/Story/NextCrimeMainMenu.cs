@@ -175,7 +175,7 @@ namespace NextCrime.Story
             MakeButton(multiplayerPanel.transform,"LOGIN",new Vector2(.5f,.07f),new Vector2(-190,0),new Vector2(190,54),new Color(.08f,.40f,.66f),()=>StartMultiplayer(false));
             MakeButton(multiplayerPanel.transform,"REGISTER",new Vector2(.5f,.07f),new Vector2(0,0),new Vector2(190,54),new Color(.08f,.28f,.40f),()=>StartMultiplayer(true));
             MakeButton(multiplayerPanel.transform,"DISCONNECT",new Vector2(.5f,.07f),new Vector2(190,0),new Vector2(190,54),new Color(.34f,.13f,.14f),DisconnectMultiplayer);
-            MakeButton(multiplayerPanel.transform,"BACK",new Vector2(.5f,.055f),Vector2.zero,new Vector2(250,52),new Color(.08f,.15f,.22f),()=>multiplayerPanel.SetActive(false));
+            MakeButton(multiplayerPanel.transform,"BACK",new Vector2(.5f,.025f),Vector2.zero,new Vector2(180,42),new Color(.08f,.15f,.22f),()=>multiplayerPanel.SetActive(false));
         }
 
         private InputField MakeInputField(Transform parent,Vector2 anchor,Vector2 size,string value,bool password=false)
