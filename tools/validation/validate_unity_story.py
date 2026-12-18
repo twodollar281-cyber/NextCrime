@@ -59,7 +59,7 @@ for filename, tokens in required.items():
 integration_checks = {
     "Presentation/NextCrimePresentationBootstrap.cs": (
         "EnsureWorld", "EnsureCharacterController", "PrototypeFollowCamera",
-        "EnsureStorySystems", "EnsureAndroidHud", "NextCrimeOpeningSequence",
+        "EnsureStorySystems", "EnsureAndroidHud", "NextCrimeOpeningSequence", "StaticBatchingUtility.Combine",
     ),
     "Android/AndroidGameHUD.cs": (
         "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
@@ -69,7 +69,7 @@ integration_checks = {
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
     ),
     "Presentation/NextCrimeVisualQualityDirector.cs": (
-        "CycleQualityPreset", "CurrentPresetLabel", "NextCrime.Graphics.Preset",
+        "CycleQualityPreset", "CurrentPresetLabel", "NextCrime.Graphics.Preset", "gpuMemoryUnknown",
     ),
     "Story/StoryCampaignDirector.cs": (
         "objectiveProgressFill", "fillAmount", "RetryFromCheckpoint",
