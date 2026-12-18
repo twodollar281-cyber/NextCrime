@@ -148,7 +148,8 @@ mod tests {
 
     #[test]
     fn ticket_rejects_modified_claims_and_wrong_secret() {
-        let token = issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
+        let token =
+            issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
         let changed = token.replace("Rafi_01", "Kamran");
         assert!(verify_guest_ticket(&changed, TEST_SECRET, 49_000).is_none());
         assert!(
