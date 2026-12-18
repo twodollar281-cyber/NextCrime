@@ -251,8 +251,11 @@ namespace NextCrime.Editor
                 exit.transform.localPosition=new Vector3(-1.65f,.15f,.15f);
                 var camera=new GameObject("NC_SEATED_CAMERA");camera.transform.SetParent(car.transform,false);
                 camera.transform.localPosition=new Vector3(0,1.65f,-.45f);
+                Transform driverDoor=null;
+                foreach(var child in car.GetComponentsInChildren<Transform>(true))
+                    if(child.name.ToUpperInvariant().Contains("DOOR_HINGE")&&child.name.ToLowerInvariant().Contains("left")){driverDoor=child;break;}
                 var enter=car.AddComponent<VehicleEnterExitController>();
-                enter.Configure(null,seat.transform,exit.transform,camera.transform);
+                enter.Configure(driverDoor,seat.transform,exit.transform,camera.transform);
                 var drive=car.AddComponent<ArcadeVehicleDriveController>();drive.enabled=false;
                 var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints);
                 var driver=CreateHumanoid("NPC Driver "+(i+1),car.transform.position,new Color(.12f,.16f,.2f),parent);
