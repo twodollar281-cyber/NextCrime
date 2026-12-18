@@ -27,6 +27,7 @@ namespace NextCrime.Story
                 choiceFlag="SIDEJOB_"+contact.ToString().ToUpperInvariant()
             });
             var sideMission=BuildSideMission(contact);
+            if(StorySideMissionDirector.Instance!=null)StorySideMissionDirector.Instance.RestoreMission(sideMission);
             interaction.Configure(displayName,lines.ToArray(),()=>
             {
                 if(PlayerPrefs.GetInt("NextCrime.Story.Choice.SIDEJOB_"+contact.ToString().ToUpperInvariant(),-1)==0 &&
