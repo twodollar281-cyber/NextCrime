@@ -50,12 +50,15 @@ pub struct InputCommand {
     pub sequence: u64,
     /// Desired movement direction, not a claimed position or velocity.
     pub movement: Vec3,
+    /// Desired facing angle in degrees around the vertical axis.
+    pub yaw: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlayerState {
     /// Position is authoritative and only changed by server simulation.
     pub position: Vec3,
+    pub yaw: f32,
     pub last_processed_sequence: Option<u64>,
 }
 
@@ -63,6 +66,7 @@ impl Default for PlayerState {
     fn default() -> Self {
         Self {
             position: Vec3::ZERO,
+            yaw: 0.0,
             last_processed_sequence: None,
         }
     }
@@ -72,6 +76,7 @@ impl Default for PlayerState {
 pub enum InputError {
     StaleSequence,
     NonFiniteMovement,
+    NonFiniteRotation,
     WorldBoundaryExceeded,
 }
 
@@ -87,6 +92,9 @@ impl PlayerState {
         }
         if !command.movement.is_finite() {
             return Err(InputError::NonFiniteMovement);
+        }
+        if !command.yaw.is_finite() {
+            return Err(InputError::NonFiniteRotation);
         }
 
         let direction = command.movement.normalized_or_zero();
@@ -106,6 +114,7 @@ impl PlayerState {
         }
 
         self.position = next_position;
+        self.yaw = command.yaw.rem_euclid(360.0);
         self.last_processed_sequence = Some(command.sequence);
         Ok(())
     }
@@ -119,6 +128,7 @@ mod tests {
         InputCommand {
             sequence,
             movement: Vec3 { x, y, z },
+            yaw: 0.0,
         }
     }
 
@@ -180,6 +190,25 @@ mod tests {
     }
 
     #[test]
+    fn player_rotation_is_normalized_and_server_authoritative() {
+        let mut player = PlayerState::default();
+        let mut input = command(1, 0.0, 0.0, 0.0);
+        input.yaw = 450.0;
+        player.apply_input(input).unwrap();
+        assert!((player.yaw - 90.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn non_finite_rotation_is_rejected_without_mutation() {
+        let mut player = PlayerState::default();
+        let mut input = command(1, 1.0, 0.0, 0.0);
+        input.yaw = f32::NAN;
+        assert_eq!(player.apply_input(input), Err(InputError::NonFiniteRotation));
+        assert_eq!(player.last_processed_sequence, None);
+        assert_eq!(player.position, Vec3::ZERO);
+    }
+
+    #[test]
     fn world_boundary_is_enforced() {
         let mut player = PlayerState {
             position: Vec3 {
@@ -187,6 +216,7 @@ mod tests {
                 y: 0.0,
                 z: 0.0,
             },
+            yaw: 0.0,
             last_processed_sequence: None,
         };
         assert_eq!(
