@@ -129,7 +129,7 @@ namespace NextCrime.Editor
                         var agent=guard.AddComponent<NavMeshAgent>();
                         agent.speed=2.7f;agent.angularSpeed=360f;agent.acceleration=12f;
                         agent.radius=.34f;agent.height=1.8f;agent.stoppingDistance=1.35f;
-                        guard.AddComponent<StoryMissionTarget>().Configure(campaign[i].id);
+                        guard.AddComponent<StoryMissionTarget>().Configure(campaign[i].id,step);
                         guard.AddComponent<StoryMissionGuardAI>();
                         continue;
                     }
@@ -145,7 +145,7 @@ namespace NextCrime.Editor
                     renderer.sharedMaterial=CreateEmissionMaterial("NC Objective "+i+" "+kind,objectiveColor);
                     var collider=marker.GetComponent<Collider>();collider.isTrigger=true;
                     var trigger=marker.AddComponent<StoryObjectiveTrigger>();
-                    trigger.Configure(campaign[i].id,1,kind);
+                    trigger.Configure(campaign[i].id,step,1,kind);
                     if(step==0)
                     {
                         var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
