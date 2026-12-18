@@ -36,6 +36,7 @@ namespace NextCrime.Vehicles
         private Quaternion cameraOriginalLocalRotation;
         private AndroidGameHUD hud;
         private VehicleNpcDriverSeat npcDriverSeat;
+        private ArcadeVehicleDriveController vehicleDrive;
 
         public void Configure(Transform hinge,Transform seat,Transform exit,Transform cameraPoint)
         {
@@ -48,6 +49,7 @@ namespace NextCrime.Vehicles
             if (driverDoorHinge != null) doorClosedRotation = driverDoorHinge.localRotation;
             hud=FindObjectOfType<AndroidGameHUD>();
             npcDriverSeat=GetComponent<VehicleNpcDriverSeat>();
+            vehicleDrive=GetComponent<ArcadeVehicleDriveController>();
         }
 
         private void Update()
@@ -84,6 +86,7 @@ namespace NextCrime.Vehicles
             busy = true;
             if(hud==null)hud=FindObjectOfType<AndroidGameHUD>();
             if(npcDriverSeat==null)npcDriverSeat=GetComponent<VehicleNpcDriverSeat>();
+            if(vehicleDrive==null)vehicleDrive=GetComponent<ArcadeVehicleDriveController>();
             if(npcDriverSeat!=null && npcDriverSeat.IsNpcDriving) yield return npcDriverSeat.VacateForPlayer();
             if (playerAnimator != null && !string.IsNullOrEmpty(enterTrigger)) playerAnimator.SetTrigger(enterTrigger);
             yield return RotateDoor(doorClosedRotation * Quaternion.Euler(0f, -doorOpenAngle, 0f));
@@ -108,6 +111,7 @@ namespace NextCrime.Vehicles
                 playerCamera.transform.SetParent(seatedCameraPoint, false);
             }
             yield return RotateDoor(doorClosedRotation);
+            if(vehicleDrive!=null)vehicleDrive.enabled=true;
             occupied = true;busy = false;
             if(hud!=null)hud.SwitchVehicleMode(true);
         }
@@ -136,6 +140,7 @@ namespace NextCrime.Vehicles
             if (playerMovement != null) playerMovement.enabled = true;
             if (followCamera != null) followCamera.enabled = true;
             if (combatController != null) combatController.enabled = true;
+            if(vehicleDrive!=null)vehicleDrive.enabled=false;
             if (playerAnimator != null && !string.IsNullOrEmpty(exitTrigger)) playerAnimator.SetTrigger(exitTrigger);
             yield return RotateDoor(doorClosedRotation);
             occupied = false;busy = false;
