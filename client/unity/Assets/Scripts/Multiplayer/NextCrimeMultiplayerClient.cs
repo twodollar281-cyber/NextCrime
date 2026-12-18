@@ -50,6 +50,7 @@ namespace NextCrime.Multiplayer
         private float lastServerPacketAt;
         private bool connecting;
         private bool connected;
+        private Coroutine connectionRoutine;
         private string accountPassword;
         private string authToken;
         private string authenticatedDisplayName = "Guest";
@@ -86,18 +87,20 @@ namespace NextCrime.Multiplayer
                 SetStatus("SERVER ADDRESS REQUIRED");
                 return;
             }
-            if (!authBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
-                !authBaseUrl.Contains("127.0.0.1") && !authBaseUrl.Contains("localhost"))
+            bool validUri = Uri.TryCreate(authBaseUrl, UriKind.Absolute, out var parsedUri);
+            bool localDevelopment = validUri && parsedUri.IsLoopback;
+            if (!validUri || (!string.Equals(parsedUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+                !localDevelopment))
             {
                 SetStatus("HTTPS REQUIRED FOR PUBLIC AUTH");
                 return;
             }
-            StartCoroutine(AuthenticateAndConnect(createAccount));
+            connecting = true;
+            connectionRoutine = StartCoroutine(AuthenticateAndConnect(createAccount));
         }
 
         private IEnumerator AuthenticateAndConnect(bool createAccount)
         {
-            connecting = true;
             SetStatus("AUTHENTICATING");
             var request = new AccountAuthRequest { username = SanitizeName(guestName), password = accountPassword };
             byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(request));
@@ -111,8 +114,11 @@ namespace NextCrime.Multiplayer
                 if (web.result != UnityWebRequest.Result.Success)
                 {
                     connecting = false;
+                    connectionRoutine = null;
                     accountPassword=string.Empty;
-                    SetStatus("AUTH FAILED: " + web.responseCode + " " + web.downloadHandler.text);
+                    string detail = web.downloadHandler.text;
+                    if (detail.Length > 140) detail = detail.Substring(0, 140);
+                    SetStatus("AUTH FAILED: " + web.responseCode + " " + detail);
                     yield break;
                 }
                 AccountAuthResponse response;
@@ -121,6 +127,8 @@ namespace NextCrime.Multiplayer
                 if (response == null || string.IsNullOrEmpty(response.token))
                 {
                     connecting = false;
+                    connectionRoutine = null;
+                    accountPassword = string.Empty;
                     SetStatus("INVALID AUTH RESPONSE");
                     yield break;
                 }
@@ -130,9 +138,16 @@ namespace NextCrime.Multiplayer
                 accountPassword=string.Empty;
             }
 
+            if (!connecting) yield break;
             try
             {
-                var addresses = Dns.GetHostAddresses(udpHost);
+                var dnsRequest = Dns.BeginGetHostAddresses(udpHost, null, null);
+                float dnsDeadline = Time.realtimeSinceStartup + 8f;
+                while (!dnsRequest.IsCompleted && Time.realtimeSinceStartup < dnsDeadline && connecting)
+                    yield return null;
+                if (!connecting) yield break;
+                if (!dnsRequest.IsCompleted) throw new TimeoutException("DNS lookup timed out");
+                var addresses = Dns.EndGetHostAddresses(dnsRequest);
                 if (addresses == null || addresses.Length == 0) throw new Exception("Host could not be resolved");
                 var address = addresses[0];
                 udp = new UdpClient(address.AddressFamily);
@@ -143,11 +158,13 @@ namespace NextCrime.Multiplayer
                 lastServerPacketAt = Time.unscaledTime;
                 connectionDeadline = Time.unscaledTime + 10f;
                 SendPacket(1, 0, 0, Encoding.UTF8.GetBytes(authToken));
+                connectionRoutine = null;
                 SetStatus("WAITING FOR SERVER");
             }
             catch (Exception error)
             {
                 connecting = false;
+                connectionRoutine = null;
                 CloseSocket();
                 SetStatus("NETWORK ERROR: " + error.Message);
             }
@@ -225,6 +242,7 @@ namespace NextCrime.Multiplayer
                     {
                         string reason = Encoding.UTF8.GetString(packet, 24, payloadLength);
                         connecting = false;
+                        connectionRoutine = null;
                         connected = false;
                         authToken = null;
                         CloseSocket();
@@ -339,6 +357,7 @@ namespace NextCrime.Multiplayer
         private void FailConnection(string reason)
         {
             connecting = false;
+            connectionRoutine = null;
             connected = false;
             sessionId = 0;
             authToken = null;
@@ -394,6 +413,11 @@ namespace NextCrime.Multiplayer
             if (udp != null && connected) SendPacket(4, sessionId, inputSequence, Array.Empty<byte>());
             connected = false;
             connecting = false;
+            if (connectionRoutine != null)
+            {
+                StopCoroutine(connectionRoutine);
+                connectionRoutine = null;
+            }
             sessionId = 0;
             authToken=null;
             accountPassword=string.Empty;
