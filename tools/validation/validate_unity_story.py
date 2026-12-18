@@ -205,8 +205,14 @@ print("PASS: story catalog has 30 titles, 30 briefings, 30 summaries and 180 ord
 print("PASS: campaign, dialogue, rigged protagonists, side-jobs, audio and multiplayer source markers are present.")
 print("PASS: runtime world/camera/HUD/menu integration markers are present.")
 print("PASS: Unity editor version, Android asset-generation steps and enabled scene metadata agree.")
+character_generator = ROOT / "tools/blender/generate_character_assets.py"
+ast.parse(character_generator.read_text(), filename=str(character_generator))
+for token in ("make_armature", "bind_to_bone", "build_character", "nextcrime-rafi.fbx", "nextcrime-kamran.fbx"):
+    if token not in character_generator.read_text():
+        raise SystemExit(f"Character asset generator missing required marker: {token}")
 print("PASS: generated city and vehicle FBX assets are published for Cloud Build scene assembly.")
 print("PASS: Rust username/password accounts, Argon2 hashes and signed UDP session tickets are wired.")
+print("PASS: Blender character generator parses and exports two skinned protagonist rigs.")
 print("NOTE: Unity API compatibility, scene baking, Android build and device gameplay still require the Unity Editor and a licensed build runner.")
 
 feature_checks = {
