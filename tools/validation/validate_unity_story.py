@@ -51,7 +51,8 @@ def array_count(name):
 
 counts = {name: array_count(name) for name in ("Titles", "Briefings", "Objectives")}
 step_counts = {name: array_count(name) for name in (
-    "StepOne", "StepTwo", "StepThree", "StepOneKinds", "StepTwoKinds", "StepThreeKinds"
+    "StepOne", "StepTwo", "StepThree", "StepFour", "StepFive", "StepSix",
+    "StepOneKinds", "StepTwoKinds", "StepThreeKinds", "StepFourKinds", "StepFiveKinds", "StepSixKinds"
 )}
 if any(count != 30 for count in step_counts.values()):
     raise SystemExit(f"Mission step catalogue mismatch: {step_counts}")
@@ -200,7 +201,7 @@ if not scene_guid or f"guid: {scene_guid.group(1)}" not in build_settings:
 print(f"PASS: parsed {len(files)} Unity C# files with no syntax errors.")
 print(f"PASS: parsed {len(python_files)} Blender asset-generation scripts with no syntax errors.")
 print("PASS: city FBX export batches each source object's vertices once per material.")
-print("PASS: story catalog has 30 titles, 30 briefings, 30 summaries and 90 ordered mission steps.")
+print("PASS: story catalog has 30 titles, 30 briefings, 30 summaries and 180 ordered mission steps.")
 print("PASS: campaign, dialogue, rigged protagonists, side-jobs, audio and multiplayer source markers are present.")
 print("PASS: runtime world/camera/HUD/menu integration markers are present.")
 print("PASS: Unity editor version, Android asset-generation steps and enabled scene metadata agree.")
