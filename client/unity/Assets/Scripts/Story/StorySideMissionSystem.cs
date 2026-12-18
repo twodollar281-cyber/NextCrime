@@ -39,6 +39,7 @@ namespace NextCrime.Story
         {
             if(!CanStart(mission))return false;
             active=mission;
+            PlayerPrefs.SetString(SavePrefix+"ACTIVE",mission.id);PlayerPrefs.Save();
             var hud=FindObjectOfType<AndroidGameHUD>();
             if(hud!=null)hud.SetMissionStatus("SIDE JOB / "+mission.title+" — "+mission.objective);
             SideMissionStarted?.Invoke(mission);return true;
@@ -49,12 +50,21 @@ namespace NextCrime.Story
             var completed=active;
             if(!completed.repeatable)PlayerPrefs.SetInt(SavePrefix+completed.id,1);
             PlayerPrefs.SetInt("NextCrime.Player.Cash",PlayerPrefs.GetInt("NextCrime.Player.Cash",0)+Mathf.Max(0,completed.rewardCash));
-            PlayerPrefs.Save();active=null;
+            PlayerPrefs.DeleteKey(SavePrefix+"ACTIVE");PlayerPrefs.Save();active=null;
             var hud=FindObjectOfType<AndroidGameHUD>();
             if(hud!=null&&StoryCampaignDirector.Instance!=null)hud.SetMissionStatus(StoryCampaignDirector.Instance.CurrentMissionId);
             SideMissionCompleted?.Invoke(completed);
         }
-        public void AbandonMission(){active=null;}
+        public void RestoreMission(StorySideMission mission)
+        {
+            if(mission==null||active!=null)return;
+            if(PlayerPrefs.GetString(SavePrefix+"ACTIVE",string.Empty)!=mission.id)return;
+            if(!mission.repeatable&&PlayerPrefs.GetInt(SavePrefix+mission.id,0)!=0){PlayerPrefs.DeleteKey(SavePrefix+"ACTIVE");return;}
+            active=mission;
+            var hud=FindObjectOfType<AndroidGameHUD>();
+            if(hud!=null)hud.SetMissionStatus("SIDE JOB / "+mission.title+" — "+mission.objective);
+        }
+        public void AbandonMission(){active=null;PlayerPrefs.DeleteKey(SavePrefix+"ACTIVE");PlayerPrefs.Save();}
     }
 
     public sealed class StorySideMissionContact : MonoBehaviour
