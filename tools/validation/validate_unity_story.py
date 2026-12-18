@@ -51,12 +51,54 @@ for filename, tokens in required.items():
     matches = list(ASSETS.rglob(filename))
     if not matches:
         raise SystemExit(f"Required source file missing: {filename}")
-    text = matches[0].read_text()
-    absent = [token for token in tokens if token not in text]
+    source_text = matches[0].read_text()
+    absent = [token for token in tokens if token not in source_text]
     if absent:
         raise SystemExit(f"{filename} missing required integration markers: {absent}")
+
+integration_checks = {
+    "Presentation/NextCrimePresentationBootstrap.cs": (
+        "EnsureWorld", "EnsureCharacterController", "PrototypeFollowCamera",
+        "EnsureStorySystems", "EnsureAndroidHud", "NextCrimeOpeningSequence",
+    ),
+    "Android/AndroidGameHUD.cs": (
+        "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
+    ),
+    "Story/NextCrimeMainMenu.cs": (
+        "CreateButtonSprite", "StoryCampaignDirector", "StartStory",
+    ),
+}
+for relative_path, tokens in integration_checks.items():
+    path = ASSETS / "Scripts" / relative_path
+    if not path.exists():
+        raise SystemExit(f"Required integration source missing: {path}")
+    source_text = path.read_text()
+    absent = [token for token in tokens if token not in source_text]
+    if absent:
+        raise SystemExit(f"{relative_path} missing runtime integration markers: {absent}")
+
+project_version = (ROOT / "client/unity/ProjectSettings/ProjectVersion.txt").read_text()
+workflow = (ROOT / ".github/workflows/story-android-build.yml").read_text()
+version_match = re.search(r"unityVersion:\\s*([0-9.]+f[0-9]+)", workflow)
+project_match = re.search(r"m_EditorVersion:\\s*([0-9.]+f[0-9]+)", project_version)
+if not version_match or not project_match or version_match.group(1) != project_match.group(1):
+    raise SystemExit("Unity editor version mismatch between ProjectVersion.txt and Android build workflow.")
+for step in ("Generate city FBX for Unity", "Generate original vehicle catalogue",
+             "Build Unity Story Mode scene and Android APK"):
+    if step not in workflow:
+        raise SystemExit(f"Android build workflow step missing: {step}")
+
+build_settings = (ROOT / "client/unity/ProjectSettings/EditorBuildSettings.asset").read_text()
+scene_meta = (ASSETS / "Scenes/NextCrime_Story.unity.meta").read_text()
+scene_guid = re.search(r"guid:\\s*([0-9a-f]{32})", scene_meta)
+if "path: Assets/Scenes/NextCrime_Story.unity" not in build_settings or "- enabled: 1" not in build_settings:
+    raise SystemExit("Story scene is not enabled in EditorBuildSettings.asset.")
+if not scene_guid or f"guid: {scene_guid.group(1)}" not in build_settings:
+    raise SystemExit("Story scene GUID does not match its .meta file.")
 
 print(f"PASS: parsed {len(files)} Unity C# files with no syntax errors.")
 print("PASS: story catalog has 30 titles, 30 briefings and 30 objectives.")
 print("PASS: campaign, dialogue, protagonist, side-job and menu source markers are present.")
+print("PASS: runtime world/camera/HUD/menu integration markers are present.")
+print("PASS: Unity editor version, Android asset-generation steps and enabled scene metadata agree.")
 print("NOTE: Unity API compatibility, scene baking, Android build and device gameplay still require the Unity Editor and a licensed build runner.")
