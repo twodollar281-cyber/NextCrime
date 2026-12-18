@@ -197,6 +197,7 @@ namespace NextCrime.Multiplayer
                     if (kind == 0x81)
                     {
                         sessionId = packetSession;
+                        authToken=null;
                         connected = true;
                         connecting = false;
                         nextInputAt = Time.unscaledTime;
@@ -346,6 +347,8 @@ namespace NextCrime.Multiplayer
             connected = false;
             connecting = false;
             sessionId = 0;
+            authToken=null;
+            accountPassword=string.Empty;
             CloseSocket();
             foreach (var pair in remotePlayers) if (pair.Value.gameObject != null) Destroy(pair.Value.gameObject);
             remotePlayers.Clear();
