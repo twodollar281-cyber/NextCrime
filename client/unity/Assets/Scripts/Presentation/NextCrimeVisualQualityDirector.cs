@@ -9,6 +9,9 @@ namespace NextCrime.Presentation
     public sealed class NextCrimeVisualQualityDirector : MonoBehaviour
     {
         private static NextCrimeVisualQualityDirector instance;
+        private int requestedPreset = -1;
+        private string activePreset = "AUTO";
+        public string CurrentPresetLabel => activePreset;
         [SerializeField] private float highRenderScale = 1.0f;
         [SerializeField] private float balancedRenderScale = 0.88f;
         [SerializeField] private float performanceRenderScale = 0.72f;
@@ -26,6 +29,7 @@ namespace NextCrime.Presentation
         {
             if (instance != null && instance != this) { Destroy(gameObject); return; }
             instance = this;
+            requestedPreset = PlayerPrefs.GetInt("NextCrime.Graphics.Preset", -1);
             ApplyAdaptiveQuality();
             ApplyCityAtmosphere();
             BuildPostProcessing();
@@ -39,8 +43,14 @@ namespace NextCrime.Presentation
             int ram = SystemInfo.systemMemorySize;
             int gpuMemory = SystemInfo.graphicsMemorySize;
             int shader = SystemInfo.graphicsShaderLevel;
-            bool high = ram >= 6000 && gpuMemory >= 2048 && shader >= 45;
-            bool balanced = ram >= 3500 && gpuMemory >= 1024 && shader >= 35;
+            bool supportsHigh = ram >= 6000 && gpuMemory >= 2048 && shader >= 45;
+            bool supportsBalanced = ram >= 3500 && gpuMemory >= 1024 && shader >= 35;
+            bool high = requestedPreset == 2 ? supportsHigh : requestedPreset < 0 && supportsHigh;
+            bool balanced = requestedPreset == 1 ? supportsBalanced :
+                requestedPreset == 2 ? !high && supportsBalanced :
+                requestedPreset < 0 && !high && supportsBalanced;
+            if (requestedPreset == 0) { high = false; balanced = false; }
+            activePreset = high ? "HIGH" : balanced ? "BALANCED" : "PERFORMANCE";
 
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = high ? 60 : 30;
@@ -62,8 +72,17 @@ namespace NextCrime.Presentation
                 pipeline.shadowDistance = QualitySettings.shadowDistance;
                 pipeline.msaaSampleCount = high ? 4 : (balanced ? 2 : 1);
             }
-            Debug.Log("[NextCrime] Adaptive graphics tier: " + (high ? "High" : balanced ? "Balanced" : "Performance") +
+            Debug.Log("[NextCrime] Graphics preset: " + activePreset +
                 " | GPU: " + SystemInfo.graphicsDeviceName + " | RAM: " + ram + " MB");
+        }
+
+        public void CycleQualityPreset()
+        {
+            requestedPreset = requestedPreset < 0 ? 0 : requestedPreset >= 2 ? -1 : requestedPreset + 1;
+            PlayerPrefs.SetInt("NextCrime.Graphics.Preset", requestedPreset);
+            PlayerPrefs.Save();
+            ApplyAdaptiveQuality();
+            ConfigureCameras();
         }
 
         private static void ApplyCityAtmosphere()
