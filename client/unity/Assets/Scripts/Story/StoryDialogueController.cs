@@ -204,6 +204,7 @@ namespace NextCrime.Story
         [SerializeField] private DialogueLine[] conversation;
         private Transform player;
         private bool consumed;
+        private Action conversationCompleted;
 
         private void Update()
         {
@@ -213,11 +214,11 @@ namespace NextCrime.Story
             if(Input.GetKeyDown(interactKey)||AndroidMobileInput.ConsumeInteract())
             {
                 consumed=true;
-                StoryDialogueController.Instance.Play(conversation,()=>consumed=false);
+                StoryDialogueController.Instance.Play(conversation,()=>{consumed=false;conversationCompleted?.Invoke();});
             }
         }
 
-        public void Configure(string name,DialogueLine[] lines){characterName=name;conversation=lines;}
+        public void Configure(string name,DialogueLine[] lines,Action onComplete=null){characterName=name;conversation=lines;conversationCompleted=onComplete;}
         private void OnDrawGizmosSelected(){Gizmos.color=Color.cyan;Gizmos.DrawWireSphere(transform.position,interactionDistance);}
     }
 
