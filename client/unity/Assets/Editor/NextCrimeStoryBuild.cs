@@ -191,16 +191,39 @@ namespace NextCrime.Editor
             var root=new GameObject(name);
             root.transform.SetParent(parent,false);
             root.transform.position=position;
-            var clothingMaterial=CreateEmissionMaterial(name+" | clothing",clothing);
+            var clothingMaterial=CreateEmissionMaterial(name+" | jacket",clothing);
+            var pantsMaterial=CreateEmissionMaterial(name+" | trousers",Color.Lerp(clothing,new Color(.035f,.05f,.075f),.62f));
             var skinMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
-            var torso=CreateCharacterPart(name+" | torso",PrimitiveType.Capsule,root.transform,new Vector3(0,1.12f,0),new Vector3(.43f,.62f,.30f),clothingMaterial);
+            var hairMaterial=CreateEmissionMaterial(name+" | hair",new Color(.035f,.027f,.025f));
+            var shirtMaterial=CreateEmissionMaterial(name+" | shirt",new Color(.78f,.79f,.76f));
+            var shoeMaterial=CreateEmissionMaterial(name+" | shoes",new Color(.025f,.03f,.04f));
+            var metalMaterial=CreateEmissionMaterial(name+" | accessories",new Color(.42f,.5f,.56f));
+            var torso=CreateCharacterPart(name+" | jacket torso",PrimitiveType.Capsule,root.transform,new Vector3(0,1.12f,0),new Vector3(.43f,.62f,.30f),clothingMaterial);
+            CreateCharacterPart(name+" | shirt front",PrimitiveType.Cube,torso.transform,new Vector3(0,.12f,.48f),new Vector3(.55f,.62f,.08f),shirtMaterial);
+            CreateCharacterPart(name+" | jacket lapel left",PrimitiveType.Cube,torso.transform,new Vector3(-.16f,.22f,.54f),new Vector3(.12f,.48f,.055f),clothingMaterial).transform.localRotation=Quaternion.Euler(0,0,-16);
+            CreateCharacterPart(name+" | jacket lapel right",PrimitiveType.Cube,torso.transform,new Vector3(.16f,.22f,.54f),new Vector3(.12f,.48f,.055f),clothingMaterial).transform.localRotation=Quaternion.Euler(0,0,16);
+            CreateCharacterPart(name+" | jacket zipper",PrimitiveType.Cube,torso.transform,new Vector3(0,-.08f,.55f),new Vector3(.035f,.45f,.025f),metalMaterial);
             var head=CreateCharacterPart(name+" | head",PrimitiveType.Sphere,root.transform,new Vector3(0,1.93f,0),new Vector3(.27f,.31f,.27f),skinMaterial);
-            var leftArm=CreateCharacterPart(name+" | left arm",PrimitiveType.Capsule,root.transform,new Vector3(-.43f,1.12f,0),new Vector3(.17f,.47f,.17f),clothingMaterial);
-            var rightArm=CreateCharacterPart(name+" | right arm",PrimitiveType.Capsule,root.transform,new Vector3(.43f,1.12f,0),new Vector3(.17f,.47f,.17f),clothingMaterial);
+            CreateCharacterPart(name+" | hair",PrimitiveType.Sphere,head.transform,new Vector3(0,.36f,-.02f),new Vector3(1.08f,.52f,1.08f),hairMaterial);
+            CreateCharacterPart(name+" | hair back",PrimitiveType.Sphere,head.transform,new Vector3(0,.04f,-.30f),new Vector3(1.0f,.70f,.58f),hairMaterial);
+            foreach(float eyeX in new[]{-.29f,.29f})
+            {
+                var eye=CreateCharacterPart(name+" | eye",PrimitiveType.Sphere,head.transform,new Vector3(eyeX,.08f,.43f),new Vector3(.19f,.16f,.08f),shirtMaterial);
+                CreateCharacterPart(name+" | pupil",PrimitiveType.Sphere,eye.transform,new Vector3(0,0,.52f),new Vector3(.38f,.52f,.52f),hairMaterial);
+                CreateCharacterPart(name+" | eyebrow",PrimitiveType.Cube,head.transform,new Vector3(eyeX,.20f,.44f),new Vector3(.22f,.045f,.045f),hairMaterial);
+            }
+            CreateCharacterPart(name+" | nose",PrimitiveType.Sphere,head.transform,new Vector3(0,-.045f,.49f),new Vector3(.16f,.18f,.16f),skinMaterial);
+            CreateCharacterPart(name+" | mouth",PrimitiveType.Cube,head.transform,new Vector3(0,-.22f,.44f),new Vector3(.18f,.035f,.025f),hairMaterial);
+            var leftArm=CreateCharacterPart(name+" | left sleeve",PrimitiveType.Capsule,root.transform,new Vector3(-.43f,1.12f,0),new Vector3(.17f,.47f,.17f),clothingMaterial);
+            var rightArm=CreateCharacterPart(name+" | right sleeve",PrimitiveType.Capsule,root.transform,new Vector3(.43f,1.12f,0),new Vector3(.17f,.47f,.17f),clothingMaterial);
             leftArm.transform.localRotation=Quaternion.Euler(0,0,-8f);
             rightArm.transform.localRotation=Quaternion.Euler(0,0,8f);
-            var leftLeg=CreateCharacterPart(name+" | left leg",PrimitiveType.Capsule,root.transform,new Vector3(-.17f,.46f,0),new Vector3(.20f,.48f,.20f),new Material(clothingMaterial));
-            var rightLeg=CreateCharacterPart(name+" | right leg",PrimitiveType.Capsule,root.transform,new Vector3(.17f,.46f,0),new Vector3(.20f,.48f,.20f),new Material(clothingMaterial));
+            CreateCharacterPart(name+" | left hand",PrimitiveType.Sphere,leftArm.transform,new Vector3(0,-.88f,.02f),new Vector3(.35f,.34f,.35f),skinMaterial);
+            CreateCharacterPart(name+" | right hand",PrimitiveType.Sphere,rightArm.transform,new Vector3(0,-.88f,.02f),new Vector3(.35f,.34f,.35f),skinMaterial);
+            var leftLeg=CreateCharacterPart(name+" | left trouser",PrimitiveType.Capsule,root.transform,new Vector3(-.17f,.46f,0),new Vector3(.20f,.48f,.20f),pantsMaterial);
+            var rightLeg=CreateCharacterPart(name+" | right trouser",PrimitiveType.Capsule,root.transform,new Vector3(.17f,.46f,0),new Vector3(.20f,.48f,.20f),pantsMaterial);
+            CreateCharacterPart(name+" | left shoe",PrimitiveType.Cube,leftLeg.transform,new Vector3(0,-.70f,.14f),new Vector3(1.4f,.35f,2.2f),shoeMaterial);
+            CreateCharacterPart(name+" | right shoe",PrimitiveType.Cube,rightLeg.transform,new Vector3(0,-.70f,.14f),new Vector3(1.4f,.35f,2.2f),shoeMaterial);
             var gait=root.AddComponent<ProceduralPedestrianAnimation>();
             gait.Configure(torso.transform,leftArm.transform,rightArm.transform,leftLeg.transform,rightLeg.transform,head.transform);
             return root;
