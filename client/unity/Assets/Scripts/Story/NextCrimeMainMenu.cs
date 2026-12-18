@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using NextCrime.Multiplayer;
 
 namespace NextCrime.Story
 {
@@ -17,6 +18,9 @@ namespace NextCrime.Story
         private CanvasGroup group;
         private Text status;
         private GameObject panel;
+        private GameObject multiplayerPanel;
+        private InputField authUrlField, hostField, portField, playerNameField;
+        private Text multiplayerStatus;
         private static Sprite buttonSprite;
 
         private void Awake()
@@ -136,7 +140,87 @@ namespace NextCrime.Story
             director.StartStoryPresentation();
         }
 
-        private void ShowMultiplayerStatus(){status.text="MULTIPLAYER IS SEPARATE — ONLINE SERVERS AND AUTHENTICATION ARE NOT READY YET.";}
+        private void ShowMultiplayerStatus()
+        {
+            if(multiplayerPanel==null)BuildMultiplayerPanel();
+            multiplayerPanel.SetActive(true);
+            status.text="ONLINE SESSION SETUP";
+        }
+
+        private void BuildMultiplayerPanel()
+        {
+            multiplayerPanel=new GameObject("MULTIPLAYER CONNECTION PANEL",typeof(RectTransform),typeof(Image));
+            multiplayerPanel.transform.SetParent(panel.transform,false);
+            var rect=multiplayerPanel.GetComponent<RectTransform>();
+            rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
+            rect.anchoredPosition=new Vector2(0,0);
+            rect.sizeDelta=new Vector2(760,760);
+            multiplayerPanel.GetComponent<Image>().color=new Color(.012f,.035f,.058f,.985f);
+            MakeLabel(multiplayerPanel.transform,"ONLINE MULTIPLAYER",new Vector2(.5f,.91f),Vector2.zero,new Vector2(650,60),34,Color.white,TextAnchor.MiddleCenter);
+            MakeLabel(multiplayerPanel.transform,"AUTH API BASE URL  (HTTPS)",new Vector2(.5f,.81f),Vector2.zero,new Vector2(580,28),14,new Color(.48f,.75f,.92f),TextAnchor.MiddleLeft);
+            authUrlField=MakeInputField(multiplayerPanel.transform,new Vector2(.5f,.755f),new Vector2(590,52),
+                PlayerPrefs.GetString("NextCrime.Multiplayer.AuthUrl","https://your-domain.example"));
+            MakeLabel(multiplayerPanel.transform,"UDP SERVER HOST",new Vector2(.5f,.67f),Vector2.zero,new Vector2(580,28),14,new Color(.48f,.75f,.92f),TextAnchor.MiddleLeft);
+            hostField=MakeInputField(multiplayerPanel.transform,new Vector2(.5f,.615f),new Vector2(590,52),
+                PlayerPrefs.GetString("NextCrime.Multiplayer.Host","your-domain.example"));
+            MakeLabel(multiplayerPanel.transform,"UDP PORT",new Vector2(.5f,.53f),Vector2.zero,new Vector2(270,28),14,new Color(.48f,.75f,.92f),TextAnchor.MiddleLeft);
+            portField=MakeInputField(multiplayerPanel.transform,new Vector2(.5f,.475f),new Vector2(270,52),
+                PlayerPrefs.GetString("NextCrime.Multiplayer.Port","9000"));
+            MakeLabel(multiplayerPanel.transform,"PLAYER NAME",new Vector2(.5f,.39f),Vector2.zero,new Vector2(580,28),14,new Color(.48f,.75f,.92f),TextAnchor.MiddleLeft);
+            playerNameField=MakeInputField(multiplayerPanel.transform,new Vector2(.5f,.335f),new Vector2(590,52),
+                PlayerPrefs.GetString("NextCrime.Multiplayer.GuestName","Guest"));
+            multiplayerStatus=MakeLabel(multiplayerPanel.transform,"SERVER NOT CONNECTED",new Vector2(.5f,.25f),Vector2.zero,new Vector2(620,48),16,new Color(.8f,.86f,.92f),TextAnchor.MiddleCenter);
+            MakeButton(multiplayerPanel.transform,"CONNECT",new Vector2(.5f,.15f),new Vector2(-155,0),new Vector2(250,62),new Color(.08f,.40f,.66f),ConnectMultiplayer);
+            MakeButton(multiplayerPanel.transform,"DISCONNECT",new Vector2(.5f,.15f),new Vector2(155,0),new Vector2(250,62),new Color(.34f,.13f,.14f),DisconnectMultiplayer);
+            MakeButton(multiplayerPanel.transform,"BACK",new Vector2(.5f,.055f),Vector2.zero,new Vector2(250,52),new Color(.08f,.15f,.22f),()=>multiplayerPanel.SetActive(false));
+        }
+
+        private InputField MakeInputField(Transform parent,Vector2 anchor,Vector2 size,string value)
+        {
+            var go=new GameObject("Connection input",typeof(RectTransform),typeof(Image),typeof(InputField));
+            go.transform.SetParent(parent,false);
+            var rect=go.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=anchor;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=size;
+            go.GetComponent<Image>().color=new Color(.035f,.085f,.13f,1f);
+            var textGo=new GameObject("Text",typeof(RectTransform),typeof(Text));textGo.transform.SetParent(go.transform,false);
+            var textRect=textGo.GetComponent<RectTransform>();textRect.anchorMin=Vector2.zero;textRect.anchorMax=Vector2.one;textRect.offsetMin=new Vector2(14,5);textRect.offsetMax=new Vector2(-14,-5);
+            var textComponent=textGo.GetComponent<Text>();textComponent.font=Resources.GetBuiltinResource<Font>("Arial.ttf");textComponent.fontSize=18;textComponent.color=Color.white;textComponent.alignment=TextAnchor.MiddleLeft;
+            var placeholderGo=new GameObject("Placeholder",typeof(RectTransform),typeof(Text));placeholderGo.transform.SetParent(go.transform,false);
+            var placeholderRect=placeholderGo.GetComponent<RectTransform>();placeholderRect.anchorMin=Vector2.zero;placeholderRect.anchorMax=Vector2.one;placeholderRect.offsetMin=new Vector2(14,5);placeholderRect.offsetMax=new Vector2(-14,-5);
+            var placeholder=placeholderGo.GetComponent<Text>();placeholder.font=textComponent.font;placeholder.fontSize=18;placeholder.color=new Color(.45f,.55f,.64f);placeholder.text="Enter value";placeholder.alignment=TextAnchor.MiddleLeft;
+            var field=go.GetComponent<InputField>();field.textComponent=textComponent;field.placeholder=placeholder;field.text=value;field.lineType=InputField.LineType.SingleLine;field.contentType=InputField.ContentType.Standard;
+            return field;
+        }
+
+        private void ConnectMultiplayer()
+        {
+            if(authUrlField==null||hostField==null||portField==null||playerNameField==null)return;
+            if(!int.TryParse(portField.text,out int port)||port<1||port>65535)
+            {
+                multiplayerStatus.text="INVALID UDP PORT";
+                return;
+            }
+            PlayerPrefs.SetString("NextCrime.Multiplayer.AuthUrl",authUrlField.text.Trim());
+            PlayerPrefs.SetString("NextCrime.Multiplayer.Host",hostField.text.Trim());
+            PlayerPrefs.SetString("NextCrime.Multiplayer.Port",port.ToString());
+            PlayerPrefs.Save();
+            var client=NextCrimeMultiplayerClient.Instance;
+            if(client==null)client=new GameObject("NextCrime Multiplayer Client").AddComponent<NextCrimeMultiplayerClient>();
+            client.StatusChanged-=OnMultiplayerStatusChanged;
+            client.StatusChanged+=OnMultiplayerStatusChanged;
+            client.Configure(authUrlField.text,hostField.text,port,playerNameField.text);
+            client.Connect();
+            multiplayerStatus.text=client.Status;
+        }
+
+        private void DisconnectMultiplayer()
+        {
+            if(NextCrimeMultiplayerClient.Instance!=null)NextCrimeMultiplayerClient.Instance.Disconnect();
+        }
+
+        private void OnMultiplayerStatusChanged(string value)
+        {
+            if(multiplayerStatus!=null)multiplayerStatus.text=value;
+        }
         private void ShowGarageStatus(){status.text="GARAGE ACCESS: visit Leyla's garage during Story Mode.";}
         private void ShowSettingsStatus(){status.text="MOBILE CONTROLS AND GRAPHICS SETTINGS ARE AVAILABLE IN THE IN-GAME PAUSE MENU.";}
         private void ExitGame(){Application.Quit();}
