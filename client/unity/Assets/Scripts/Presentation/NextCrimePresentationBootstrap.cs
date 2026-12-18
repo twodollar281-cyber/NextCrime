@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using NextCrime.Vehicles;
 using NextCrime.Combat;
+using NextCrime.Story;
 
 namespace NextCrime.Presentation
 {
@@ -31,6 +32,12 @@ namespace NextCrime.Presentation
                     cameraObject.AddComponent<AudioListener>();follow=cameraObject.AddComponent<PrototypeFollowCamera>();
                 }
                 if(follow!=null)follow.SetTarget(player.transform);
+            }
+            if (Object.FindObjectOfType<StoryProtagonistSwitcher>() == null)
+            {
+                var leadManager = new GameObject("NextCrime Two Protagonist Manager");
+                Object.DontDestroyOnLoad(leadManager);
+                leadManager.AddComponent<StoryProtagonistSwitcher>();
             }
             foreach(var animator in Object.FindObjectsOfType<Animator>())
             {
