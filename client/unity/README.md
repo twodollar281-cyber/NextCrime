@@ -1,39 +1,46 @@
 # NextCrime Unity client
 
-Unity 6.0.23f1 project using URP 17.0.3.
+Unity **6000.6.12f1** project using URP 17.0.3. The Android client is an early playable-systems prototype, not a finished open-world release.
 
-## Art-first environment workflow
+## Build the Android Story APK
 
-The old runtime-generated city block and capsule are retained only as optional greybox tools. They are disabled by default so they cannot be mistaken for the intended game art.
+The supported reproducible path is the GitHub Actions workflow **Build NextCrime Story Mode Android APK** (.github/workflows/story-android-build.yml). It:
 
-The Blender asset generator in `../../tools/blender/generate_city_assets.py` produces:
-- `nextcrime-city-assets.fbx` — native Unity model import.
-- `nextcrime-city-assets.glb` — interchange / preview copy.
-- `nextcrime-city-assets.blend` — editable Blender source scene.
+1. Installs the pinned Blender 4.5.3 toolchain.
+2. Generates the original city FBX/GLB/BLEND assets into the Unity project.
+3. Generates the vehicle catalogue FBX/GLB/BLEND assets.
+4. Runs NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid in Unity 6000.6.12f1.
+5. Publishes the installable NextCrime-Story.apk artifact.
 
-The GitHub Actions workflow **Generate NextCrime 3D city assets** publishes the FBX and BLEND files as the `nextcrime-city-assets` artifact. Download and extract that artifact, then copy `nextcrime-city-assets.fbx` into `Assets/Art/Environment/Generated/` in this Unity project. Unity imports FBX natively; no GLB importer plugin is required.
+The workflow requires valid UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD GitHub Actions secrets. A successful source-validation workflow is not an Android build and does not prove device gameplay.
 
-## One-click Unity preview
+The Unity Dashboard Cloud Build target does not run the repository's Blender asset-generation steps. If the generated FBX files are absent, runtime startup now creates a procedural fallback district instead of leaving the player in an empty scene. That fallback is a development safety net, not the final art environment.
 
-1. Open this folder as a Unity 6.0.23f1 project.
-2. Copy the generated FBX to `Assets/Art/Environment/Generated/nextcrime-city-assets.fbx`.
-3. Let Unity finish importing. The Editor asset postprocessor applies scale, mesh optimization, lightmap UV, and non-animated model import settings.
-4. Run **NextCrime > Art Pipeline > Build City Preview Scene** from the Unity menu.
-5. Open `Assets/Scenes/NextCrime_ArtPreview.unity` and inspect the generated architectural asset pack.
+## Art pipeline
 
-The preview builder creates a clean scene with a camera, directional sun, ambient lighting, and distance fog. It does not overwrite the existing project scenes.
+The city generator in tools/blender/generate_city_assets.py creates an original mixed-use district with road corridors, intersections, facades, storefronts, glass, sidewalks, plaza elements, trees, street lights and parked vehicles. The vehicle generator in tools/blender/generate_vehicle_assets.py exports eight original vehicle variants.
 
-## Current asset and quality status
+These are procedural first-pass assets. They are not yet equivalent to bespoke AAA environment art: the project still needs authored texture atlases, richer unique architecture, detailed interiors, production character rigs, animation sets, decals, LODs, occlusion tuning and device profiling.
 
-The procedural city generator lays out a 4x4 mixed-use district with residential mid-rises, glass office towers, retail corners, road corridors, intersections, sidewalks, a central plaza, street trees, lights, parking, bus shelters and parked vehicles. This is a substantial procedural city blockout with facade detailing, not yet a finished AAA environment with bespoke texture atlases, interiors, traffic AI or tested LODs. It uses separate mesh objects and named PBR materials, but it is still a first architectural asset pass—not a finished AAA city, final map, or production-ready game environment. The next art pass must add bespoke high-resolution texture sets, richer street props, terrain, vegetation, interiors, decals, and optimized LOD variants.
+## Runtime systems currently present
 
-## Current client status
+- URP adaptive quality tiers, atmospheric lighting, post-processing and day/night lighting.
+- Runtime startup wiring for player, camera follow, story systems, Android HUD and vehicle interaction.
+- Landscape Android HUD with movement joystick, camera swipe, combat actions, vehicle controls, minimap, pause, settings and editable positions.
+- Prototype third-person movement, camera orbit and hitscan combat.
+- Two protagonist identity/switching framework.
+- Story campaign catalogue, dialogue, objective triggers, checkpoint/retry and side-mission framework.
+- Rigidbody arcade vehicle driving, entry/exit interaction, NPC driver seat evacuation and waypoint traffic.
+- Rust UDP authoritative movement prototype in ../../server.
 
-- Unity project scaffold and URP 17.0.3 package manifest exist.
-- Adaptive Android graphics director configures device-tier rendering, shadows, render scale, urban fog, HDR cameras and cinematic post-processing.
-- Blender-to-Unity FBX/BLEND/GLB export pipeline is verified by GitHub Actions.
-- Unity Editor import postprocessor and one-click preview-scene builder are included in source.
-- Prototype third-person controller and follow camera exist for editor testing.
-- Optional greybox district and capsule bootstrap are disabled by default.
-- No finished rigged player, vehicle, mission gameplay, touch controls, or Unity multiplayer client is included yet.
-- Unity editor compilation and Android APK build have not been run in CI; Unity editor installation and licensing are required.
+## Known production gaps
+
+- The player and pedestrians still use procedural primitive geometry; final rigged character models and animation clips are not integrated.
+- Story content and mission systems exist, but a complete 10-hour campaign has not been playtested or validated end-to-end.
+- Vehicle handling, traffic density, NPC behavior and combat are prototypes requiring device tuning.
+- Multiplayer is not ready for public play: authentication, secure sessions, reconnect, persistence, authoritative mission/economy systems and deployment remain incomplete.
+- Android performance, memory, thermal behavior, touch ergonomics and device compatibility still require physical-device QA.
+
+## Validation boundary
+
+unity-story-validation.yml parses all C# files and checks source-level integration markers. It is not a substitute for Unity Editor compilation, an Android APK build, or testing on a real Android device.
