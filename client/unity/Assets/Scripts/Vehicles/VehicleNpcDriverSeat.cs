@@ -29,6 +29,17 @@ namespace NextCrime.Vehicles
             traffic=GetComponent<AmbientTrafficDriver>();
         }
 
+        public void Configure(Transform npc,Transform seat,Transform exit,Animator animator=null)
+        {
+            npcRoot=npc;driverSeat=seat;ejectionPoint=exit;
+            if(animator!=null)npcAnimator=animator;
+            if(npcRoot!=null)
+            {
+                agent=npcRoot.GetComponent<NavMeshAgent>();
+                if(agent!=null&&agent.enabled)agent.enabled=false;
+                if(driverSeat!=null){npcRoot.SetParent(driverSeat,false);npcRoot.localPosition=Vector3.zero;npcRoot.localRotation=Quaternion.identity;}
+            }
+        }
         public bool IsNpcDriving=>occupied&&npcRoot!=null;
 
         public IEnumerator VacateForPlayer()
