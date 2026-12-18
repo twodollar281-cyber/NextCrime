@@ -108,6 +108,7 @@ namespace NextCrime.Multiplayer
                 if (web.result != UnityWebRequest.Result.Success)
                 {
                     connecting = false;
+                    accountPassword=string.Empty;
                     SetStatus("AUTH FAILED: " + web.responseCode + " " + web.downloadHandler.text);
                     yield break;
                 }
@@ -121,6 +122,7 @@ namespace NextCrime.Multiplayer
                     yield break;
                 }
                 authToken = response.token;
+                accountPassword=string.Empty;
             }
 
             try
