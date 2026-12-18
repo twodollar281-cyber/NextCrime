@@ -40,7 +40,14 @@ namespace NextCrime.Story
 
         public void SwitchProtagonist()
         {
-            activeIndex=1-activeIndex;
+            SelectProtagonist(activeIndex==0?"KAMRAN":"RAFI");
+        }
+
+        public void SelectProtagonist(string protagonistId)
+        {
+            int next=string.Equals(protagonistId,"KAMRAN",System.StringComparison.OrdinalIgnoreCase)?1:0;
+            if(next==activeIndex&&activeCharacter!=null){ApplyLeadIdentity();return;}
+            activeIndex=next;
             PlayerPrefs.SetInt(SaveKey,activeIndex);PlayerPrefs.Save();
             Vector3 position=activeCharacter!=null?activeCharacter.transform.position:(spawnPoint!=null?spawnPoint.position:Vector3.zero);
             Quaternion rotation=activeCharacter!=null?activeCharacter.transform.rotation:(spawnPoint!=null?spawnPoint.rotation:Quaternion.identity);
