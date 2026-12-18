@@ -127,7 +127,7 @@ namespace NextCrime.Editor
                     if(step==0)
                     {
                         var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
-                        checkpoint.Configure(i,marker.transform);
+                        checkpoint.Configure(i,marker.transform,campaign[i].id);
                     }
                 }
             }
