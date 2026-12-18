@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace NextCrime.Story
 {
@@ -31,6 +32,11 @@ namespace NextCrime.Story
 
         private void Build()
         {
+            if(FindObjectOfType<EventSystem>()==null)
+            {
+                var events=new GameObject("NextCrime UI EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+                DontDestroyOnLoad(events);
+            }
             var root=new GameObject("NEXTCRIME MAIN MENU UI",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster),typeof(CanvasGroup));
             root.transform.SetParent(transform,false);
             var canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=650;
