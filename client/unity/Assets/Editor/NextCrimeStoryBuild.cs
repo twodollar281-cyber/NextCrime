@@ -195,6 +195,9 @@ namespace NextCrime.Editor
             var root=new GameObject(name);
             root.transform.SetParent(parent,false);
             root.transform.position=position;
+            var hitCollider=root.AddComponent<CapsuleCollider>();
+            hitCollider.height=1.9f;hitCollider.radius=.32f;hitCollider.center=new Vector3(0,.95f,0);
+            root.AddComponent<NextCrime.Combat.SimpleHealth>();
             var clothingMaterial=CreateEmissionMaterial(name+" | jacket",clothing);
             var pantsMaterial=CreateEmissionMaterial(name+" | trousers",Color.Lerp(clothing,new Color(.035f,.05f,.075f),.62f));
             var skinMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
