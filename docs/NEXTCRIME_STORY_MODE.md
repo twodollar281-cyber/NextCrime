@@ -7,7 +7,7 @@ An original open-world crime drama with two playable leads, recurring contacts, 
 - **Rafi Karim** — wheelman, instinctive, loyal, knows the back streets.
 - **Kamran Aliyev** — strategist, persuasive, observant, willing to make hard choices.
 
-Chapter metadata assigns a lead to each mission. The runtime protagonist switcher can use final Rafi/Kamran prefabs when supplied; until then the generated scene uses a shared fallback player body with different identity tint and HUD label. This is a functional placeholder, not two finished character models.
+Chapter metadata assigns a lead to each mission. The runtime protagonist switcher can use final Rafi/Kamran prefabs when supplied; the generated scene currently uses an articulated runtime-built character visual with separate clothing tints and HUD identity. It is still a procedural placeholder, not two bespoke rigged hero models.
 
 ## Main campaign — 30 chapters
 The current first-playthrough target is 30 chapters at an estimated 20 minutes each (10 hours total), excluding optional content. This is a pacing target, not a measured or verified playtime.
@@ -76,7 +76,7 @@ NPC conversation offers a side job; accepting it activates its matching world ob
 - Static batching now recognizes the actual generated city root name.
 
 ## Generated scene assembly
-The Unity editor script at client/unity/Assets/Editor/NextCrimeStoryBuild.cs creates Assets/Scenes/NextCrime_Story.unity from generated city and vehicle FBX files. It bakes a NavMesh, places 30 chapter objective locations, five recurring contacts, ambient citizens, side-job objective markers and four traffic vehicles. The generated citizens are procedural stand-ins made from simple body parts; they are not final bespoke character models or motion-captured rigs.
+The Unity editor script at client/unity/Assets/Editor/NextCrimeStoryBuild.cs creates Assets/Scenes/NextCrime_Story.unity from generated city and vehicle FBX files. It bakes a NavMesh, places 30 chapter objective locations, five recurring contacts, ambient citizens, side-job objective markers and four traffic vehicles. The generated citizens are articulated procedural characters with face, hair, clothing, shoes and a lightweight walk cycle; they are not final bespoke rigged models or motion-captured performances.
 
 ## Build
 Run the GitHub Actions workflow **Build NextCrime Story Mode Android APK**. It regenerates the city and vehicle FBX assets, invokes the Unity editor build method, and uploads NextCrime-Story.apk.
@@ -84,7 +84,7 @@ Run the GitHub Actions workflow **Build NextCrime Story Mode Android APK**. It r
 The repository Actions secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD must contain the Unity Personal .ulf file contents and the associated Unity account credentials. Create the .ulf by activating a free Personal license in Unity Hub on a computer, then add all three values under Settings -> Secrets and variables -> Actions. Do not paste passwords or license contents into chat. Without these secrets, the workflow intentionally stops before building. No Unity editor build, Android APK, device test, frame-rate test, voice recording or full campaign playthrough has yet been verified.
 
 ## Remaining production work before calling Story Mode complete
-1. Replace fallback Rafi/Kamran bodies and procedural citizens with original detailed rigged character models, facial rigs and proper animation clips.
+1. Replace procedural Rafi/Kamran and citizen visuals with bespoke high-detail rigged character models, facial rigs and production animation clips.
 2. Record / integrate character voice acting, ambient audio, music and spatial sound.
 3. Author mission-specific gameplay sequences, cutscenes, pursuits, combat, stealth, escort and branching outcomes beyond the current objective-volume framework.
 4. Create bespoke interiors and enterable story locations.
