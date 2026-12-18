@@ -134,6 +134,17 @@ for relative_path, tokens in integration_checks.items():
     if absent:
         raise SystemExit(f"{relative_path} missing runtime integration markers: {absent}")
 
+generated_assets = [
+    ASSETS / "Art/Environment/Generated/nextcrime-city-assets.fbx",
+    ASSETS / "Art/Vehicles/Generated/police_suv.fbx",
+    ASSETS / "Art/Vehicles/Generated/luxury_sports_coupe.fbx",
+    ASSETS / "Art/Vehicles/Generated/performance_sedan.fbx",
+    ASSETS / "Art/Vehicles/Generated/urban_suv.fbx",
+]
+missing_assets = [str(path.relative_to(ROOT)) for path in generated_assets if not path.is_file()]
+if missing_assets:
+    raise SystemExit(f"Generated Unity FBX assets are missing from the branch: {missing_assets}")
+
 cloud_setup = (ASSETS / "Editor/NextCrimeCloudBuildSceneSetup.cs").read_text()
 for token in ("IPreprocessBuildWithReport", "NextCrimeStoryBuild.BuildStoryScene()", "RequiredVehicles"):
     if token not in cloud_setup:
