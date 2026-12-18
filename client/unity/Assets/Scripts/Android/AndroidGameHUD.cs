@@ -4,6 +4,7 @@ using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using NextCrime.Story;
 using NextCrime.Presentation;
+using NextCrime.Audio;
 
 namespace NextCrime
 {
@@ -364,6 +365,7 @@ namespace NextCrime
             var rect=MakeRect(title,parent);rect.anchorMin=amin;rect.anchorMax=amax;rect.anchoredPosition=pos;rect.sizeDelta=size;
             var image=rect.gameObject.AddComponent<Image>();image.sprite=roundedSprite;image.type=Image.Type.Sliced;image.color=color;
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;
+            button.onClick.AddListener(()=>{if(NextCrimeAudioSystem.Instance!=null)NextCrimeAudioSystem.Instance.PlayUiClick();});
             var colors=button.colors;colors.normalColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.18f);colors.pressedColor=Color.Lerp(color,Color.black,.2f);button.colors=colors;
             var label=Label(title,rect,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,font,Color.white,TextAnchor.MiddleCenter);
             label.fontStyle=FontStyle.Bold;label.raycastTarget=false;
