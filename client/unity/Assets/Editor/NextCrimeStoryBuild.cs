@@ -117,7 +117,7 @@ namespace NextCrime.Editor
                     var marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                     marker.name="STORY OBJECTIVE | "+campaign[i].id+" | "+(step+1);
                     marker.transform.SetParent(parent,false);
-                    marker.transform.position=pos+Vector3.up*.45f;
+                    marker.transform.position=pos+Vector3.up*.08f;
                     marker.transform.localScale=new Vector3(1.6f,.07f,1.6f);
                     var renderer=marker.GetComponent<Renderer>();
                     renderer.sharedMaterial=CreateEmissionMaterial("NC Objective "+i,new Color(.06f,.55f,1f));
