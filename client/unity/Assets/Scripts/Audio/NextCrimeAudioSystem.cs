@@ -37,6 +37,13 @@ namespace NextCrime.Audio
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            if(cityAmbience==null)cityAmbience=Resources.Load<AudioClip>("Audio/city-ambience");
+            if(menuMusic==null)menuMusic=Resources.Load<AudioClip>("Audio/menu-score");
+            if(storyMusic==null)storyMusic=Resources.Load<AudioClip>("Audio/story-score");
+            if(uiClick==null)uiClick=Resources.Load<AudioClip>("Audio/ui-click");
+            if(collisionClip==null)collisionClip=Resources.Load<AudioClip>("Audio/collision");
+            if(engineLoop==null)engineLoop=Resources.Load<AudioClip>("Audio/engine-loop");
+            if(tyreSkidLoop==null)tyreSkidLoop=Resources.Load<AudioClip>("Audio/tyre-skid");
             masterVolume = PlayerPrefs.GetFloat("NextCrime.Audio.Master", PlayerPrefs.GetFloat("NextCrime.Audio.Volume", 1f));
             musicVolume = PlayerPrefs.GetFloat("NextCrime.Audio.Music", .58f);
             effectsVolume = PlayerPrefs.GetFloat("NextCrime.Audio.Effects", .9f);
@@ -155,6 +162,15 @@ namespace NextCrime.Audio
             var clip = AudioClip.Create("NC Procedural City Bed", count, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        public void SetMasterVolume(float value)
+        {
+            masterVolume=Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat("NextCrime.Audio.Master",masterVolume);
+            PlayerPrefs.SetFloat("NextCrime.Audio.Volume",masterVolume);
+            PlayerPrefs.Save();
+            ApplyMix();
         }
 
         public void SetMix(float master, float music, float effectsLevel, float ambience)
