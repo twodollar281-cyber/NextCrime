@@ -490,10 +490,11 @@ namespace NextCrime.Story
         private Collider[] colliders;
         private bool defeated;
         private bool visible;
+        private bool advanceOnDefeat=true;
         public string RequiredMissionId=>requiredMissionId;
         public bool IsActiveTarget=>!defeated&&visible;
         public Vector3 WorldPosition=>transform.position;
-        public void Configure(string missionId,int objectiveIndex){requiredMissionId=missionId;requiredObjectiveIndex=Mathf.Max(0,objectiveIndex);}
+        public void Configure(string missionId,int objectiveIndex,bool advance=true){requiredMissionId=missionId;requiredObjectiveIndex=Mathf.Max(0,objectiveIndex);advanceOnDefeat=advance;}
         private void Awake(){renderers=GetComponentsInChildren<Renderer>(true);colliders=GetComponentsInChildren<Collider>(true);}
         private void Update()
         {
@@ -513,7 +514,7 @@ namespace NextCrime.Story
             visible=false;
             foreach(var renderer in renderers)renderer.enabled=false;
             foreach(var collider in colliders)collider.enabled=false;
-            director.AddObjectiveProgress();
+            if(advanceOnDefeat)director.AddObjectiveProgress();
         }
         public void ResetTarget(){defeated=false;visible=false;var health=GetComponent<NextCrime.Combat.SimpleHealth>();if(health!=null)health.ResetHealth();}
     }
