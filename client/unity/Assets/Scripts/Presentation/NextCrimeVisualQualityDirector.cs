@@ -46,9 +46,9 @@ namespace NextCrime.Presentation
             Application.targetFrameRate = high ? 60 : 30;
             QualitySettings.antiAliasing = high ? 4 : (balanced ? 2 : 0);
             QualitySettings.shadows = high ? ShadowQuality.All : ShadowQuality.HardOnly;
-            QualitySettings.shadowResolution = high ? ShadowResolution.High : ShadowResolution.Medium;
+            QualitySettings.shadowResolution = high ? ShadowResolution.VeryHigh : (balanced ? ShadowResolution.High : ShadowResolution.Medium);
             QualitySettings.shadowDistance = high ? 105f : (balanced ? 62f : 28f);
-            QualitySettings.shadowCascades = high ? 2 : 1;
+            QualitySettings.shadowCascades = high ? 4 : (balanced ? 2 : 1);
             QualitySettings.lodBias = high ? 1.6f : (balanced ? 1.15f : 0.8f);
             QualitySettings.maximumLODLevel = high ? 0 : 1;
             QualitySettings.streamingMipmapsActive = true;
@@ -69,14 +69,16 @@ namespace NextCrime.Presentation
         private static void ApplyCityAtmosphere()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientIntensity = 1.12f;
+            RenderSettings.reflectionIntensity = 1.0f;
             RenderSettings.ambientSkyColor = new Color(0.34f, 0.47f, 0.65f);
             RenderSettings.ambientEquatorColor = new Color(0.42f, 0.43f, 0.45f);
             RenderSettings.ambientGroundColor = new Color(0.12f, 0.13f, 0.15f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.48f, 0.57f, 0.66f);
-            RenderSettings.fogStartDistance = 95f;
-            RenderSettings.fogEndDistance = 420f;
+            RenderSettings.fogStartDistance = 145f;
+            RenderSettings.fogEndDistance = 620f;
 
             Light sun = RenderSettings.sun;
             if (sun == null)
@@ -92,7 +94,7 @@ namespace NextCrime.Presentation
                 sun.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
             }
             sun.color = new Color(1f, 0.88f, 0.72f);
-            sun.intensity = 1.15f;
+            sun.intensity = 1.28f;
             sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;
         }
@@ -107,21 +109,21 @@ namespace NextCrime.Presentation
             volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
 
             var bloom = volume.profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.15f);
-            bloom.intensity.Override(0.22f);
-            bloom.scatter.Override(0.62f);
+            bloom.threshold.Override(0.92f);
+            bloom.intensity.Override(0.30f);
+            bloom.scatter.Override(0.68f);
 
             var color = volume.profile.Add<ColorAdjustments>(true);
-            color.postExposure.Override(0.05f);
-            color.contrast.Override(12f);
-            color.saturation.Override(8f);
+            color.postExposure.Override(0.12f);
+            color.contrast.Override(15f);
+            color.saturation.Override(14f);
 
             var tone = volume.profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
 
             var vignette = volume.profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.16f);
-            vignette.smoothness.Override(0.72f);
+            vignette.intensity.Override(0.11f);
+            vignette.smoothness.Override(0.78f);
         }
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
