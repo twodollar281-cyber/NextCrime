@@ -23,10 +23,15 @@ namespace NextCrime.Vehicles
         private void Awake()
         {
             seat=GetComponent<VehicleEnterExitController>();hud=FindObjectOfType<AndroidGameHUD>();
-            body=GetComponent<Rigidbody>();body.mass=Mathf.Max(body.mass,100f);
+            body=GetComponent<Rigidbody>();
+            bool motorcycle=name.ToLowerInvariant().Contains("bike")||name.ToLowerInvariant().Contains("motorcycle");
+            body.mass=Mathf.Max(body.mass,100f);
             body.drag=.08f;body.angularDrag=2.8f;body.interpolation=RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
-            body.centerOfMass=new Vector3(0,-.48f,0);
+            body.constraints|=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
+            body.maxAngularVelocity=3f;
+            body.centerOfMass=motorcycle?new Vector3(0,-.22f,0):new Vector3(0,-.48f,0);
+            if(motorcycle){maxSpeed=48f;reverseSpeed=8f;steeringRate=105f;lateralGrip=5.2f;}
         }
         private void Update()
         {
