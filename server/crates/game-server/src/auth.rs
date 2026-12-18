@@ -276,4 +276,38 @@ pub fn login_account(
     }
     let ticket = issue_account_ticket(&account_id, username, secret).map_err(str::to_owned)?;
     Ok((ticket, account_id))
+    #[test]
+    fn persistent_account_register_login_and_password_validation() {
+        let directory = tempfile::tempdir().unwrap();
+        let database = directory.path().join("accounts.sqlite3");
+        std::env::set_var("NEXTCRIME_DB_PATH", &database);
+
+        let password = "CorrectHorseBatteryStaple1!";
+        let (registration_ticket, account_id) =
+            register_account("Rafi_Account", password, TEST_SECRET).unwrap();
+        let registration_identity =
+            verify_account_ticket(&registration_ticket, TEST_SECRET, unix_time().unwrap()).unwrap();
+        assert_eq!(registration_identity.account_id, account_id);
+
+        let (login_ticket, login_id) =
+            login_account("rafi_account", password, TEST_SECRET).unwrap();
+        assert_eq!(login_id, account_id);
+        let login_identity =
+            verify_account_ticket(&login_ticket, TEST_SECRET, unix_time().unwrap()).unwrap();
+        assert_eq!(login_identity.display_name, "rafi_account");
+
+        assert_eq!(
+            login_account("Rafi_Account", "wrong-password-123", TEST_SECRET).unwrap_err(),
+            "invalid_username_or_password"
+        );
+        assert_eq!(
+            register_account("RAFI_ACCOUNT", password, TEST_SECRET).unwrap_err(),
+            "username_already_taken"
+        );
+        assert!(register_account("ab", password, TEST_SECRET).is_err());
+        assert!(register_account("NewPlayer", "short", TEST_SECRET).is_err());
+
+        std::env::remove_var("NEXTCRIME_DB_PATH");
+    }
+
 }
