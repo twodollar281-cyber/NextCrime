@@ -152,11 +152,18 @@ namespace NextCrime.Story
                     new DialogueLine{speaker="RAFI",text="One last run. After this, no more running." ,isPlayerLine=true},
                     new DialogueLine{speaker="LEYLA",text="Bring it back in one piece. That's all I'm asking."}
                 };
-                case 28:return new[]{
-                    new DialogueLine{speaker="MURAD",text="Everyone you helped is waiting for your signal."},
-                    new DialogueLine{speaker="KAMRAN",text="Then we do this with the people who stood beside us." ,isPlayerLine=true},
-                    new DialogueLine{speaker="RAFI",text="No one gets left behind. Let's end it."}
-                };
+                case 28:
+                    if(PlayerPrefs.GetInt("NextCrime.Story.Choice.FINAL_OPERATION_APPROACH",0)==0)
+                        return new[]{
+                            new DialogueLine{speaker="MURAD",text="The whole neighbourhood answered. Leyla brought the cars, Nigar brought the evidence, and Tural brought the people."},
+                            new DialogueLine{speaker="KAMRAN",text="We trusted them. They trusted us back." ,isPlayerLine=true},
+                            new DialogueLine{speaker="RAFI",text="Then we finish this together. Nobody gets left behind."}
+                        };
+                    return new[]{
+                        new DialogueLine{speaker="NIGAR",text="The archive is ready. No crowd, no convoy, no extra risk. Just the two of you and the evidence."},
+                        new DialogueLine{speaker="KAMRAN",text="Small team. Clean route. We keep the city out of the crossfire." ,isPlayerLine=true},
+                        new DialogueLine{speaker="RAFI",text="Then let's make every move count."}
+                    };
                 default:return new[]{
                     new DialogueLine{speaker="THE BROKER",text="You thought this city belonged to the people who lived in it."},
                     new DialogueLine{speaker="KAMRAN",text="It does. You just convinced them to forget." ,isPlayerLine=true},
