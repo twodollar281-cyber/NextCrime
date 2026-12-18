@@ -224,7 +224,7 @@ namespace NextCrime
 
         private GameObject Overlay(string title)
         {
-            var overlay=Panel(title,root,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(520,620),new Color(.025f,.045f,.075f,.97f)).gameObject;
+            var overlay=Panel(title,root,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(520,760),new Color(.025f,.045f,.075f,.97f)).gameObject;
             Label(title,overlay.transform,new Vector2(.5f,1),new Vector2(0,-55),Vector2.zero,26,Color.white,TextAnchor.MiddleCenter);
             return overlay;
         }
