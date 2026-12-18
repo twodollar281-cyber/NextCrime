@@ -18,6 +18,34 @@ namespace NextCrime.Editor
 
             NextCrimeProjectSettingsBootstrap.EnsureConfigured();
 
+            var diagnosticValue = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC");
+            bool builtInDiagnostic = diagnosticValue == "1" ||
+                string.Equals(diagnosticValue, "true", System.StringComparison.OrdinalIgnoreCase);
+            if (builtInDiagnostic)
+            {
+                if (GraphicsSettings.defaultRenderPipeline != null)
+                    throw new BuildFailedException("NC_BUILTIN_DIAG_PIPELINE_NOT_NULL: default pipeline must be Built-in.");
+                var diagnosticQualityNames = QualitySettings.names;
+                int diagnosticPreviousQuality = QualitySettings.GetQualityLevel();
+                for (int i = 0; i < diagnosticQualityNames.Length; i++)
+                {
+                    QualitySettings.SetQualityLevel(i, false);
+                    if (QualitySettings.renderPipeline != null)
+                        throw new BuildFailedException("NC_BUILTIN_DIAG_QUALITY_OVERRIDE: quality tier '" +
+                            diagnosticQualityNames[i] + "' still overrides the Built-in pipeline.");
+                }
+                if (diagnosticQualityNames.Length > 0)
+                    QualitySettings.SetQualityLevel(Mathf.Clamp(diagnosticPreviousQuality, 0,
+                        diagnosticQualityNames.Length - 1), false);
+                var diagnosticApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
+                if (diagnosticApis == null || diagnosticApis.Length == 0 ||
+                    diagnosticApis[0] != GraphicsDeviceType.OpenGLES3)
+                    throw new BuildFailedException("NEXTCRIME_GRAPHICS_API_INVALID: Built-in diagnostic requires OpenGLES3.");
+                Debug.Log("[NC_BUILTIN_DIAG_GUARD] PASS pipeline=BuiltIn qualityTiers=" +
+                    diagnosticQualityNames.Length + " graphicsAPI=" + diagnosticApis[0]);
+                return;
+            }
+
             var pipeline = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
             if (pipeline == null)
                 throw new BuildFailedException(

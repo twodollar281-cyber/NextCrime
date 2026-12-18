@@ -175,7 +175,7 @@ if missing_assets:
 cloud_setup = (ASSETS / "Editor/NextCrimeCloudBuildSceneSetup.cs").read_text()
 for token in ("IPreprocessBuildWithReport", "NextCrimeStoryBuild.BuildStoryScene()", "RequiredVehicles",
               "NextCrimeStoryBuild.MinimalDiagnosticBuildActive", "Story scene preprocessor bypassed",
-              "NEXTCRIME_MINIMAL_DIAGNOSTIC", "PrepareMinimalDiagnosticSceneForCloudBuild"):
+              "NEXTCRIME_MINIMAL_DIAGNOSTIC", "NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC", "PrepareMinimalDiagnosticSceneForCloudBuild"):
     if token not in cloud_setup:
         raise SystemExit(f"Android Cloud Build scene preprocessor missing integration marker: {token}")
 
@@ -198,6 +198,7 @@ for config_file, markers in {
     ),
     "Editor/NextCrimeProjectSettingsBuildGuard.cs": (
         "NEXTCRIME_URP_NOT_ACTIVE", "NEXTCRIME_URP_QUALITY_MISSING",
+        "NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC", "NC_BUILTIN_DIAG_PIPELINE_NOT_NULL", "NC_BUILTIN_DIAG_QUALITY_OVERRIDE",
         "NEXTCRIME_GRAPHICS_API_INVALID",
     ),
 }.items():
@@ -215,7 +216,7 @@ if not version_match or not project_match or version_match.group(1) != project_m
     raise SystemExit("Unity editor version mismatch between ProjectVersion.txt and Android build workflow.")
 for step in ("Generate city FBX for Unity", "Generate original vehicle catalogue",
              "Build Unity Story Mode scene and Android APK",
-             "BuildAndroidMinimalDiagnostic", "inputs.minimal",
+             "BuildAndroidMinimalDiagnostic", "inputs.minimal", "inputs.builtin_minimal", "NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC",
              "NextCrime-Minimal-Diagnostic.apk", "nextcrime-minimal-diagnostic-apk"):
     if step not in workflow:
         raise SystemExit(f"Android build workflow step missing: {step}")

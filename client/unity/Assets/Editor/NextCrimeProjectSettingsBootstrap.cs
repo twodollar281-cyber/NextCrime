@@ -32,6 +32,12 @@ namespace NextCrime.Editor
             configuring = true;
             try
             {
+                if (IsBuiltInDiagnostic())
+                {
+                    ConfigureBuiltInDiagnostic();
+                    return;
+                }
+
                 Directory.CreateDirectory(SettingsFolder);
                 AssetDatabase.Refresh();
 
@@ -120,6 +126,36 @@ namespace NextCrime.Editor
             {
                 configuring = false;
             }
+        }
+
+        private static bool IsBuiltInDiagnostic()
+        {
+            var value = Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC");
+            return value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ConfigureBuiltInDiagnostic()
+        {
+            // Isolated test only: explicitly clear URP from the project and every
+            // quality tier. The production/default path remains URP-enabled.
+            GraphicsSettings.defaultRenderPipeline = null;
+            int previousQuality = QualitySettings.GetQualityLevel();
+            string[] qualityNames = QualitySettings.names;
+            for (int i = 0; i < qualityNames.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = null;
+            }
+            if (qualityNames.Length > 0)
+                QualitySettings.SetQualityLevel(Mathf.Clamp(previousQuality, 0, qualityNames.Length - 1), false);
+
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Low);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+            AssetDatabase.SaveAssets();
+            Debug.Log("[NC_BUILTIN_DIAG] CONFIGURED pipeline=BuiltIn defaultPipeline=null qualityOverrides=null " +
+                "graphicsAPI=OpenGLES3 backend=IL2CPP architecture=ARM64");
         }
 
         private static UniversalRenderPipelineAsset FindPipelineAsset()
