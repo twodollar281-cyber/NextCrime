@@ -44,7 +44,7 @@ namespace NextCrime.Vehicles
             }
         }
         private void Advance(){index=(index+1)%waypoints.Length;}
-        public void SetWaypoints(Transform[] points){waypoints=points;index=0;}
+        public void SetWaypoints(Transform[] points,int startIndex=0){waypoints=points;index=points!=null&&points.Length>0?Mathf.Abs(startIndex)%points.Length:0;}
         public void StopTraffic(){stoppedForObstacle=true;currentSpeed=0;if(body!=null)body.velocity=Vector3.zero;}
     }
 }
