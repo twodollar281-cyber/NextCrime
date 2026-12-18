@@ -525,14 +525,15 @@ namespace NextCrime.Story
         [SerializeField] private int checkpointId;
         [SerializeField] private Transform respawnPoint;
         [SerializeField] private string requiredMissionId;
+        [SerializeField] private int requiredObjectiveIndex;
         private Collider checkpointCollider;
         private bool lastVisible=true;
         private void Awake(){checkpointCollider=GetComponent<Collider>();}
-        public void Configure(int id,Transform point,string missionId=""){checkpointId=id;respawnPoint=point;requiredMissionId=missionId;}
+        public void Configure(int id,Transform point,string missionId="",int objectiveIndex=0){checkpointId=id;respawnPoint=point;requiredMissionId=missionId;requiredObjectiveIndex=Mathf.Max(0,objectiveIndex);}
         private void Update()
         {
             var director=StoryCampaignDirector.Instance;
-            bool current=StoryModeSession.Started && director!=null && (string.IsNullOrEmpty(requiredMissionId)||director.CurrentMissionId==requiredMissionId);
+            bool current=StoryModeSession.Started && director!=null && (string.IsNullOrEmpty(requiredMissionId)||director.CurrentMissionId==requiredMissionId) && director.CurrentObjectiveProgress==requiredObjectiveIndex;
             if(current==lastVisible)return;
             lastVisible=current;
             if(checkpointCollider!=null)checkpointCollider.enabled=current;
@@ -540,7 +541,7 @@ namespace NextCrime.Story
         private void OnTriggerEnter(Collider other)
         {
             if (!StoryModeSession.Started || !other.CompareTag("Player")) return;
-            if(!string.IsNullOrEmpty(requiredMissionId)&&StoryCampaignDirector.Instance!=null&&StoryCampaignDirector.Instance.CurrentMissionId!=requiredMissionId)return;
+            if(!string.IsNullOrEmpty(requiredMissionId)&&StoryCampaignDirector.Instance!=null&&(StoryCampaignDirector.Instance.CurrentMissionId!=requiredMissionId||StoryCampaignDirector.Instance.CurrentObjectiveProgress!=requiredObjectiveIndex))return;
             var director = StoryCampaignDirector.Instance;
             if (director == null) return;
             director.SetCheckpoint(respawnPoint != null ? respawnPoint : transform, checkpointId);
