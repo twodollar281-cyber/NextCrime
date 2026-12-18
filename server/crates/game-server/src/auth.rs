@@ -99,7 +99,11 @@ fn issue_account_ticket_at(
     Ok(format!("{payload}|{}", to_hex(&signature)))
 }
 
-pub fn verify_account_ticket(ticket: &str, secret: &[u8], now: u64) -> Option<AuthenticatedIdentity> {
+pub fn verify_account_ticket(
+    ticket: &str,
+    secret: &[u8],
+    now: u64,
+) -> Option<AuthenticatedIdentity> {
     if ticket.len() > 512 {
         return None;
     }
@@ -153,7 +157,8 @@ mod tests {
         let changed = token.replace("Rafi_01", "Kamran");
         assert!(verify_account_ticket(&changed, TEST_SECRET, 49_000).is_none());
         assert!(
-            verify_account_ticket(&token, b"a different secret with enough bytes", 49_000).is_none()
+            verify_account_ticket(&token, b"a different secret with enough bytes", 49_000)
+                .is_none()
         );
     }
 
