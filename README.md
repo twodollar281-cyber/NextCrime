@@ -18,7 +18,7 @@
 |---|---|
 | Game client | Unity 6000.6.12f1, URP 17, C# |
 | City and vehicle assets | Blender procedural generation; FBX/GLB/BLEND exports |
-| Android controls | Runtime touch HUD, joystick, camera swipe, combat and vehicle controls |
+| Android controls | Runtime touch HUD, floating joystick, camera swipe, combat/vehicle layouts, editable control positions, camera sensitivity, haptics and master-volume settings |
 | Story | Campaign catalogue, dialogue, objective triggers, checkpoints, retries and side jobs |
 | Vehicles | Rigidbody arcade driving, entry/exit, NPC driver seat and waypoint traffic prototypes |
 | Multiplayer authority | Rust dedicated-server prototype |
