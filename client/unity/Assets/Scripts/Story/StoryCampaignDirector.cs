@@ -252,17 +252,23 @@ namespace NextCrime.Story
         {
             if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             if (objectiveText != null)
-                string currentStep=CurrentMission.objectiveSteps != null && save.objectiveProgress < CurrentMission.objectiveSteps.Length
-                    ? CurrentMission.objectiveSteps[save.objectiveProgress] : CurrentMission.objective;
-                string currentKind=CurrentMission.objectiveKinds != null && save.objectiveProgress < CurrentMission.objectiveKinds.Length
-                    ? CurrentMission.objectiveKinds[save.objectiveProgress] : "REACH";
-                string instruction=currentKind=="INTERACT"?"  •  TAP INTERACT":
-                    currentKind=="ELIMINATE"?"  •  ELIMINATE HOSTILES":
-                    currentKind=="DEFEND"?"  •  HOLD POSITION":
-                    currentKind=="DRIVE"?"  •  USE A VEHICLE":
-                    currentKind=="ESCAPE"?"  •  ESCAPE IN A VEHICLE":"";
+            {
+                string currentStep = CurrentMission.objectiveSteps != null &&
+                    save.objectiveProgress < CurrentMission.objectiveSteps.Length
+                    ? CurrentMission.objectiveSteps[save.objectiveProgress]
+                    : CurrentMission.objective;
+                string currentKind = CurrentMission.objectiveKinds != null &&
+                    save.objectiveProgress < CurrentMission.objectiveKinds.Length
+                    ? CurrentMission.objectiveKinds[save.objectiveProgress]
+                    : "REACH";
+                string instruction = currentKind == "INTERACT" ? "  •  TAP INTERACT" :
+                    currentKind == "ELIMINATE" ? "  •  ELIMINATE HOSTILES" :
+                    currentKind == "DEFEND" ? "  •  HOLD POSITION" :
+                    currentKind == "DRIVE" ? "  •  USE A VEHICLE" :
+                    currentKind == "ESCAPE" ? "  •  ESCAPE IN A VEHICLE" : "";
                 objectiveText.text = "OBJECTIVE  " + currentStep + instruction +
                     "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
+            }
             if (objectiveProgressFill != null)
                 objectiveProgressFill.fillAmount = CurrentMission.requiredObjectives <= 0 ? 1f :
                     Mathf.Clamp01((float)save.objectiveProgress / CurrentMission.requiredObjectives);

@@ -95,6 +95,12 @@ fn issue_account_ticket_at(
     expires_at: u64,
     secret: &[u8],
 ) -> Result<String, &'static str> {
+    if !valid_account_id(account_id) {
+        return Err("account_id must be 16-64 ASCII letters, digits or hyphens");
+    }
+    if !valid_display_name(display_name) {
+        return Err("display_name must be 3-24 ASCII letters, digits, underscores or hyphens");
+    }
     let payload = format!("nc1|{account_id}|{display_name}|{expires_at}");
     let signature = signature(&payload, secret)?;
     Ok(format!("{payload}|{}", to_hex(&signature)))
@@ -276,6 +282,7 @@ mod tests {
             issue_account_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
         assert!(verify_account_ticket(&expired, TEST_SECRET, 100).is_none());
         assert!(issue_account_ticket_at("bad", "Rafi", 500, TEST_SECRET).is_err());
+        assert!(issue_account_ticket_at("0123456789abcdef", "x", 500, TEST_SECRET).is_err());
     }
 
     #[test]
