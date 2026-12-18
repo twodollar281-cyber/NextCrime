@@ -225,7 +225,7 @@ missing_script_guard = ASSETS / "Editor/NextCrimeMissingScriptBuildGuard.cs"
 if not missing_script_guard.is_file():
     raise SystemExit("Android missing-script build guard is missing.")
 missing_script_guard_meta = Path(str(missing_script_guard) + ".meta")
-if not missing_script_guard_meta.is_file() or not re.search(r"guid:\\s*[0-9a-f]{32}", missing_script_guard_meta.read_text()):
+if not missing_script_guard_meta.is_file() or not re.search(r"guid:\s*[0-9a-f]{32}", missing_script_guard_meta.read_text()):
     raise SystemExit("Android missing-script build guard metadata is missing or invalid.")
 
 build_settings = (ROOT / "client/unity/ProjectSettings/EditorBuildSettings.asset").read_text()
