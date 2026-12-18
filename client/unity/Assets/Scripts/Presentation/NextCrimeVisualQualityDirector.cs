@@ -43,8 +43,9 @@ namespace NextCrime.Presentation
             int ram = SystemInfo.systemMemorySize;
             int gpuMemory = SystemInfo.graphicsMemorySize;
             int shader = SystemInfo.graphicsShaderLevel;
-            bool supportsHigh = ram >= 6000 && gpuMemory >= 2048 && shader >= 45;
-            bool supportsBalanced = ram >= 3500 && gpuMemory >= 1024 && shader >= 35;
+            bool gpuMemoryUnknown = gpuMemory <= 0;
+            bool supportsHigh = ram >= 6000 && (gpuMemoryUnknown || gpuMemory >= 2048) && shader >= 45;
+            bool supportsBalanced = ram >= 3500 && (gpuMemoryUnknown || gpuMemory >= 1024) && shader >= 35;
             bool high = requestedPreset == 2 ? supportsHigh : requestedPreset < 0 && supportsHigh;
             bool balanced = requestedPreset == 1 ? supportsBalanced :
                 requestedPreset == 2 ? !high && supportsBalanced :
