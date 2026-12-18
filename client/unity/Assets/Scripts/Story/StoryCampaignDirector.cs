@@ -169,14 +169,31 @@ namespace NextCrime.Story
             if (promptText != null) promptText.gameObject.SetActive(false);
             if (androidHud != null) androidHud.SetMissionStatus(mission.objective);
             MissionStarted?.Invoke(mission);
-            if (lastDialogueMissionId != mission.id)
-            {
-                lastDialogueMissionId = mission.id;
-                var dialogue = FindObjectOfType<StoryDialogueController>();
-                if (dialogue == null)
-                    dialogue = new GameObject("NextCrime Dialogue Controller").AddComponent<StoryDialogueController>();
-                dialogue.Play(StoryChapterDialogueCatalog.Get(save.missionIndex));
-            }
+            if (StoryModeSession.Started && lastDialogueMissionId != mission.id)
+                PlayCurrentMissionDialogue();
+        }
+
+        public void SetHudVisible(bool visible)
+        {
+            if(panel!=null){panel.alpha=visible?1f:0f;panel.blocksRaycasts=visible;}
+        }
+
+        public void StartStoryPresentation()
+        {
+            if(save==null||save.campaignComplete)return;
+            lastDialogueMissionId=string.Empty;
+            PlayCurrentMissionDialogue();
+        }
+
+        private void PlayCurrentMissionDialogue()
+        {
+            if(save==null||save.campaignComplete)return;
+            var mission=CurrentMission;
+            if(lastDialogueMissionId==mission.id)return;
+            lastDialogueMissionId=mission.id;
+            var dialogue=FindObjectOfType<StoryDialogueController>();
+            if(dialogue==null)dialogue=new GameObject("NextCrime Dialogue Controller").AddComponent<StoryDialogueController>();
+            dialogue.Play(StoryChapterDialogueCatalog.Get(save.missionIndex));
         }
 
         private void RefreshObjective()
