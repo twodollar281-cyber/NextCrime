@@ -101,6 +101,14 @@ namespace NextCrime.Editor
             Debug.Log("[NEXTCRIME_ANDROID_GRAPHICS] Explicit graphics API: " +
                 string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)));
 
+            // The isolated minimal-player test intentionally bypasses all Story scene
+            // generation and its required Blender assets. Keep normal Story builds unchanged.
+            if (NextCrimeStoryBuild.MinimalDiagnosticBuildActive)
+            {
+                Debug.Log("[NC_MINIMAL_DIAG] Story scene preprocessor bypassed.");
+                return;
+            }
+
             // Never allow a successful-looking Android build from the placeholder scene.
             // The complete Story scene requires the Blender-generated city and vehicle FBX files.
             var city = AssetDatabase.LoadAssetAtPath<GameObject>(CityPath);
