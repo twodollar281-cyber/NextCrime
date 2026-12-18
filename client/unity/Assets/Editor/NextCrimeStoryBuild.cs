@@ -149,7 +149,7 @@ namespace NextCrime.Editor
                     if(step==0||step==3)
                     {
                         var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
-                        checkpoint.Configure(i*2+(step==3?1:0),marker.transform,campaign[i].id);
+                        checkpoint.Configure(i*2+(step==3?1:0),marker.transform,campaign[i].id,step);
                     }
                     if(kind=="DEFEND")
                     {
