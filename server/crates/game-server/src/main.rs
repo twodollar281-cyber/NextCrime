@@ -88,7 +88,10 @@ fn allow_auth_attempt(address: IpAddr) -> bool {
     };
     let now = Instant::now();
     let history = attempts.entry(address).or_default();
-    while history.front().is_some_and(|time| now.duration_since(*time) > Duration::from_secs(60)) {
+    while history
+        .front()
+        .is_some_and(|time| now.duration_since(*time) > Duration::from_secs(60))
+    {
         history.pop_front();
     }
     if history.len() >= 10 {
@@ -97,7 +100,9 @@ fn allow_auth_attempt(address: IpAddr) -> bool {
     history.push_back(now);
     if attempts.len() > 4096 {
         attempts.retain(|_, recent| {
-            recent.back().is_some_and(|time| now.duration_since(*time) <= Duration::from_secs(60))
+            recent
+                .back()
+                .is_some_and(|time| now.duration_since(*time) <= Duration::from_secs(60))
         });
     }
     true
