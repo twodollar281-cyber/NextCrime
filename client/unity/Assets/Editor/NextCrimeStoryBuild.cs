@@ -188,19 +188,25 @@ namespace NextCrime.Editor
 
         private static GameObject CreateHumanoid(string name,Vector3 position,Color clothing,Transform parent)
         {
-            var root=GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            root.name=name;root.transform.SetParent(parent,false);root.transform.position=position+Vector3.up*.95f;
-            root.transform.localScale=new Vector3(.72f,.95f,.72f);
-            var body=root.GetComponent<Renderer>();
-            body.sharedMaterial=CreateEmissionMaterial(name+" | clothing",clothing);
-            var collider=root.GetComponent<CapsuleCollider>();
-            if(collider!=null)UnityEngine.Object.DestroyImmediate(collider);
+            var root=new GameObject(name);
+            root.transform.SetParent(parent,false);
+            root.transform.position=position;
+            var body=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name=name+" | body";
+            body.transform.SetParent(root.transform,false);
+            body.transform.localPosition=Vector3.up*.95f;
+            body.transform.localScale=new Vector3(.72f,.95f,.72f);
+            body.GetComponent<Renderer>().sharedMaterial=CreateEmissionMaterial(name+" | clothing",clothing);
+            var bodyCollider=body.GetComponent<Collider>();
+            if(bodyCollider!=null)UnityEngine.Object.DestroyImmediate(bodyCollider);
             var head=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name=name+" | head";head.transform.SetParent(root.transform,false);
-            head.transform.localPosition=new Vector3(0,.88f,0);head.transform.localScale=new Vector3(.48f,.48f,.48f);
-            var headRenderer=head.GetComponent<Renderer>();
-            headRenderer.sharedMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
-            var headCollider=head.GetComponent<Collider>();if(headCollider!=null)UnityEngine.Object.DestroyImmediate(headCollider);
+            head.name=name+" | head";
+            head.transform.SetParent(body.transform,false);
+            head.transform.localPosition=new Vector3(0,.88f,0);
+            head.transform.localScale=new Vector3(.48f,.48f,.48f);
+            head.GetComponent<Renderer>().sharedMaterial=CreateEmissionMaterial(name+" | skin",new Color(.64f,.48f,.37f));
+            var headCollider=head.GetComponent<Collider>();
+            if(headCollider!=null)UnityEngine.Object.DestroyImmediate(headCollider);
             return root;
         }
 
