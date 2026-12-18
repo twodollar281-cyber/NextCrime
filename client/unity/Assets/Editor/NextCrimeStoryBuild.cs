@@ -20,6 +20,7 @@ namespace NextCrime.Editor
         private const string ScenePath="Assets/Scenes/NextCrime_Story.unity";
         private const string OutputPath="Build/NextCrime-Story.apk";
         private const string VehicleFolder="Assets/Art/Vehicles/Generated";
+        public static bool ScenePreparedForCurrentEditorSession { get; private set; }
 
         [MenuItem("NextCrime/Story Mode/Build Story Scene")]
         public static void BuildStoryScene()
@@ -53,6 +54,7 @@ namespace NextCrime.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene,ScenePath);
+            ScenePreparedForCurrentEditorSession=true;
             var scenes=new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             scenes.RemoveAll(x=>x.path==ScenePath);
             scenes.Insert(0,new EditorBuildSettingsScene(ScenePath,true));
