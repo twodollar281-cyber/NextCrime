@@ -78,7 +78,9 @@ NPC conversation offers a side job; accepting it activates its matching world ob
 - Static batching now recognizes the actual generated city root name.
 
 ## Generated scene assembly
-The Unity editor script at client/unity/Assets/Editor/NextCrimeStoryBuild.cs creates Assets/Scenes/NextCrime_Story.unity from generated city and vehicle FBX files. It bakes a NavMesh, places 30 chapter objective locations, five recurring contacts, ambient citizens, side-job objective markers and four traffic vehicles. The generated citizens are articulated procedural characters with face, hair, clothing, shoes and a lightweight walk cycle; they are not final bespoke rigged models or motion-captured performances.
+The Unity editor script at client/unity/Assets/Editor/NextCrimeStoryBuild.cs creates Assets/Scenes/NextCrime_Story.unity from generated city and vehicle FBX files. It bakes a NavMesh, places 30 chapter objective locations, five recurring contacts, ambient citizens, side-job objective markers and four traffic vehicles. The generated citizens are articulated procedural characters with face, hair, clothing, shoes, capsule hitboxes, health and a lightweight walk cycle; they are not final bespoke rigged models or motion-captured performances.
+
+The Generate NextCrime 3D city assets workflow publishes generated FBX files into the Unity Assets folders on the current branch. NextCrimeStoryScenePreprocessor automatically assembles the full authored scene before an Android build when the city FBX and required traffic vehicles are present. The lightweight fallback district is retained only for builds without the generated asset pack.
 
 ## Build
 Run the GitHub Actions workflow **Build NextCrime Story Mode Android APK**. It regenerates the city and vehicle FBX assets, invokes the Unity editor build method, and uploads NextCrime-Story.apk.
