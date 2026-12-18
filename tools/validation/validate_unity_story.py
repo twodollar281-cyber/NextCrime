@@ -91,6 +91,7 @@ integration_checks = {
     "Editor/NextCrimeStoryBuild.cs": (
         "Required traffic vehicle asset missing", "trafficCount!=4", "pedestrianCount<19",
         "Quaternion.Euler(0f,-90f,0f)",
+        "hitCollider=root.AddComponent<CapsuleCollider>()", "NextCrime.Combat.SimpleHealth",
     ),
     "Vehicles/ArcadeVehicleDriveController.cs": (
         "ForwardAxis => transform.right", "LateralAxis => transform.forward",
