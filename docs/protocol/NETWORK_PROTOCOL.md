@@ -40,7 +40,7 @@ The datagram is rejected if the header is truncated, magic/version is wrong, pay
 | 3 — Heartbeat | Client → server | Empty |
 | 4 — Disconnect | Client → server | Empty |
 | 129 — Welcome | Server → client | Empty; assigned session ID is in header |
-| 130 — Snapshot | Server → client | Player ID u64, then position X/Y/Z as f32 |
+| 130 — Snapshot | Server → client | One or more 20-byte player records: Player ID u64, then position X/Y/Z as f32 |
 
 The server currently identifies a peer by its UDP source address and assigns a monotonically increasing development session ID. This is not authentication. A client must retain the session ID returned by Welcome and include it in subsequent messages.
 
@@ -49,7 +49,7 @@ The server currently identifies a peer by its UDP source address and assigns a m
 1. Clients send movement intent, never a claimed position.
 2. Server applies input at a fixed 20 Hz cadence and normalizes vectors to prevent diagonal speed boosts.
 3. Client input sequence numbers must increase monotonically.
-4. The server owns player position and emits snapshots for every active player to every connected peer.
+4. The server owns player position and emits a batched world snapshot to every connected peer. Each record is 20 bytes; a datagram carries up to 58 records (1,160-byte payload plus the 24-byte header), staying below the 1,200-byte limit. The packet header sequence is the global server tick.
 5. Input is zeroed after 250 ms without a fresh input packet.
 6. Sessions expire after 15 seconds without valid traffic.
 
@@ -59,4 +59,4 @@ The current endpoint is suitable only for local development and controlled testi
 
 ## Current implementation boundary
 
-The Rust server now has a UDP receive loop, versioned packet envelope, Hello/Welcome session setup, movement input, 20 Hz server snapshots, heartbeat/disconnect handling, inactivity expiry, and packet codec unit tests. This is a first networked prototype, not yet a playable 3D game: there is no Unity client, collision/physics, world streaming, account authentication, database persistence, or production security.
+The Rust server now has a UDP receive loop, versioned packet envelope, Hello/Welcome session setup, movement input, 20 Hz server snapshots batched into MTU-safe datagrams, heartbeat/disconnect handling, inactivity expiry, and packet codec/integration tests. This is a first networked prototype, not yet a playable 3D game: there is no Unity client, collision/physics, world streaming, account authentication, database persistence, or production security.
