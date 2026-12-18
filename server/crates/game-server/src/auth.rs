@@ -60,11 +60,11 @@ fn to_hex(bytes: &[u8]) -> String {
 }
 
 fn from_hex(value: &str) -> Option<Vec<u8>> {
-    if value.len() != 64 || value.len() % 2 != 0 {
+    if value.len() != 64 || !value.len().is_multiple_of(2) {
         return None;
     }
     let mut bytes = Vec::with_capacity(value.len() / 2);
-    for pair in value.as_bytes().chunks_exact(2) {
+    for pair in value.as_bytes().chunks(2) {
         let high = (pair[0] as char).to_digit(16)?;
         let low = (pair[1] as char).to_digit(16)?;
         bytes.push(((high << 4) | low) as u8);
@@ -135,80 +135,6 @@ pub fn verify_account_ticket(
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const TEST_SECRET: &[u8] = b"nextcrime-test-auth-secret-at-least-32-bytes";
-
-    #[test]
-    fn signed_ticket_round_trips_and_exposes_identity() {
-        let token =
-            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
-        let identity = verify_account_ticket(&token, TEST_SECRET, 49_000).unwrap();
-        assert_eq!(identity.account_id, "0123456789abcdef");
-        assert_eq!(identity.display_name, "Rafi_01");
-        assert_eq!(identity.expires_at, 50_000);
-    }
-
-    #[test]
-    fn ticket_rejects_modified_claims_and_wrong_secret() {
-        let token =
-            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
-        let changed = token.replace("Rafi_01", "Kamran");
-        assert!(verify_account_ticket(&changed, TEST_SECRET, 49_000).is_none());
-        assert!(
-            verify_account_ticket(&token, b"a different secret with enough bytes", 49_000)
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn ticket_rejects_expired_or_malformed_identity() {
-        let expired =
-            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
-        assert!(verify_account_ticket(&expired, TEST_SECRET, 100).is_none());
-        assert!(issue_account_ticket_at("bad", "Rafi", 500, TEST_SECRET).is_err());
-    }
-
-    #[test]
-    fn ticket_requires_a_long_secret() {
-        assert!(issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, b"short").is_err());
-    }
-    #[test]
-    fn persistent_account_register_login_and_password_validation() {
-        let directory = tempfile::tempdir().unwrap();
-        let database = directory.path().join("accounts.sqlite3");
-        std::env::set_var("NEXTCRIME_DB_PATH", &database);
-
-        let password = "CorrectHorseBatteryStaple1!";
-        let (registration_ticket, account_id) =
-            register_account("Rafi_Account", password, TEST_SECRET).unwrap();
-        let registration_identity =
-            verify_account_ticket(&registration_ticket, TEST_SECRET, unix_time().unwrap()).unwrap();
-        assert_eq!(registration_identity.account_id, account_id);
-
-        let (login_ticket, login_id) =
-            login_account("rafi_account", password, TEST_SECRET).unwrap();
-        assert_eq!(login_id, account_id);
-        let login_identity =
-            verify_account_ticket(&login_ticket, TEST_SECRET, unix_time().unwrap()).unwrap();
-        assert_eq!(login_identity.display_name, "rafi_account");
-
-        assert_eq!(
-            login_account("Rafi_Account", "wrong-password-123", TEST_SECRET).unwrap_err(),
-            "invalid_username_or_password"
-        );
-        assert_eq!(
-            register_account("RAFI_ACCOUNT", password, TEST_SECRET).unwrap_err(),
-            "username_already_taken"
-        );
-        assert!(register_account("ab", password, TEST_SECRET).is_err());
-        assert!(register_account("NewPlayer", "short", TEST_SECRET).is_err());
-
-        std::env::remove_var("NEXTCRIME_DB_PATH");
-    }
-}
 
 fn database_path() -> PathBuf {
     std::env::var_os("NEXTCRIME_DB_PATH")
@@ -315,4 +241,79 @@ pub fn login_account(
     }
     let ticket = issue_account_ticket(&account_id, username, secret).map_err(str::to_owned)?;
     Ok((ticket, account_id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEST_SECRET: &[u8] = b"nextcrime-test-auth-secret-at-least-32-bytes";
+
+    #[test]
+    fn signed_ticket_round_trips_and_exposes_identity() {
+        let token =
+            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
+        let identity = verify_account_ticket(&token, TEST_SECRET, 49_000).unwrap();
+        assert_eq!(identity.account_id, "0123456789abcdef");
+        assert_eq!(identity.display_name, "Rafi_01");
+        assert_eq!(identity.expires_at, 50_000);
+    }
+
+    #[test]
+    fn ticket_rejects_modified_claims_and_wrong_secret() {
+        let token =
+            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
+        let changed = token.replace("Rafi_01", "Kamran");
+        assert!(verify_account_ticket(&changed, TEST_SECRET, 49_000).is_none());
+        assert!(
+            verify_account_ticket(&token, b"a different secret with enough bytes", 49_000)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn ticket_rejects_expired_or_malformed_identity() {
+        let expired =
+            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
+        assert!(verify_account_ticket(&expired, TEST_SECRET, 100).is_none());
+        assert!(issue_account_ticket_at("bad", "Rafi", 500, TEST_SECRET).is_err());
+    }
+
+    #[test]
+    fn ticket_requires_a_long_secret() {
+        assert!(issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, b"short").is_err());
+    }
+    #[test]
+    fn persistent_account_register_login_and_password_validation() {
+        let directory = tempfile::tempdir().unwrap();
+        let database = directory.path().join("accounts.sqlite3");
+        std::env::set_var("NEXTCRIME_DB_PATH", &database);
+
+        let password = "CorrectHorseBatteryStaple1!";
+        let (registration_ticket, account_id) =
+            register_account("Rafi_Account", password, TEST_SECRET).unwrap();
+        let registration_identity =
+            verify_account_ticket(&registration_ticket, TEST_SECRET, unix_time().unwrap()).unwrap();
+        assert_eq!(registration_identity.account_id, account_id);
+
+        let (login_ticket, login_id) =
+            login_account("rafi_account", password, TEST_SECRET).unwrap();
+        assert_eq!(login_id, account_id);
+        let login_identity =
+            verify_account_ticket(&login_ticket, TEST_SECRET, unix_time().unwrap()).unwrap();
+        assert_eq!(login_identity.display_name, "rafi_account");
+
+        assert_eq!(
+            login_account("Rafi_Account", "wrong-password-123", TEST_SECRET).unwrap_err(),
+            "invalid_username_or_password"
+        );
+        assert_eq!(
+            register_account("RAFI_ACCOUNT", password, TEST_SECRET).unwrap_err(),
+            "username_already_taken"
+        );
+        assert!(register_account("ab", password, TEST_SECRET).is_err());
+        assert!(register_account("NewPlayer", "short", TEST_SECRET).is_err());
+
+        std::env::remove_var("NEXTCRIME_DB_PATH");
+    }
 }

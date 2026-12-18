@@ -41,7 +41,7 @@ fn account_auth_response(body: &[u8], register: bool) -> (String, String) {
         }
     };
     let secret = match std::env::var("NEXTCRIME_AUTH_SECRET") {
-        Ok(value) if value.as_bytes().len() >= 32 => value,
+        Ok(value) if value.len() >= 32 => value,
         _ => {
             return json_response(
                 "503 Service Unavailable",
@@ -150,14 +150,12 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
         );
     }
     let mut body = vec![0u8; content_length];
-    if content_length > 0 {
-        if reader.read_exact(&mut body).is_err() {
-            return write_response(
-                &mut stream,
-                "400 Bad Request",
-                r#"{"error":"incomplete_body"}"#,
-            );
-        }
+    if content_length > 0 && reader.read_exact(&mut body).is_err() {
+        return write_response(
+            &mut stream,
+            "400 Bad Request",
+            r#"{"error":"incomplete_body"}"#,
+        );
     }
 
     if method == "POST" && (path == "/auth/register" || path == "/auth/login") {

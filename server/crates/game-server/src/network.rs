@@ -136,7 +136,7 @@ pub async fn run_udp() -> io::Result<()> {
             "NEXTCRIME_AUTH_SECRET is required",
         )
     })?;
-    if secret.as_bytes().len() < 32 {
+    if secret.len() < 32 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "NEXTCRIME_AUTH_SECRET must contain at least 32 bytes",
