@@ -61,6 +61,23 @@ namespace NextCrime.Story
             }
             waiting=false;agent.isStopped=false;agent.SetDestination(destination);
         }
+        public void OnDefeated(GameObject source)
+        {
+            reacting=true;
+            waiting=false;
+            if(agent!=null&&agent.enabled)
+            {
+                agent.isStopped=true;
+                agent.enabled=false;
+            }
+            var body=GetComponent<Rigidbody>();
+            if(body==null)body=gameObject.AddComponent<Rigidbody>();
+            body.mass=72f;
+            body.drag=1.6f;
+            body.angularDrag=5f;
+            body.interpolation=RigidbodyInterpolation.Interpolate;
+        }
+
         public void ReactToThreat(Vector3 threatPosition)
         {
             if(agent==null||!agent.enabled||!agent.isOnNavMesh)return;
