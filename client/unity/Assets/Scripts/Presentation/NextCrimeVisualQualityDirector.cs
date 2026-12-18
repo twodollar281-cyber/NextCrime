@@ -187,7 +187,8 @@ namespace NextCrime.Presentation
                 camera.allowHDR = true;
                 camera.farClipPlane = Mathf.Max(camera.farClipPlane, 850f);
                 camera.usePhysicalProperties = false;
-                var data = camera.GetUniversalAdditionalCameraData();
+                var data = camera.GetComponent<UniversalAdditionalCameraData>();
+                if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
                 data.renderPostProcessing = true;
                 data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
                 data.antialiasingQuality = AntialiasingQuality.High;
