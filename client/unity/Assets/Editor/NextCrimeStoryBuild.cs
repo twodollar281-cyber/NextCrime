@@ -267,7 +267,9 @@ namespace NextCrime.Editor
         public static void BuildAndroid()
         {
             BuildStoryScene();
-            Directory.CreateDirectory("Build");
+            string projectRoot=Directory.GetParent(Application.dataPath).FullName;
+            string outputPath=Path.Combine(projectRoot,OutputPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
             PlayerSettings.companyName="NextCrime Studio";
             PlayerSettings.productName="NextCrime";
             PlayerSettings.applicationIdentifier="com.nextcrime.openworld";
@@ -279,14 +281,14 @@ namespace NextCrime.Editor
             var options=new BuildPlayerOptions
             {
                 scenes=new[]{ScenePath},
-                locationPathName=OutputPath,
+                locationPathName=outputPath,
                 target=BuildTarget.Android,
                 options=BuildOptions.None
             };
             var report=BuildPipeline.BuildPlayer(options);
             if(report.summary.result!=BuildResult.Succeeded)
                 throw new Exception("Android build failed: "+report.summary.result+" / "+report.summary.totalErrors+" errors.");
-            Debug.Log("NEXTCRIME_ANDROID_APK_READY "+OutputPath+" bytes="+report.summary.totalSize);
+            Debug.Log("NEXTCRIME_ANDROID_APK_READY "+outputPath+" bytes="+report.summary.totalSize);
         }
     }
 }
