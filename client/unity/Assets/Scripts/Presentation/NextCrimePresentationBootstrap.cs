@@ -196,14 +196,22 @@ namespace NextCrime.Presentation
 
             Vector3 center = root.InverseTransformPoint(bounds.center);
             Vector3 sizeLocal = root.InverseTransformVector(bounds.size);
-            float halfWidth = Mathf.Max(0.55f, Mathf.Abs(sizeLocal.x) * 0.5f);
-            Transform seat = FindOrCreate(root, "NC_DRIVER_SEAT",
-                center + new Vector3(-halfWidth * 0.35f, -Mathf.Max(0.15f, sizeLocal.y * 0.18f), bike ? 0f : 0.15f));
+            float halfLength = Mathf.Max(1.5f, Mathf.Abs(sizeLocal.x) * 0.5f);
+            float halfWidth = Mathf.Max(0.55f, Mathf.Abs(sizeLocal.z) * 0.5f);
+            float seatSide = bike ? 0f : -halfWidth * 0.43f;
+            Vector3 seatPosition = new Vector3(halfLength * 0.18f, Mathf.Clamp(center.y, 1.15f, 1.6f), seatSide);
+            Transform seat = FindOrCreate(root, "NC_DRIVER_SEAT", seatPosition);
             Transform exit = FindOrCreate(root, "NC_EXIT_POINT",
-                seat.localPosition + new Vector3(-halfWidth * 1.25f, -0.55f, 0f));
+                seat.localPosition + new Vector3(0f, -1.1f, -halfWidth * 1.55f));
             Transform camera = FindOrCreate(root, "NC_SEATED_CAMERA",
-                seat.localPosition + new Vector3(0f, 0.62f, 0.35f));
+                seat.localPosition + new Vector3(-1.1f, 0.72f, 0f));
 
+            // Blender vehicle nose is local +X; the seated character and camera
+            // face +X while the exit point sits beside the driver-side door.
+            Quaternion driverFacing = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            seat.localRotation = driverFacing;
+            exit.localRotation = driverFacing;
+            camera.localRotation = driverFacing;
             if (!enter.HasSeatSetup) enter.Configure(door, seat, exit, camera);
             if (root.GetComponent<ArcadeVehicleDriveController>() == null)
                 root.gameObject.AddComponent<ArcadeVehicleDriveController>();
