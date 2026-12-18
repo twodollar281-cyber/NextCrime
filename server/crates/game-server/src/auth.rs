@@ -12,13 +12,13 @@ type HmacSha256 = Hmac<Sha256>;
 const TOKEN_LIFETIME_SECONDS: u64 = 24 * 60 * 60;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GuestIdentity {
+pub struct AuthenticatedIdentity {
     pub account_id: String,
     pub display_name: String,
     pub expires_at: u64,
 }
 
-fn valid_device_id(value: &str) -> bool {
+fn valid_account_id(value: &str) -> bool {
     (16..=64).contains(&value.len())
         && value
             .bytes()
@@ -73,22 +73,22 @@ fn from_hex(value: &str) -> Option<Vec<u8>> {
 
 /// Issues a short-lived server-signed guest ticket. The ticket is only an
 /// authenticated transport identity; it is not a recoverable password account.
-pub fn issue_guest_ticket(
+pub fn issue_account_ticket(
     account_id: &str,
     display_name: &str,
     secret: &[u8],
 ) -> Result<String, &'static str> {
-    if !valid_device_id(account_id) {
+    if !valid_account_id(account_id) {
         return Err("account_id must be 16-64 ASCII letters, digits or hyphens");
     }
     if !valid_display_name(display_name) {
         return Err("display_name must be 3-24 ASCII letters, digits, underscores or hyphens");
     }
     let expires_at = unix_time()?.saturating_add(TOKEN_LIFETIME_SECONDS);
-    issue_guest_ticket_at(account_id, display_name, expires_at, secret)
+    issue_account_ticket_at(account_id, display_name, expires_at, secret)
 }
 
-fn issue_guest_ticket_at(
+fn issue_account_ticket_at(
     account_id: &str,
     display_name: &str,
     expires_at: u64,
@@ -99,7 +99,7 @@ fn issue_guest_ticket_at(
     Ok(format!("{payload}|{}", to_hex(&signature)))
 }
 
-pub fn verify_guest_ticket(ticket: &str, secret: &[u8], now: u64) -> Option<GuestIdentity> {
+pub fn verify_account_ticket(ticket: &str, secret: &[u8], now: u64) -> Option<AuthenticatedIdentity> {
     if ticket.len() > 512 {
         return None;
     }
@@ -111,7 +111,7 @@ pub fn verify_guest_ticket(ticket: &str, secret: &[u8], now: u64) -> Option<Gues
     let display_name = fields.next()?;
     let expires_text = fields.next()?;
     let supplied_signature = from_hex(fields.next()?)?;
-    if fields.next().is_some() || !valid_device_id(account_id) || !valid_display_name(display_name)
+    if fields.next().is_some() || !valid_account_id(account_id) || !valid_display_name(display_name)
     {
         return None;
     }
@@ -123,7 +123,7 @@ pub fn verify_guest_ticket(ticket: &str, secret: &[u8], now: u64) -> Option<Gues
     let mut mac = HmacSha256::new_from_slice(secret).ok()?;
     mac.update(payload.as_bytes());
     mac.verify_slice(&supplied_signature).ok()?;
-    Some(GuestIdentity {
+    Some(AuthenticatedIdentity {
         account_id: account_id.to_owned(),
         display_name: display_name.to_owned(),
         expires_at,
@@ -139,8 +139,8 @@ mod tests {
     #[test]
     fn signed_ticket_round_trips_and_exposes_identity() {
         let token =
-            issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
-        let identity = verify_guest_ticket(&token, TEST_SECRET, 49_000).unwrap();
+            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
+        let identity = verify_account_ticket(&token, TEST_SECRET, 49_000).unwrap();
         assert_eq!(identity.account_id, "0123456789abcdef");
         assert_eq!(identity.display_name, "Rafi_01");
         assert_eq!(identity.expires_at, 50_000);
@@ -149,25 +149,25 @@ mod tests {
     #[test]
     fn ticket_rejects_modified_claims_and_wrong_secret() {
         let token =
-            issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
+            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
         let changed = token.replace("Rafi_01", "Kamran");
-        assert!(verify_guest_ticket(&changed, TEST_SECRET, 49_000).is_none());
+        assert!(verify_account_ticket(&changed, TEST_SECRET, 49_000).is_none());
         assert!(
-            verify_guest_ticket(&token, b"a different secret with enough bytes", 49_000).is_none()
+            verify_account_ticket(&token, b"a different secret with enough bytes", 49_000).is_none()
         );
     }
 
     #[test]
     fn ticket_rejects_expired_or_malformed_identity() {
         let expired =
-            issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
-        assert!(verify_guest_ticket(&expired, TEST_SECRET, 100).is_none());
-        assert!(issue_guest_ticket_at("bad", "Rafi", 500, TEST_SECRET).is_err());
+            issue_account_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
+        assert!(verify_account_ticket(&expired, TEST_SECRET, 100).is_none());
+        assert!(issue_account_ticket_at("bad", "Rafi", 500, TEST_SECRET).is_err());
     }
 
     #[test]
     fn ticket_requires_a_long_secret() {
-        assert!(issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, b"short").is_err());
+        assert!(issue_account_ticket_at("0123456789abcdef", "Rafi_01", 50_000, b"short").is_err());
     }
 }
 
@@ -238,7 +238,7 @@ pub fn register_account(
             format!("account database write: {error}")
         }
     })?;
-    let ticket = issue_guest_ticket(&account_id, username, secret).map_err(str::to_owned)?;
+    let ticket = issue_account_ticket(&account_id, username, secret).map_err(str::to_owned)?;
     Ok((ticket, account_id))
 }
 
@@ -274,6 +274,6 @@ pub fn login_account(
     {
         return Err("invalid_username_or_password".into());
     }
-    let ticket = issue_guest_ticket(&account_id, username, secret).map_err(str::to_owned)?;
+    let ticket = issue_account_ticket(&account_id, username, secret).map_err(str::to_owned)?;
     Ok((ticket, account_id))
 }
