@@ -17,6 +17,7 @@ namespace NextCrime.Story
         private float waitUntil;
         private Transform player;
         private bool reacting;
+        private bool waiting;
 
         private void Awake(){agent=GetComponent<NavMeshAgent>();if(animator==null)animator=GetComponentInChildren<Animator>();}
         private void Start(){ChooseNextPoint();}
@@ -26,8 +27,17 @@ namespace NextCrime.Story
             if(player!=null&&Vector3.Distance(player.position,transform.position)<3.0f&&!reacting)
             {reacting=true;agent.isStopped=true;transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(player.position-transform.position),Time.deltaTime*3f);}
             else if(reacting&&player!=null&&Vector3.Distance(player.position,transform.position)>4.5f){reacting=false;agent.isStopped=false;ChooseNextPoint();}
-            if(!reacting&&!agent.pathPending&&agent.remainingDistance<=arrivalDistance&&Time.time>=waitUntil)
-            {agent.isStopped=true;waitUntil=Time.time+Random.Range(waitMin,waitMax);if(Time.time>=waitUntil)ChooseNextPoint();}
+            if(!reacting&&!agent.pathPending&&agent.remainingDistance<=arrivalDistance&&!waiting)
+            {
+                waiting=true;
+                agent.isStopped=true;
+                waitUntil=Time.time+Random.Range(waitMin,waitMax);
+            }
+            if(waiting&&Time.time>=waitUntil)
+            {
+                waiting=false;
+                ChooseNextPoint();
+            }
             if(animator!=null)animator.SetFloat(speedParameter,agent.velocity.magnitude);
         }
         private void ChooseNextPoint()
@@ -35,7 +45,7 @@ namespace NextCrime.Story
             if(route==null||route.Length==0)return;
             routeIndex=(routeIndex+Random.Range(1,route.Length))%route.Length;
             if(route[routeIndex]==null)return;
-            if(agent.isOnNavMesh){agent.isStopped=false;agent.SetDestination(route[routeIndex].position);}
+            if(agent.isOnNavMesh){waiting=false;agent.isStopped=false;agent.SetDestination(route[routeIndex].position);}
         }
         public void ReactToThreat(Vector3 threatPosition)
         {
