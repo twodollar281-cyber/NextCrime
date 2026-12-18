@@ -19,7 +19,7 @@ namespace NextCrime.Story
             CaptureRestPose();
         }
         private void Awake(){agent=GetComponent<NavMeshAgent>();}
-        private void Start(){CaptureRestPose();}
+        private void Start(){if(agent==null)agent=GetComponent<NavMeshAgent>();CaptureRestPose();}
         private void CaptureRestPose()
         {
             if(torso!=null)torsoRest=torso.localPosition;
