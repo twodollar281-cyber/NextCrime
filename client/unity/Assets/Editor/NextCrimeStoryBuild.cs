@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 using Unity.AI.Navigation;
 using NextCrime.Story;
 using NextCrime.Vehicles;
+using NextCrime.Audio;
 
 namespace NextCrime.Editor
 {
@@ -336,6 +337,7 @@ namespace NextCrime.Editor
                 Transform driverDoor=null;
                 foreach(var child in car.GetComponentsInChildren<Transform>(true))
                     if(child.name.ToUpperInvariant().Contains("DOOR_HINGE")&&child.name.ToLowerInvariant().Contains("left")){driverDoor=child;break;}
+                car.AddComponent<NextCrimeVehicleAudio>();
                 var enter=car.AddComponent<VehicleEnterExitController>();
                 enter.Configure(driverDoor,seat.transform,exit.transform,camera.transform);
                 var drive=car.AddComponent<ArcadeVehicleDriveController>();drive.enabled=false;
