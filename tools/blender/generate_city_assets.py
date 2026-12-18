@@ -580,6 +580,133 @@ for index, surface in enumerate((glass, metal, wood, stone)):
     if shader:
         shader.inputs["Roughness"].default_value = (0.20,0.30,0.48,0.72)[index]
 
+
+
+# ---------------------------------------------------------------------------
+# NEXTCRIME ART PASS 04 — stronger material identity and street composition.
+# Procedural PBR surface variation plus recognizable facade and road features.
+# ---------------------------------------------------------------------------
+def enrich_pbr_surface(mat, dark_color, light_color, noise_scale, bump_strength, bump_distance):
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    if shader is None:
+        return
+    texcoord = nodes.new("ShaderNodeTexCoord")
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = noise_scale
+    noise.inputs["Detail"].default_value = 4.0
+    noise.inputs["Roughness"].default_value = 0.78
+    links.new(texcoord.outputs["Generated"], noise.inputs["Vector"])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.20
+    ramp.color_ramp.elements[0].color = (*dark_color, 1.0)
+    ramp.color_ramp.elements[1].position = 0.82
+    ramp.color_ramp.elements[1].color = (*light_color, 1.0)
+    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], shader.inputs["Base Color"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = bump_strength
+    bump.inputs["Distance"].default_value = bump_distance
+    links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+    rough = nodes.new("ShaderNodeMapRange")
+    rough.inputs["From Min"].default_value = 0.0
+    rough.inputs["From Max"].default_value = 1.0
+    rough.inputs["To Min"].default_value = max(0.18, mat.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value * 0.72)
+    rough.inputs["To Max"].default_value = min(0.98, mat.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value * 1.18)
+    links.new(noise.outputs["Fac"], rough.inputs["Value"])
+    links.new(rough.outputs["Result"], shader.inputs["Roughness"])
+
+enrich_pbr_surface(asphalt, (0.018,0.024,0.031), (0.105,0.115,0.125), 155.0, 0.24, 0.045)
+enrich_pbr_surface(stone, (0.22,0.22,0.21), (0.49,0.47,0.42), 48.0, 0.16, 0.025)
+enrich_pbr_surface(concrete, (0.29,0.25,0.20), (0.63,0.56,0.45), 32.0, 0.13, 0.022)
+enrich_pbr_surface(white_concrete, (0.43,0.43,0.40), (0.82,0.79,0.70), 36.0, 0.10, 0.018)
+enrich_pbr_surface(roofmat, (0.025,0.031,0.036), (0.14,0.16,0.17), 82.0, 0.20, 0.025)
+enrich_pbr_surface(wood, (0.09,0.035,0.014), (0.39,0.20,0.075), 28.0, 0.14, 0.018)
+
+# Stronger facade identity: varied accent panels and deep window reveals.
+residential_shells = [o for o in list(bpy.data.objects)
+                      if o.type == "MESH" and o.name == "Limestone facade mass"]
+for index, shell in enumerate(residential_shells):
+    p = shell.matrix_world.translation
+    x, y = p.x, p.y
+    base_z = p.z - shell.dimensions.z * 0.5
+    front = y - 6.20
+    accent = facade_variants[index % len(facade_variants)]
+    # Vertical accent bays frame the facade without hiding windows or balconies.
+    for side in (-1, 1):
+        cube("Architecture 04 | coloured vertical facade bay",
+             (x+side*5.85, front-0.10, base_z+9.45),
+             (0.42,0.22,18.9), accent, 0.045)
+    # Distinctive entrance surrounds and address plaques.
+    cube("Architecture 04 | entrance stone surround",
+         (x, front-0.22, base_z+1.45), (2.85,0.30,2.85), accent, 0.07)
+    cube("Architecture 04 | entrance dark inset",
+         (x, front-0.40, base_z+1.42), (1.65,0.12,2.35), glass_dark, 0.025)
+    cube("Architecture 04 | entrance canopy trim",
+         (x, front-0.68, base_z+2.92), (3.5,0.95,0.16), metal, 0.04)
+
+# Give towers alternating spandrel tones and a more legible crown silhouette.
+tower_shells = [o for o in list(bpy.data.objects)
+                if o.type == "MESH" and o.name == "Office tower core"]
+for index, shell in enumerate(tower_shells):
+    p = shell.matrix_world.translation
+    x, y = p.x, p.y
+    base_z = p.z - shell.dimensions.z * 0.5
+    front = y - 7.18
+    accent = facade_variants[(index+1) % len(facade_variants)]
+    for floor in range(1, 11, 2):
+        z = base_z + 1.9 + floor*3.55
+        cube("Architecture 04 | tower accent spandrel",
+             (x,front-0.255,z+1.56),(16.7,0.07,0.12),accent,0.018)
+    # Crown parapet fins create a stepped, recognizable roofline.
+    for side in (-1,1):
+        for n in range(4):
+            cube("Architecture 04 | stepped tower crown fin",
+                 (x+side*(6.4+n*0.72),y-6.1,base_z+40.2+n*0.18),
+                 (0.20,0.28,1.8-n*0.22),metal,0.025)
+
+# Real road language: directional arrows and stop bars at major approaches.
+for cx, cy in [(-60,-60),(0,0),(60,60),(-120,0),(120,0),(0,120)]:
+    for side in (-1,1):
+        ax = cx + side*3.3
+        ay = cy - 3.6
+        cube("Road marking 04 | lane direction arrow shaft",
+             (ax,ay,0.018),(0.16,2.1,0.025),white_concrete,0.008)
+        # Two diagonal arrow-head strokes, angled in plan.
+        left = cube("Road marking 04 | lane arrow head",
+                    (ax-0.32,ay+0.68,0.02),(0.14,0.88,0.025),white_concrete,0.008)
+        left.rotation_euler[2] = math.radians(-35)
+        right = cube("Road marking 04 | lane arrow head",
+                     (ax+0.32,ay+0.68,0.02),(0.14,0.88,0.025),white_concrete,0.008)
+        right.rotation_euler[2] = math.radians(35)
+
+# Add low-profile pavement joints for scale and believable pedestrian space.
+for c in street_centres:
+    for side in (-1,1):
+        for pos in range(-108,109,12):
+            cube("Sidewalk finish 04 | paving joint",
+                 (pos,c+side*9.1,0.306),(0.045,5.35,0.012),dark_concrete,0.003)
+            cube("Sidewalk finish 04 | paving joint",
+                 (c+side*9.1,pos,0.306),(5.35,0.045,0.012),dark_concrete,0.003)
+
+# Small color variation in the planting palette makes green areas less synthetic.
+foliage_variants = [
+    material("PBR | deep evergreen foliage", (0.025,0.105,0.045), 0.0, 0.92),
+    material("PBR | sunlit olive foliage", (0.12,0.22,0.065), 0.0, 0.90),
+    material("PBR | blue spruce foliage", (0.035,0.12,0.105), 0.0, 0.88),
+]
+for foliage in foliage_variants:
+    add_micro_surface(foliage, 18.0, 0.08, 0.035)
+for obj in list(bpy.data.objects):
+    if obj.name == "Street tree | dense foliage crown" and obj.type == "MESH":
+        mat = foliage_variants[int(abs(obj.location.x*7+obj.location.y*13)) % len(foliage_variants)]
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+
+print("NEXTCRIME_ART_PASS_04_COMPLETE | pbr=procedural | architecture=accented | roads=marked | foliage=varied", flush=True)
+
 print("NEXTCRIME_ART_PASS_03_COMPLETE | architecture=varied | street_finish=expanded | landscape=expanded", flush=True)
 
 print("NEXTCRIME_ART_PASS_02_COMPLETE | facade_variants=4 | street_detail=expanded", flush=True)
