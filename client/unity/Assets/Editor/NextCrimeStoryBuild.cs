@@ -441,6 +441,48 @@ namespace NextCrime.Editor
 
         private const string MinimalDiagnosticScenePath = "Assets/Scenes/NextCrime_Minimal_Diagnostic.unity";
 
+        private static void CreateMinimalDiagnosticScene()
+        {
+            Directory.CreateDirectory("Assets/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cameraObject = new GameObject("NC Minimal Diagnostic Camera");
+            cameraObject.tag = "MainCamera";
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.035f, 0.055f, 0.09f);
+            camera.fieldOfView = 60f;
+            camera.transform.position = new Vector3(0f, 1.5f, -5f);
+            camera.transform.LookAt(new Vector3(0f, 0.5f, 0f));
+            cameraObject.AddComponent<AudioListener>();
+
+            var lightObject = new GameObject("NC Minimal Diagnostic Light");
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1f;
+            light.transform.rotation = Quaternion.Euler(35f, -25f, 0f);
+
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = "NC Minimal Diagnostic Cube";
+            cube.transform.position = new Vector3(0f, 0.5f, 0f);
+            cube.transform.localScale = Vector3.one;
+
+            EditorSceneManager.SaveScene(scene, MinimalDiagnosticScenePath);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(MinimalDiagnosticScenePath, true)
+            };
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        /// <summary>Prepare the isolated scene for Unity Build Automation using NEXTCRIME_MINIMAL_DIAGNOSTIC=1.</summary>
+        public static void PrepareMinimalDiagnosticSceneForCloudBuild()
+        {
+            CreateMinimalDiagnosticScene();
+            MinimalDiagnosticBuildActive = true;
+            Debug.Log("[NC_MINIMAL_DIAG] Cloud Build minimal scene selected; Story scene generation is disabled.");
+        }
+
         /// <summary>
         /// Builds a tiny standalone Android player without generating or loading the Story scene.
         /// This isolates Unity player-data/startup failures from Story assets and scene assembly.
@@ -454,33 +496,7 @@ namespace NextCrime.Editor
                 string projectRoot = Directory.GetParent(Application.dataPath).FullName;
                 string outputPath = Path.Combine(projectRoot, "Build/NextCrime-Minimal-Diagnostic.apk");
                 Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
-                Directory.CreateDirectory("Assets/Scenes");
-
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                var cameraObject = new GameObject("NC Minimal Diagnostic Camera");
-                cameraObject.tag = "MainCamera";
-                var camera = cameraObject.AddComponent<Camera>();
-                camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color(0.035f, 0.055f, 0.09f);
-                camera.fieldOfView = 60f;
-                camera.transform.position = new Vector3(0f, 1.5f, -5f);
-                camera.transform.LookAt(new Vector3(0f, 0.5f, 0f));
-                cameraObject.AddComponent<AudioListener>();
-
-                var lightObject = new GameObject("NC Minimal Diagnostic Light");
-                var light = lightObject.AddComponent<Light>();
-                light.type = LightType.Directional;
-                light.intensity = 1f;
-                light.transform.rotation = Quaternion.Euler(35f, -25f, 0f);
-
-                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                cube.name = "NC Minimal Diagnostic Cube";
-                cube.transform.position = new Vector3(0f, 0.5f, 0f);
-                cube.transform.localScale = Vector3.one;
-
-                EditorSceneManager.SaveScene(scene, MinimalDiagnosticScenePath);
-                AssetDatabase.SaveAssets();
-                AssetDatabase.Refresh();
+                CreateMinimalDiagnosticScene();
 
                 PlayerSettings.companyName = "NextCrime Studio";
                 PlayerSettings.productName = "NextCrime Minimal Diagnostic";
