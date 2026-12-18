@@ -79,6 +79,7 @@ namespace NextCrime.Story
         [SerializeField] private string missionId;
         [SerializeField] private bool oneShot=true;
         private bool done;
+        public void Configure(string id){missionId=id;}
         private void OnTriggerEnter(Collider other)
         {
             if(done||!other.CompareTag("Player"))return;
