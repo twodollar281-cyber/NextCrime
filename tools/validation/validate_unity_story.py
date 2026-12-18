@@ -104,6 +104,9 @@ integration_checks = {
     "Vehicles/AmbientTrafficDriver.cs": (
         "ForwardAxis => transform.right", "Quaternion.Euler(0f,-90f,0f)",
     ),
+    "Vehicles/VehicleEnterExitController.cs": (
+        "followCamera.SetTarget(player)", "NC_SEATED_CAMERA",
+    ),
     "Vehicles/VehicleDamageController.cs": (
         "MonoBehaviour, IDamageable", "TakeDamage(float amount,GameObject source)",
     ),
