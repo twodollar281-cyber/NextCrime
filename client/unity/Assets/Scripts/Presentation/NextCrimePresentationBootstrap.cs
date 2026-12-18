@@ -22,6 +22,9 @@ namespace NextCrime.Presentation
             if(player==null) player=CreatePrototypePlayer();
             if(player!=null)
             {
+                var protagonistVisual=player.GetComponent<StoryProtagonistVisual>();
+                if(protagonistVisual==null)protagonistVisual=player.AddComponent<StoryProtagonistVisual>();
+                protagonistVisual.Build();
                 if(player.GetComponent<PlayerCombatController>()==null)player.AddComponent<PlayerCombatController>();
                 if(player.GetComponent<SimpleHealth>()==null)player.AddComponent<SimpleHealth>();
                 var follow=Object.FindObjectOfType<PrototypeFollowCamera>();
