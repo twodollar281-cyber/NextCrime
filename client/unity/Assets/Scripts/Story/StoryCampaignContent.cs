@@ -78,6 +78,65 @@ namespace NextCrime.Story
             "Complete the final driving run","Finish the citywide operation","Reach the final story destination"
         };
 
+
+        private static readonly string[] StepOne =
+        {
+            "Reach the midnight meeting point","Drive to Leyla's garage","Reach the mechanic's workshop",
+            "Find the sealed package","Locate the frightened witness","Take the north-side driving route",
+            "Search the first marked block","Recover the crew's stolen vehicle","Reach the relay station",
+            "Drive to the harbour entrance","Reach the records office","Meet Kamran at the safehouse",
+            "Find Nigar's source","Reach Farid's negotiation room","Drive beneath the overpass",
+            "Reach the divided neighbourhood","Find Tural's family lead","Search the old crew's meeting place",
+            "Reach the glass tower","Drive the crew to the new safehouse","Find the planted evidence cache",
+            "Meet the returning crew members","Reach the debt collector's location","Reach the district power station",
+            "Meet the crew at the final briefing","Reach the archive entrance","Meet the family at the safehouse",
+            "Take the final high-speed route","Reach the city operation staging point","Drive to the final destination"
+        };
+        private static readonly string[] StepTwo =
+        {
+            "Speak with the unknown contact","Speak with Leyla and request the garage key","Defeat the warehouse lookout",
+            "Inspect the package contents","Speak with the witness and earn their trust","Collect the night-shift route data",
+            "Question the shopkeeper","Escape the tailing car","Restore the relay connection",
+            "Collect the harbour evidence","Collect the hidden ledger","Defend the safehouse entrance",
+            "Speak with the reluctant informant","Negotiate with Farid","Defeat the roadblock crew",
+            "Defend the neighbourhood meeting point","Speak with the family contact","Collect the missing crew records",
+            "Recover the private archive drive","Defend the new safehouse","Defeat the planted-evidence guards",
+            "Speak with the returning crew","Confront the debt collector","Restore power to the district",
+            "Choose the final operation approach","Collect the archive master key","Speak with the family",
+            "Escape the pursuing vehicles","Defend the operation staging area","Collect the final evidence"
+        };
+        private static readonly string[] StepThree =
+        {
+            "Escape the meeting district","Drive the clean vehicle back safely","Return to Leyla with the recovered favour",
+            "Escape the delivery ambush","Escort the witness to the safehouse","Escape the night route and return",
+            "Find the missing contact at the final marker","Drive the recovered car to the safehouse","Collect the relay logs",
+            "Escape the harbour with the evidence","Return the ledger to Kamran","Drive both leads to the next contact",
+            "Deliver the original records to Nigar","Leave the negotiation district safely","Escort the trapped contact to safety",
+            "Drive the civilians out of the conflict zone","Return to the crew with the family clue","Regroup at the safehouse",
+            "Escape the tower before security arrives","Drive the crew to the fallback location","Deliver the original evidence to Nigar",
+            "Drive the reunited crew to the safehouse","Escape the collector's district","Defend the power station until backup arrives",
+            "Drive to the operation start point","Escape the archive before the lockdown","Return to the family table",
+            "Reach the final run finish line","Escape the citywide operation perimeter","Reach the campaign ending location"
+        };
+        private static readonly string[] StepOneKinds =
+        {
+            "REACH","DRIVE","REACH","COLLECT","REACH","DRIVE","REACH","DRIVE","REACH","DRIVE",
+            "REACH","REACH","REACH","REACH","DRIVE","REACH","REACH","REACH","REACH","DRIVE",
+            "REACH","REACH","REACH","REACH","REACH","REACH","REACH","DRIVE","REACH","DRIVE"
+        };
+        private static readonly string[] StepTwoKinds =
+        {
+            "INTERACT","INTERACT","ELIMINATE","INTERACT","INTERACT","COLLECT","INTERACT","ESCAPE","INTERACT","COLLECT",
+            "COLLECT","DEFEND","INTERACT","INTERACT","ELIMINATE","DEFEND","INTERACT","COLLECT","COLLECT","DEFEND",
+            "ELIMINATE","INTERACT","ELIMINATE","INTERACT","INTERACT","COLLECT","INTERACT","ESCAPE","DEFEND","COLLECT"
+        };
+        private static readonly string[] StepThreeKinds =
+        {
+            "ESCAPE","DRIVE","INTERACT","ESCAPE","ESCAPE","ESCAPE","REACH","DRIVE","COLLECT","ESCAPE",
+            "DRIVE","DRIVE","COLLECT","ESCAPE","REACH","DRIVE","INTERACT","DRIVE","ESCAPE","DRIVE",
+            "COLLECT","DRIVE","ESCAPE","DEFEND","DRIVE","ESCAPE","INTERACT","ESCAPE","ESCAPE","REACH"
+        };
+
         public static StoryMission[] CreateCampaign()
         {
             var missions=new StoryMission[Titles.Length];
@@ -89,7 +148,9 @@ namespace NextCrime.Story
                     title=Titles[i],
                     briefing=Briefings[i],
                     objective=Objectives[i],
-                    requiredObjectives=(i%5==0)?2:1,
+                    requiredObjectives=3,
+                    objectiveSteps=new[]{StepOne[i],StepTwo[i],StepThree[i]},
+                    objectiveKinds=new[]{StepOneKinds[i],StepTwoKinds[i],StepThreeKinds[i]},
                     estimatedMinutes=20,
                     protagonistId=(i%4==0||i%4==3)?"RAFI":"KAMRAN",
                     act="ACT "+(i/10+1)
