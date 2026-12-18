@@ -15,7 +15,7 @@ namespace NextCrime.Presentation
         private void Start(){StartCoroutine(Play());}
         private IEnumerator Play()
         {
-            yield return new WaitForSeconds(.35f);
+            yield return new WaitForSecondsRealtime(.35f);
             gameCamera=Camera.main;
             if(gameCamera==null){Finish();yield break;}
             player=GameObject.FindGameObjectWithTag("Player")?.transform;
@@ -28,7 +28,7 @@ namespace NextCrime.Presentation
             float elapsed=0;
             while(elapsed<duration&&!finished)
             {
-                elapsed+=Time.deltaTime;float t=Mathf.Clamp01(elapsed/duration);
+                elapsed+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(elapsed/duration);
                 int shot=t<.36f?0:(t<.69f?1:2);
                 float local=shot==0?t/.36f:(shot==1?(t-.36f)/.33f:(t-.69f)/.31f);
                 float cinematic=Mathf.SmoothStep(0,1,Mathf.Clamp01(local));
