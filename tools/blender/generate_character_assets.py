@@ -181,3 +181,9 @@ def build_character(character_id, jacket_rgb, pants_rgb, skin_rgb, hair_rgb, shi
 
 build_character("Rafi", (.035,.19,.34), (.035,.05,.075), (.57,.37,.27), (.025,.018,.014), (.78,.80,.78), (.42,.57,.72))
 build_character("Kamran", (.24,.065,.055), (.045,.052,.065), (.47,.29,.21), (.065,.032,.018), (.84,.82,.74), (.72,.48,.24))
+
+for character in ("rafi", "kamran"):
+    exported = os.path.join(OUT, "nextcrime-" + character + ".fbx")
+    if not os.path.isfile(exported) or os.path.getsize(exported) < 64 * 1024:
+        raise RuntimeError("Character FBX export is missing or unexpectedly small: " + exported)
+    print("Validated rigged character FBX:", exported, os.path.getsize(exported), "bytes")
