@@ -66,6 +66,7 @@ namespace NextCrime.Vehicles
             if(gait!=null)gait.enabled=true;
             if(npcAnimator!=null&&!string.IsNullOrEmpty(exitTrigger))npcAnimator.SetTrigger(exitTrigger);
             Vector3 end=ejectionPoint!=null?ejectionPoint.position:transform.position-transform.forward*2f;
+            if(agent!=null&&NavMesh.SamplePosition(end,out NavMeshHit exitHit,4f,NavMesh.AllAreas))end=exitHit.position;
             Quaternion endRotation=ejectionPoint!=null?ejectionPoint.rotation:Quaternion.LookRotation(transform.right,Vector3.up);
             float elapsed=0;
             while(elapsed<exitDuration)
@@ -80,7 +81,9 @@ namespace NextCrime.Vehicles
             if(agent!=null)
             {
                 agent.enabled=true;
-                if(agent.isOnNavMesh)agent.SetDestination(end+transform.right*5f);
+                Vector3 destination=end+transform.right*5f;
+                if(NavMesh.SamplePosition(destination,out NavMeshHit destinationHit,5f,NavMesh.AllAreas))destination=destinationHit.position;
+                if(agent.isOnNavMesh)agent.SetDestination(destination);
             }
             occupied=false;
         }
