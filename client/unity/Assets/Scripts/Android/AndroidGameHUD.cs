@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using NextCrime.Story;
+using NextCrime.Presentation;
 
 namespace NextCrime
 {
@@ -24,6 +25,7 @@ namespace NextCrime
         private RectTransform root;
         private Text modeLabel;
         private Text mapLabel;
+        private Text graphicsStatus;
         private Text missionLabel, playersLabel, vehicleSpeedLabel, combatLabel, vehicleConditionLabel;
         private Camera miniMapCamera;
         private RenderTexture miniMapTexture;
@@ -176,9 +178,13 @@ namespace NextCrime
             AddOverlayButton(pausePanel.transform,"CLOSE",()=>TogglePause());
             settingsPanel=Overlay("MOBILE SETTINGS");
             AddOverlayButton(settingsPanel.transform,"HUD SIZE  •  tap to cycle",CycleHudScale);
+            AddOverlayButton(settingsPanel.transform,"GRAPHICS QUALITY  •  cycle preset",CycleGraphicsQuality);
             AddOverlayButton(settingsPanel.transform,"EDIT HUD  •  drag controls",()=>AndroidHudDraggable.EditMode=!AndroidHudDraggable.EditMode);
             AddOverlayButton(settingsPanel.transform,"HAPTICS  •  toggle",()=>{enableHaptics=!enableHaptics;PlayerPrefs.SetInt("NextCrime.Haptics",enableHaptics?1:0);PlayerPrefs.Save();});
             AddOverlayButton(settingsPanel.transform,"BACK",()=>{settingsOpen=false;settingsPanel.SetActive(false);if(settingsReturnToPhone)phonePanel.SetActive(true);else pausePanel.SetActive(true);});
+            graphicsStatus=Label("GRAPHICS / AUTO",settingsPanel.transform,new Vector2(.5f,.08f),Vector2.zero,new Vector2(420,32),14,new Color(.48f,.76f,.96f),TextAnchor.MiddleCenter);
+            var qualityDirector=FindObjectOfType<NextCrimeVisualQualityDirector>();
+            if(qualityDirector!=null)graphicsStatus.text="GRAPHICS / "+qualityDirector.CurrentPresetLabel;
             pausePanel.SetActive(false);settingsPanel.SetActive(false);
             phonePanel=Overlay("PHONE");
             AddOverlayButton(phonePanel.transform,"MINI MAP  •  show / hide",()=>{if(miniMapFrame!=null)miniMapFrame.SetActive(!miniMapFrame.activeSelf);});
@@ -229,6 +235,18 @@ namespace NextCrime
             bool show=!pausePanel.activeSelf;pausePanel.SetActive(show);
             Time.timeScale=show?0f:1f;
         }
+        private void CycleGraphicsQuality()
+        {
+            var director=FindObjectOfType<NextCrimeVisualQualityDirector>();
+            if(director==null)
+            {
+                if(graphicsStatus!=null)graphicsStatus.text="GRAPHICS / AUTO";
+                return;
+            }
+            director.CycleQualityPreset();
+            if(graphicsStatus!=null)graphicsStatus.text="GRAPHICS / "+director.CurrentPresetLabel;
+        }
+
         private void CycleHudScale()
         {
             hudScale = hudScale >= 1.16f ? 1f : hudScale + .08f;
