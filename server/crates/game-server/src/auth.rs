@@ -135,7 +135,6 @@ pub fn verify_account_ticket(
     })
 }
 
-
 fn database_path() -> PathBuf {
     std::env::var_os("NEXTCRIME_DB_PATH")
         .map(PathBuf::from)
