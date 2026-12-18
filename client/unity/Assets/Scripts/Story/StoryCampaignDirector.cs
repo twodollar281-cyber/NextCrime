@@ -198,6 +198,7 @@ namespace NextCrime.Story
 
         private void StartCurrentMission()
         {
+            if(NextCrime.Audio.NextCrimeAudioSystem.Instance!=null)NextCrime.Audio.NextCrimeAudioSystem.Instance.PlayStoryMusic();
             if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             missionFailed = false;
             Time.timeScale = 1f;
