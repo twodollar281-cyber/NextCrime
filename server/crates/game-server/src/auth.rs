@@ -4,8 +4,8 @@ use argon2::{
 };
 use hmac::{Hmac, Mac};
 use rusqlite::{params, Connection, OptionalExtension};
-use std::path::PathBuf;
 use sha2::Sha256;
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 type HmacSha256 = Hmac<Sha256>;
@@ -20,12 +20,16 @@ pub struct GuestIdentity {
 
 fn valid_device_id(value: &str) -> bool {
     (16..=64).contains(&value.len())
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
 fn valid_display_name(value: &str) -> bool {
     (3..=24).contains(&value.len())
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 fn unix_time() -> Result<u64, &'static str> {
@@ -107,7 +111,8 @@ pub fn verify_guest_ticket(ticket: &str, secret: &[u8], now: u64) -> Option<Gues
     let display_name = fields.next()?;
     let expires_text = fields.next()?;
     let supplied_signature = from_hex(fields.next()?)?;
-    if fields.next().is_some() || !valid_device_id(account_id) || !valid_display_name(display_name) {
+    if fields.next().is_some() || !valid_device_id(account_id) || !valid_display_name(display_name)
+    {
         return None;
     }
     let expires_at = expires_text.parse::<u64>().ok()?;
@@ -133,7 +138,8 @@ mod tests {
 
     #[test]
     fn signed_ticket_round_trips_and_exposes_identity() {
-        let token = issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
+        let token =
+            issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
         let identity = verify_guest_ticket(&token, TEST_SECRET, 49_000).unwrap();
         assert_eq!(identity.account_id, "0123456789abcdef");
         assert_eq!(identity.display_name, "Rafi_01");
@@ -145,12 +151,15 @@ mod tests {
         let token = issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 50_000, TEST_SECRET).unwrap();
         let changed = token.replace("Rafi_01", "Kamran");
         assert!(verify_guest_ticket(&changed, TEST_SECRET, 49_000).is_none());
-        assert!(verify_guest_ticket(&token, b"a different secret with enough bytes", 49_000).is_none());
+        assert!(
+            verify_guest_ticket(&token, b"a different secret with enough bytes", 49_000).is_none()
+        );
     }
 
     #[test]
     fn ticket_rejects_expired_or_malformed_identity() {
-        let expired = issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
+        let expired =
+            issue_guest_ticket_at("0123456789abcdef", "Rafi_01", 100, TEST_SECRET).unwrap();
         assert!(verify_guest_ticket(&expired, TEST_SECRET, 100).is_none());
         assert!(issue_guest_ticket_at("bad", "Rafi", 500, TEST_SECRET).is_err());
     }
@@ -171,12 +180,14 @@ fn open_account_database() -> Result<Connection, String> {
     let path = database_path();
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).map_err(|error| format!("database directory: {error}"))?;
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("database directory: {error}"))?;
         }
     }
     let connection = Connection::open(path).map_err(|error| format!("database open: {error}"))?;
-    connection.execute_batch(
-        "PRAGMA journal_mode=WAL;
+    connection
+        .execute_batch(
+            "PRAGMA journal_mode=WAL;
          PRAGMA foreign_keys=ON;
          CREATE TABLE IF NOT EXISTS accounts (
              account_id TEXT PRIMARY KEY NOT NULL,
@@ -184,7 +195,8 @@ fn open_account_database() -> Result<Connection, String> {
              password_hash TEXT NOT NULL,
              created_at INTEGER NOT NULL
          );",
-    ).map_err(|error| format!("database schema: {error}"))?;
+        )
+        .map_err(|error| format!("database schema: {error}"))?;
     Ok(connection)
 }
 
@@ -255,7 +267,10 @@ pub fn login_account(
     };
     let parsed_hash = PasswordHash::new(&encoded_hash)
         .map_err(|_| "stored password hash is invalid".to_string())?;
-    if Argon2::default().verify_password(password.as_bytes(), &parsed_hash).is_err() {
+    if Argon2::default()
+        .verify_password(password.as_bytes(), &parsed_hash)
+        .is_err()
+    {
         return Err("invalid_username_or_password".into());
     }
     let ticket = issue_guest_ticket(&account_id, username, secret).map_err(str::to_owned)?;
