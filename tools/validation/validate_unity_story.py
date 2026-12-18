@@ -106,7 +106,7 @@ integration_checks = {
     ),
 }
 for relative_path, tokens in integration_checks.items():
-    path = ASSETS / "Scripts" / relative_path
+    path = ASSETS / relative_path if relative_path.startswith("Editor/") else ASSETS / "Scripts" / relative_path
     if not path.exists():
         raise SystemExit(f"Required integration source missing: {path}")
     source_text = path.read_text()
