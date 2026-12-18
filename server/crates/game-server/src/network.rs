@@ -1,4 +1,4 @@
-use crate::auth::{verify_guest_ticket, GuestIdentity};
+use crate::auth::{verify_account_ticket, AuthenticatedIdentity};
 use crate::{InputCommand, PlayerState, Vec3};
 use std::collections::HashMap;
 use std::io;
@@ -79,7 +79,7 @@ fn encode_packet(kind: u8, session_id: u64, sequence: u64, payload: &[u8]) -> Op
 #[derive(Debug)]
 struct Session {
     id: u64,
-    identity: GuestIdentity,
+    identity: AuthenticatedIdentity,
     player: PlayerState,
     latest_input: Vec3,
     latest_yaw: f32,
@@ -89,7 +89,7 @@ struct Session {
 }
 
 impl Session {
-    fn new(id: u64, now: Instant, identity: GuestIdentity) -> Self {
+    fn new(id: u64, now: Instant, identity: AuthenticatedIdentity) -> Self {
         Self {
             id,
             identity,
@@ -178,7 +178,7 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                             .duration_since(UNIX_EPOCH)
                             .unwrap_or_default()
                             .as_secs();
-                        let Some(identity) = verify_guest_ticket(ticket, auth_secret, now_unix) else {
+                        let Some(identity) = verify_account_ticket(ticket, auth_secret, now_unix) else {
                             let denied = encode_packet(AUTH_FAILED, 0, 0, b"invalid_or_expired_ticket");
                             if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
                             continue;
@@ -205,7 +205,7 @@ async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()>
                                 continue;
                             };
                             next_session_id = next_id;
-                            println!("authenticated guest {} ({})", identity.display_name, identity.account_id);
+                            println!("authenticated player {} ({})", identity.display_name, identity.account_id);
                             sessions.insert(peer, Session::new(id, now, identity));
                             id
                         };
@@ -309,9 +309,9 @@ mod tests {
         let client_a = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let client_b = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let ticket_a =
-            crate::auth::issue_guest_ticket("0123456789abcdef", "PlayerA", TEST_SECRET).unwrap();
+            crate::auth::issue_account_ticket("0123456789abcdef", "PlayerA", TEST_SECRET).unwrap();
         let ticket_b =
-            crate::auth::issue_guest_ticket("fedcba9876543210", "PlayerB", TEST_SECRET).unwrap();
+            crate::auth::issue_account_ticket("fedcba9876543210", "PlayerB", TEST_SECRET).unwrap();
         let hello_a = encode_packet(HELLO, 0, 0, ticket_a.as_bytes()).unwrap();
         let hello_b = encode_packet(HELLO, 0, 0, ticket_b.as_bytes()).unwrap();
         let mut buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
