@@ -153,10 +153,12 @@ namespace NextCrime.World
             trunk.name="Street tree trunk";trunk.transform.SetParent(transform,false);
             trunk.transform.position=pos+Vector3.up*2;trunk.transform.localScale=new Vector3(.38f,2,.38f);
             trunk.GetComponent<Renderer>().sharedMaterial=bark;
+            var trunkCollider=trunk.GetComponent<Collider>();if(trunkCollider!=null)Destroy(trunkCollider);
             var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);
             crown.name="Tree canopy";crown.transform.SetParent(transform,false);
             crown.transform.position=pos+Vector3.up*4.5f;crown.transform.localScale=new Vector3(3.2f,3.8f,3.2f);
             crown.GetComponent<Renderer>().sharedMaterial=foliage;
+            var crownCollider=crown.GetComponent<Collider>();if(crownCollider!=null)Destroy(crownCollider);
         }
 
         private void CreateStreetLighting(float origin,float size)
@@ -169,7 +171,8 @@ namespace NextCrime.World
                 pole.name="Street light pole";pole.transform.SetParent(transform,false);
                 pole.transform.position=pos+Vector3.up*3.2f;pole.transform.localScale=new Vector3(.12f,3.2f,.12f);
                 pole.GetComponent<Renderer>().sharedMaterial=metal;
-                CreateBox("Street light arm",pos+new Vector3(0,6.2f,-side*.65f),new Vector3(1.4f,.12f,.12f),metal);
+                var poleCollider=pole.GetComponent<Collider>();if(poleCollider!=null)Destroy(poleCollider);
+                CreateBox("Street light arm",pos+new Vector3(0,6.2f,-side*.65f),new Vector3(1.4f,.12f,.12f),metal,false);
             }
         }
 
@@ -179,15 +182,16 @@ namespace NextCrime.World
             {
                 Vector3 pos=horizontal?new Vector3(offset,.005f,coordinate):new Vector3(coordinate,.005f,offset);
                 Vector3 scale=horizontal?new Vector3(4,.025f,.16f):new Vector3(.16f,.025f,4);
-                CreateBox("Broken lane marking",pos,scale,lanePaint);
+                CreateBox("Broken lane marking",pos,scale,lanePaint,false);
             }
         }
 
-        private void CreateBox(string name,Vector3 position,Vector3 scale,Material material)
+        private void CreateBox(string name,Vector3 position,Vector3 scale,Material material,bool collision=true)
         {
             var item=GameObject.CreatePrimitive(PrimitiveType.Cube);
             item.name=name;item.transform.SetParent(transform,false);item.transform.position=position;
             item.transform.localScale=scale;item.GetComponent<Renderer>().sharedMaterial=material;
+            if(!collision){var collider=item.GetComponent<Collider>();if(collider!=null)Destroy(collider);}
         }
 
         private static void CreateBoxChild(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
@@ -195,6 +199,7 @@ namespace NextCrime.World
             var item=GameObject.CreatePrimitive(PrimitiveType.Cube);
             item.name=name;item.transform.SetParent(parent,false);item.transform.localPosition=position;
             item.transform.localScale=scale;item.GetComponent<Renderer>().sharedMaterial=material;
+            var collider=item.GetComponent<Collider>();if(collider!=null)Destroy(collider);
         }
 
         private static void CreateQuad(Transform parent,string name,Vector3 position,Vector2 size,Quaternion rotation,Material material)
@@ -203,6 +208,7 @@ namespace NextCrime.World
             item.name=name;item.transform.SetParent(parent,false);item.transform.localPosition=position;
             item.transform.localRotation=rotation;item.transform.localScale=new Vector3(size.x,size.y,1);
             item.GetComponent<Renderer>().sharedMaterial=material;
+            var collider=item.GetComponent<Collider>();if(collider!=null)Destroy(collider);
         }
     }
 }
