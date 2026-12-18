@@ -234,19 +234,32 @@ namespace NextCrime.Presentation
 
         private static GameObject CreatePrototypePlayer()
         {
-            var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            player.name = "NextCrime Player";
-            player.tag = "Player";
-            player.transform.position = new Vector3(0f, 1.2f, -18f);
-            var capsule = player.GetComponent<CapsuleCollider>();
-            if (capsule != null) Object.Destroy(capsule);
-            var controller = player.AddComponent<CharacterController>();
-            controller.height = 1.9f;
-            controller.radius = 0.38f;
-            controller.center = new Vector3(0f, 0.95f, 0f);
-            player.AddComponent<PrototypeThirdPersonController>();
-            player.AddComponent<PlayerCombatController>();
-            player.AddComponent<SimpleHealth>();
+            var prefab=Resources.Load<GameObject>("Characters/nextcrime-rafi");
+            GameObject player;
+            if(prefab!=null)
+            {
+                player=Object.Instantiate(prefab,new Vector3(0f,1.2f,-18f),Quaternion.identity);
+            }
+            else
+            {
+                player=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                var capsule=player.GetComponent<CapsuleCollider>();
+                if(capsule!=null)Object.Destroy(capsule);
+            }
+            player.name="RAFI | PLAYER";
+            player.tag="Player";
+            player.transform.position=new Vector3(0f,1.2f,-18f);
+            var controller=player.GetComponent<CharacterController>();
+            if(controller==null)controller=player.AddComponent<CharacterController>();
+            controller.height=1.9f;
+            controller.radius=.38f;
+            controller.center=new Vector3(0f,.95f,0f);
+            if(player.GetComponent<PrototypeThirdPersonController>()==null)player.AddComponent<PrototypeThirdPersonController>();
+            if(player.GetComponent<PlayerCombatController>()==null)player.AddComponent<PlayerCombatController>();
+            if(player.GetComponent<SimpleHealth>()==null)player.AddComponent<SimpleHealth>();
+            var visual=player.GetComponent<StoryProtagonistVisual>();
+            if(visual==null)visual=player.AddComponent<StoryProtagonistVisual>();
+            visual.Build();
             return player;
         }
     }
