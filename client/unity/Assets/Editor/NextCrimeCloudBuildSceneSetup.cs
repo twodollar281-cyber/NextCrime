@@ -33,10 +33,13 @@ namespace NextCrime.Editor
 
             var minimalDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_DIAGNOSTIC");
             var builtInDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC");
+            var vulkanDiagnostic = System.Environment.GetEnvironmentVariable("NEXTCRIME_MINIMAL_VULKAN_DIAGNOSTIC");
             if (minimalDiagnostic == "1" ||
                 string.Equals(minimalDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase) ||
                 builtInDiagnostic == "1" ||
-                string.Equals(builtInDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase))
+                string.Equals(builtInDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase) ||
+                vulkanDiagnostic == "1" ||
+                string.Equals(vulkanDiagnostic, "true", System.StringComparison.OrdinalIgnoreCase))
             {
                 NextCrimeStoryBuild.PrepareMinimalDiagnosticSceneForCloudBuild();
                 return;
