@@ -63,9 +63,16 @@ integration_checks = {
     ),
     "Android/AndroidGameHUD.cs": (
         "CirclePanel", "CreateCircleSprite", "AndroidJoystick", "AndroidLookSwipe",
+        "CycleGraphicsQuality", "graphicsStatus",
     ),
     "Story/NextCrimeMainMenu.cs": (
-        "CreateButtonSprite", "StoryCampaignDirector", "StartStory",
+        "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
+    ),
+    "Presentation/NextCrimeVisualQualityDirector.cs": (
+        "CycleQualityPreset", "CurrentPresetLabel", "NextCrime.Graphics.Preset",
+    ),
+    "Story/StoryCampaignDirector.cs": (
+        "objectiveProgressFill", "fillAmount", "RetryFromCheckpoint",
     ),
 }
 for relative_path, tokens in integration_checks.items():
