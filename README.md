@@ -2,7 +2,7 @@
 
 **NextCrime** is an original Android-first open-world action game project. The repository now contains a Unity/URP client prototype, procedural city and vehicle asset pipelines, story/gameplay systems, Android touch controls, and a Rust authoritative multiplayer server prototype.
 
-> **Status: early playable-systems prototype — not a finished game.** Core client systems and story scaffolding exist, but final art, end-to-end mission QA, device performance validation, secure multiplayer, authentication and production deployment are still incomplete.
+> **Status: expanded gameplay-systems prototype — not a finished game.** The source now includes 180 ordered mission steps, account registration/login, signed multiplayer sessions and player movement/facing replication. Unity Editor compilation, Android installation, full mission playthrough, real-device performance, multiplayer deployment and public-security testing are still required.
 
 ## Product direction
 
@@ -19,10 +19,13 @@
 | Game client | Unity 6000.6.12f1, URP 17, C# |
 | City and vehicle assets | Blender procedural generation; FBX/GLB/BLEND exports |
 | Android controls | Runtime touch HUD, floating joystick, camera swipe, combat/vehicle layouts, editable control positions, camera sensitivity, haptics and master-volume settings |
-| Story | Campaign catalogue, dialogue, objective triggers, checkpoints, retries and side jobs |
+| Story | 30 chapters, six ordered objectives per chapter, dialogue choices, checkpoint retry, mission-scoped hostile AI and optional side jobs |
+| Protagonists | Runtime skinned mesh rig and procedural gait; bespoke FBX character art and motion-captured animation remain open |
+| Audio | Central mix, procedural city/score/engine/tyre/weapon/UI/collision sounds, authored clip slots and Android system TTS fallback; recorded dialogue/music assets remain open |
 | Vehicles | Rigidbody arcade driving, vehicle-specific seat/camera alignment, entry/exit, NPC driver takeover and eight-vehicle waypoint traffic |
-| Multiplayer authority | Rust dedicated-server prototype |
-| Transport | Versioned UDP development protocol; production security/reliability is incomplete |
+| Multiplayer client | Account register/login UI, HTTPS account request, signed ticket, UDP movement/facing input, remote player interpolation |
+| Multiplayer authority | Rust/Tokio server, HMAC-SHA256 tickets, Argon2 password hashes and SQLite account storage |
+| Transport | Version 2 UDP development protocol; only player movement/facing is replicated |
 | Persistence | PostgreSQL planned; durable player persistence is not implemented |
 | Build automation | GitHub Actions source validation, asset generation and Unity Android build workflow |
 
@@ -35,16 +38,16 @@
 - docs/ — architecture, story and protocol documentation.
 - .github/workflows/ — Rust CI, Unity source validation, asset generation and Android build automation.
 
-## Current Rust server prototype
+## Current Rust server
 
-- HTTP health endpoint: GET http://127.0.0.1:8080/health
-- UDP development endpoint: 127.0.0.1:9000
-- UDP protocol: version 1, 24-byte header, 1,200-byte maximum datagram.
-- Messages: Hello, Welcome, Input, Heartbeat, Disconnect and Snapshot.
-- Simulation: 20 Hz server tick; server-side movement normalization and coordinate validation.
-- Session safety: 256-session development cap, 250 ms input timeout, 15-second idle expiry.
-- CI includes a two-client UDP integration test for server-authoritative movement snapshots.
-- Default binds are loopback-only. Do not expose this prototype to the public internet.
+- Health endpoint: GET http://127.0.0.1:8080/health
+- Account registration/login: POST /auth/register and POST /auth/login.
+- UDP endpoint: 127.0.0.1:9000; protocol v2.
+- Authentication: Argon2 password hashes in SQLite and HMAC-SHA256 signed 24-hour tickets.
+- Replication: authoritative player position and facing yaw, 20 Hz snapshots.
+- Session safety: 256-session development cap, 250 ms input timeout, 15-second idle expiry and one active session per account.
+- The multiplayer client is connected to the account and UDP protocol, but vehicles, combat, NPCs, missions, rooms/matchmaking and online persistence are not replicated yet.
+- Default binds are loopback-only. The built-in HTTP listener is plain HTTP; public account traffic must go through a TLS reverse proxy.
 
 See [Network Protocol](docs/protocol/NETWORK_PROTOCOL.md) for packet layout and security limitations.
 
@@ -64,6 +67,8 @@ Environment overrides:
 
 - NEXTCRIME_BIND: HTTP health endpoint bind address (default 127.0.0.1:8080).
 - NEXTCRIME_UDP_BIND: UDP endpoint bind address (default 127.0.0.1:9000).
+- NEXTCRIME_AUTH_SECRET: required server-only HMAC key (32+ bytes).
+- NEXTCRIME_DB_PATH: SQLite account database path (default nextcrime.sqlite3).
 
 ## Build the Android client
 
@@ -75,12 +80,12 @@ See [Unity client documentation](client/unity/README.md) for the build path and 
 
 ## Development milestones
 
-1. **Foundation:** repository standards, architecture, Rust server skeleton and CI.
-2. **Network vertical slice:** versioned UDP envelope, development sessions and server-authoritative movement snapshots. Authentication and production hardening remain open.
-3. **Playable Android slice:** city, player, touch controls, story loop, vehicles and device profiling.
-4. **Multiplayer gameplay:** authenticated sessions, parties, proximity interactions, missions and server validation.
-5. **Persistence and economy:** accounts, inventory, safe transactions, audit events and recovery tests.
-6. **Production readiness:** load/soak testing, deployment, monitoring, privacy/security review and closed beta.
+1. **Foundation:** repository standards, architecture, Rust server and CI.
+2. **Network vertical slice:** account registration/login, signed tickets and server-authoritative movement/facing snapshots.
+3. **Playable Android slice:** city, rigged protagonist prototype, touch controls, 180-step campaign framework, audio system and vehicles.
+4. **Multiplayer gameplay:** vehicle/combat/NPC/mission replication, rooms, matchmaking and server validation.
+5. **Persistence and economy:** online progression, inventory, safe transactions, audit events and recovery tests.
+6. **Production readiness:** Unity APK/device QA, load/soak testing, deployment, monitoring, privacy/security review and closed beta.
 
 A feature existing in source does not mean it is complete, balanced, or device-tested. The Unity client remains a prototype and the Rust UDP endpoint is local-development only.
 
