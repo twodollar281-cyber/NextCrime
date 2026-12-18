@@ -29,7 +29,7 @@ namespace NextCrime.Audio
         private AudioSource uiSource;
         private AudioSource[] effects;
         private int nextEffect;
-        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMusic, fallbackFootstep;
+        private AudioClip fallbackClick, fallbackCollision, fallbackEngine, fallbackSkid, fallbackCity, fallbackGunshot, fallbackReload, fallbackMenuMusic, fallbackStoryMusic, fallbackFootstep;
         private const int EffectVoices = 12;
 
         private void Awake()
@@ -55,7 +55,8 @@ namespace NextCrime.Audio
             fallbackCity = MakeCityLoop();
             fallbackGunshot = MakeNoise("NC Procedural Gunshot", .19f, 5200f, .34f);
             fallbackReload = MakeTone("NC Procedural Reload", .14f, 1250f, 420f, .22f);
-            fallbackMusic = MakeMusicLoop();
+            fallbackMenuMusic = MakeMusicLoop(false);
+            fallbackStoryMusic = MakeMusicLoop(true);
             fallbackFootstep = MakeNoise("NC Procedural Footstep", .075f, 620f, .20f);
             musicSource = MakeSource("Music", false, 0f);
             ambienceSource = MakeSource("City Ambience", true, 0f);
@@ -144,6 +145,74 @@ namespace NextCrime.Audio
             return clip;
         }
 
+        private static AudioClip MakeMusicLoop(bool driving)
+        {
+            // Original locally synthesized 8-second score; no external asset is required.
+            const int rate = 22050;
+            const int seconds = 8;
+            const int channels = 2;
+            int frames = rate * seconds;
+            var samples = new float[frames * channels];
+            float[] roots = { 73.416f, 58.270f, 87.307f, 65.406f };
+            float[] thirds = { 174.614f, 146.832f, 220f, 164.814f };
+            float[] fifths = { 220f, 174.614f, 261.626f, 196f };
+            uint noise = 0x51A7C3D9u;
+
+            for (int i = 0; i < frames; i++)
+            {
+                float time = i / (float)rate;
+                int bar = Mathf.Min(3, (int)(time * .5f));
+                float beatPhase = time - Mathf.Floor(time * 2f) * .5f;
+                float root = roots[bar];
+                float pad = Mathf.Sin(2f * Mathf.PI * root * 2f * time) * .075f
+                    + Mathf.Sin(2f * Mathf.PI * thirds[bar] * time) * .052f
+                    + Mathf.Sin(2f * Mathf.PI * fifths[bar] * time) * .045f;
+                float bass = Mathf.Sin(2f * Mathf.PI * root * time) * (driving ? .13f : .075f);
+                float beat = 0f;
+                if (driving)
+                {
+                    float kickEnvelope = Mathf.Exp(-beatPhase * 15f);
+                    float kickFrequency = 48f + 42f * Mathf.Exp(-beatPhase * 24f);
+                    beat += Mathf.Sin(2f * Mathf.PI * kickFrequency * beatPhase) * kickEnvelope * .18f;
+                    float halfBeat = time - Mathf.Floor(time * 4f) * .25f;
+                    if (halfBeat < .055f)
+                    {
+                        noise = 1664525u * noise + 1013904223u;
+                        float white = ((noise >> 8) / 8388608f) - 1f;
+                        beat += white * Mathf.Exp(-halfBeat * 72f) * .045f;
+                    }
+                }
+                else
+                {
+                    float swell = .82f + .18f * Mathf.Sin(2f * Mathf.PI * time * .25f);
+                    pad *= swell;
+                }
+
+                float arpeggio = 0f;
+                float step = time - Mathf.Floor(time * 4f) * .25f;
+                if (driving || step < .11f)
+                {
+                    int note = ((int)(time * 4f)) % 4;
+                    float frequency = note == 0 ? root * 4f :
+                        (note == 1 ? thirds[bar] * 2f : (note == 2 ? fifths[bar] * 2f : root * 6f));
+                    arpeggio = Mathf.Sin(2f * Mathf.PI * frequency * time) *
+                        Mathf.Exp(-step * (driving ? 9f : 14f)) * (driving ? .045f : .018f);
+                }
+
+                float edge = Mathf.Min(1f, i / 700f, (frames - 1 - i) / 700f);
+                float mono = (pad + bass + beat + arpeggio) * edge;
+                float pan = .025f * Mathf.Sin(time * 1.7f);
+                samples[i * 2] = Mathf.Clamp(mono * (1f + pan), -.8f, .8f);
+                samples[i * 2 + 1] = Mathf.Clamp(mono * (1f - pan), -.8f, .8f);
+            }
+
+            var clip = AudioClip.Create(
+                driving ? "NextCrime Original Story Score" : "NextCrime Original Menu Score",
+                frames, channels, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
         private static AudioClip MakeCityLoop()
         {
             const int rate = 22050;
@@ -199,7 +268,7 @@ namespace NextCrime.Audio
         public void PlayMusic(AudioClip clip)
         {
             if (musicSource == null) return;
-            var selected = clip != null ? clip : fallbackMusic;
+            var selected = clip != null ? clip : fallbackMenuMusic;
             if (selected == null) { musicSource.Stop(); return; }
             if (musicSource.clip == selected && musicSource.isPlaying) return;
             musicSource.Stop();
@@ -209,13 +278,13 @@ namespace NextCrime.Audio
             musicSource.Play();
         }
 
-        public void PlayStoryMusic() { PlayMusic(storyMusic); }
-        public void PlayMenuMusic() { PlayMusic(menuMusic); }
+        public void PlayStoryMusic() { PlayMusic(storyMusic != null ? storyMusic : fallbackStoryMusic); }
+        public void PlayMenuMusic() { PlayMusic(menuMusic != null ? menuMusic : fallbackMenuMusic); }
 
         public void PlayUiClick()
         {
             if (uiSource == null) return;
-            uiSource.PlayOneShot(uiClick != null ? uiClick : fallbackClick, effectsVolume * .7f);
+            uiSource.PlayOneShot(uiClick != null ? uiClick : fallbackClick, .7f);
         }
 
         public void PlayOneShot(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f)
