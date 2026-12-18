@@ -63,12 +63,16 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Rebase the generated binary outputs onto the latest branch head so
+          # concurrent source/documentation commits cannot make this push stale.
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --hard "origin/$GITHUB_REF_NAME"
           git add client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx client/unity/Assets/Art/Vehicles/Generated/*.fbx
           if git diff --cached --quiet; then
             echo "Generated Unity FBX assets are already up to date."
           else
             git commit -m "chore: refresh generated NextCrime Unity city and vehicle assets"
-            git push
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
 
       - name: Upload complete city asset pack
