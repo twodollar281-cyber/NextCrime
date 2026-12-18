@@ -126,10 +126,17 @@ fn encode_snapshot(player_id: u64, position: Vec3) -> [u8; SNAPSHOT_BYTES] {
 pub async fn run_udp() -> io::Result<()> {
     let address =
         std::env::var("NEXTCRIME_UDP_BIND").unwrap_or_else(|_| "127.0.0.1:9000".to_string());
-    let secret = std::env::var("NEXTCRIME_AUTH_SECRET")
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NEXTCRIME_AUTH_SECRET is required"))?;
+    let secret = std::env::var("NEXTCRIME_AUTH_SECRET").map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "NEXTCRIME_AUTH_SECRET is required",
+        )
+    })?;
     if secret.as_bytes().len() < 32 {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "NEXTCRIME_AUTH_SECRET must contain at least 32 bytes"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "NEXTCRIME_AUTH_SECRET must contain at least 32 bytes",
+        ));
     }
     let socket = UdpSocket::bind(&address).await?;
     println!("NextCrime authenticated UDP endpoint listening on {address}");
@@ -295,8 +302,10 @@ mod tests {
 
         let client_a = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let client_b = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let ticket_a = crate::auth::issue_guest_ticket("0123456789abcdef", "PlayerA", TEST_SECRET).unwrap();
-        let ticket_b = crate::auth::issue_guest_ticket("fedcba9876543210", "PlayerB", TEST_SECRET).unwrap();
+        let ticket_a =
+            crate::auth::issue_guest_ticket("0123456789abcdef", "PlayerA", TEST_SECRET).unwrap();
+        let ticket_b =
+            crate::auth::issue_guest_ticket("fedcba9876543210", "PlayerB", TEST_SECRET).unwrap();
         let hello_a = encode_packet(HELLO, 0, 0, ticket_a.as_bytes()).unwrap();
         let hello_b = encode_packet(HELLO, 0, 0, ticket_b.as_bytes()).unwrap();
         let mut buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
