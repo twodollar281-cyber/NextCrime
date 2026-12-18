@@ -12,14 +12,16 @@ namespace NextCrime.Story
         private Vector3 torsoRest,headRest;
         private Quaternion leftArmRest,rightArmRest,leftLegRest,rightLegRest;
         private float phase;
+        private bool restPoseCaptured;
 
         public void Configure(Transform body,Transform lArm,Transform rArm,Transform lLeg,Transform rLeg,Transform headBone)
         {
             torso=body;leftArm=lArm;rightArm=rArm;leftLeg=lLeg;rightLeg=rLeg;head=headBone;
             CaptureRestPose();
+            restPoseCaptured=true;
         }
         private void Awake(){agent=GetComponent<NavMeshAgent>();}
-        private void Start(){if(agent==null)agent=GetComponent<NavMeshAgent>();CaptureRestPose();}
+        private void Start(){if(agent==null)agent=GetComponent<NavMeshAgent>();if(!restPoseCaptured){CaptureRestPose();restPoseCaptured=true;}}
         private void CaptureRestPose()
         {
             if(torso!=null)torsoRest=torso.localPosition;
