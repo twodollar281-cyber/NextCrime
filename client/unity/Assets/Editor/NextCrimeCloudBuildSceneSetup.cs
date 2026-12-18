@@ -79,7 +79,11 @@ namespace NextCrime.Editor
             "police_suv.fbx",
             "luxury_sports_coupe.fbx",
             "performance_sedan.fbx",
-            "urban_suv.fbx"
+            "urban_suv.fbx",
+            "police_interceptor_sedan.fbx",
+            "hypercar.fbx",
+            "police_motorcycle_i.fbx",
+            "street_sport_bike.fbx"
         };
 
         public int callbackOrder => -1000;
