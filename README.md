@@ -20,7 +20,7 @@
 | City and vehicle assets | Blender procedural generation; FBX/GLB/BLEND exports |
 | Android controls | Runtime touch HUD, floating joystick, camera swipe, combat/vehicle layouts, editable control positions, camera sensitivity, haptics and master-volume settings |
 | Story | Campaign catalogue, dialogue, objective triggers, checkpoints, retries and side jobs |
-| Vehicles | Rigidbody arcade driving, entry/exit, NPC driver seat and waypoint traffic prototypes |
+| Vehicles | Rigidbody arcade driving, vehicle-specific seat/camera alignment, entry/exit, NPC driver takeover and eight-vehicle waypoint traffic |
 | Multiplayer authority | Rust dedicated-server prototype |
 | Transport | Versioned UDP development protocol; production security/reliability is incomplete |
 | Persistence | PostgreSQL planned; durable player persistence is not implemented |
