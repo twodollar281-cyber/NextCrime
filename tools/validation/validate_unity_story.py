@@ -79,8 +79,8 @@ for relative_path, tokens in integration_checks.items():
 
 project_version = (ROOT / "client/unity/ProjectSettings/ProjectVersion.txt").read_text()
 workflow = (ROOT / ".github/workflows/story-android-build.yml").read_text()
-version_match = re.search(r"unityVersion:\\s*([0-9.]+f[0-9]+)", workflow)
-project_match = re.search(r"m_EditorVersion:\\s*([0-9.]+f[0-9]+)", project_version)
+version_match = re.search(r"unityVersion:\s*([0-9.]+f[0-9]+)", workflow)
+project_match = re.search(r"m_EditorVersion:\s*([0-9.]+f[0-9]+)", project_version)
 if not version_match or not project_match or version_match.group(1) != project_match.group(1):
     raise SystemExit("Unity editor version mismatch between ProjectVersion.txt and Android build workflow.")
 for step in ("Generate city FBX for Unity", "Generate original vehicle catalogue",
@@ -90,7 +90,7 @@ for step in ("Generate city FBX for Unity", "Generate original vehicle catalogue
 
 build_settings = (ROOT / "client/unity/ProjectSettings/EditorBuildSettings.asset").read_text()
 scene_meta = (ASSETS / "Scenes/NextCrime_Story.unity.meta").read_text()
-scene_guid = re.search(r"guid:\\s*([0-9a-f]{32})", scene_meta)
+scene_guid = re.search(r"guid:\s*([0-9a-f]{32})", scene_meta)
 if "path: Assets/Scenes/NextCrime_Story.unity" not in build_settings or "- enabled: 1" not in build_settings:
     raise SystemExit("Story scene is not enabled in EditorBuildSettings.asset.")
 if not scene_guid or f"guid: {scene_guid.group(1)}" not in build_settings:
