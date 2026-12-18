@@ -83,7 +83,8 @@ integration_checks = {
         "CycleCameraSensitivity", "CycleAudioVolume", "MOVE JOYSTICK",
         "UpdateMissionWaypoint", "missionWaypoint", "waypointRefresh",
         "new Vector2(300,300)", "movementJoystick.SetActive(!value)",
-        "AndroidMobileInput.Move=Vector2.zero",
+        "AndroidMobileInput.Move=Vector2.zero", "AndroidMobileInput.FireHeld=false",
+        "AndroidMobileInput.SprintHeld=false",
     ),
     "Story/NextCrimeMainMenu.cs": (
         "CreateButtonSprite", "StoryCampaignDirector", "StartStory", "CITY INTELLIGENCE",
