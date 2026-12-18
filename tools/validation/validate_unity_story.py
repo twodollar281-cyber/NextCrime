@@ -112,6 +112,7 @@ integration_checks = {
     "Vehicles/VehicleNpcDriverSeat.cs": (
         "seatedLocalOffset", "npcCollider.enabled=false", "gait.enabled=false",
         "npcCollider.enabled=true", "gait.enabled=true", "end+transform.right*5f",
+        "NavMesh.SamplePosition(end", "NavMesh.SamplePosition(destination",
     ),
     "Story/ProceduralPedestrianAnimation.cs": (
         "restPoseCaptured", "if(!restPoseCaptured)",
