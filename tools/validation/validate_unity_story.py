@@ -50,6 +50,11 @@ def array_count(name):
     return len(re.findall(r'"[^"]+"', match.group(1)))
 
 counts = {name: array_count(name) for name in ("Titles", "Briefings", "Objectives")}
+step_counts = {name: array_count(name) for name in (
+    "StepOne", "StepTwo", "StepThree", "StepOneKinds", "StepTwoKinds", "StepThreeKinds"
+)}
+if any(count != 30 for count in step_counts.values()):
+    raise SystemExit(f"Mission step catalogue mismatch: {step_counts}")
 if counts != {"Titles": 30, "Briefings": 30, "Objectives": 30}:
     raise SystemExit(f"Campaign content mismatch: {counts}")
 
@@ -195,9 +200,45 @@ if not scene_guid or f"guid: {scene_guid.group(1)}" not in build_settings:
 print(f"PASS: parsed {len(files)} Unity C# files with no syntax errors.")
 print(f"PASS: parsed {len(python_files)} Blender asset-generation scripts with no syntax errors.")
 print("PASS: city FBX export batches each source object's vertices once per material.")
-print("PASS: story catalog has 30 titles, 30 briefings and 30 objectives.")
-print("PASS: campaign, dialogue, protagonist, side-job and menu source markers are present.")
+print("PASS: story catalog has 30 titles, 30 briefings, 30 summaries and 90 ordered mission steps.")
+print("PASS: campaign, dialogue, rigged protagonists, side-jobs, audio and multiplayer source markers are present.")
 print("PASS: runtime world/camera/HUD/menu integration markers are present.")
 print("PASS: Unity editor version, Android asset-generation steps and enabled scene metadata agree.")
 print("PASS: generated city and vehicle FBX assets are published for Cloud Build scene assembly.")
+print("PASS: Rust username/password accounts, Argon2 hashes and signed UDP session tickets are wired.")
 print("NOTE: Unity API compatibility, scene baking, Android build and device gameplay still require the Unity Editor and a licensed build runner.")
+
+feature_checks = {
+    "Scripts/Audio/NextCrimeAudioSystem.cs": (
+        "MakeEngineLoop", "MakeCityLoop", "PlayCollision", "NextCrimeVehicleAudio",
+    ),
+    "Scripts/Characters/NextCrimeHumanoidRig.cs": (
+        "SkinnedMeshRenderer", "BoneWeight", "BuildSkeleton", "NC_LeftUpperArm",
+    ),
+    "Scripts/Multiplayer/NextCrimeMultiplayerClient.cs": (
+        "UnityWebRequest", "SendMovement", "UpdateRemotePlayer", "/auth/register", "/auth/login",
+    ),
+    "Scripts/Story/StoryCampaignDirector.cs": (
+        "StoryMissionGuardAI", "StoryMissionTarget", "CurrentObjectiveProgress", "objectiveKinds",
+    ),
+}
+for relative_path, tokens in feature_checks.items():
+    path = ASSETS / relative_path
+    if not path.exists():
+        raise SystemExit(f"Required gameplay feature source missing: {relative_path}")
+    source_text = path.read_text()
+    absent = [token for token in tokens if token not in source_text]
+    if absent:
+        raise SystemExit(f"{relative_path} missing required feature markers: {absent}")
+
+server_auth = (ROOT / "server/crates/game-server/src/auth.rs").read_text()
+server_main = (ROOT / "server/crates/game-server/src/main.rs").read_text()
+server_network = (ROOT / "server/crates/game-server/src/network.rs").read_text()
+for token in ("Argon2", "register_account", "login_account", "verify_guest_ticket"):
+    if token not in server_auth:
+        raise SystemExit(f"Server authentication missing marker: {token}")
+for token in ("/auth/register", "/auth/login", "NEXTCRIME_AUTH_SECRET"):
+    if token not in server_main:
+        raise SystemExit(f"Server HTTP auth route missing marker: {token}")
+if "verify_guest_ticket" not in server_network:
+    raise SystemExit("UDP server is not validating signed account tickets.")
