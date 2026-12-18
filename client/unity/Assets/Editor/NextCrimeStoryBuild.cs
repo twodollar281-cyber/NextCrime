@@ -119,18 +119,33 @@ namespace NextCrime.Editor
                 {
                     float angle=(i*2.39996f+step*.8f);
                     float radius=18f+(i%6)*13f;
-                    Vector3 pos=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-                    pos=GroundPosition(pos);
+                    Vector3 pos=GroundPosition(new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius));
+                    string kind=campaign[i].objectiveKinds!=null&&step<campaign[i].objectiveKinds.Length
+                        ? campaign[i].objectiveKinds[step] : "REACH";
+                    if(kind=="ELIMINATE")
+                    {
+                        var guard=CreateHumanoid("Hostile Guard | "+campaign[i].id+" | "+(step+1),
+                            pos,new Color(.34f,.075f,.065f),parent);
+                        var agent=guard.AddComponent<NavMeshAgent>();
+                        agent.speed=2.7f;agent.angularSpeed=360f;agent.acceleration=12f;
+                        agent.radius=.34f;agent.height=1.8f;agent.stoppingDistance=1.35f;
+                        guard.AddComponent<StoryMissionTarget>().Configure(campaign[i].id);
+                        guard.AddComponent<StoryMissionGuardAI>();
+                        continue;
+                    }
+
                     var marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    marker.name="STORY OBJECTIVE | "+campaign[i].id+" | "+(step+1);
+                    marker.name="STORY OBJECTIVE | "+campaign[i].id+" | "+(step+1)+" | "+kind;
                     marker.transform.SetParent(parent,false);
                     marker.transform.position=pos+Vector3.up*.08f;
                     marker.transform.localScale=new Vector3(1.6f,.07f,1.6f);
                     var renderer=marker.GetComponent<Renderer>();
-                    renderer.sharedMaterial=CreateEmissionMaterial("NC Objective "+i,new Color(.06f,.55f,1f));
+                    Color objectiveColor=kind=="DEFEND"?new Color(1f,.38f,.12f):
+                        (kind=="INTERACT"?new Color(.15f,.78f,.55f):new Color(.06f,.55f,1f));
+                    renderer.sharedMaterial=CreateEmissionMaterial("NC Objective "+i+" "+kind,objectiveColor);
                     var collider=marker.GetComponent<Collider>();collider.isTrigger=true;
                     var trigger=marker.AddComponent<StoryObjectiveTrigger>();
-                    trigger.Configure(campaign[i].id,1);
+                    trigger.Configure(campaign[i].id,1,kind);
                     if(step==0)
                     {
                         var checkpoint=marker.AddComponent<StoryCheckpointTrigger>();
