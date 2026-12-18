@@ -138,7 +138,7 @@ namespace NextCrime.Story
 
         private void ShowMultiplayerStatus(){status.text="MULTIPLAYER IS SEPARATE — ONLINE SERVERS AND AUTHENTICATION ARE NOT READY YET.";}
         private void ShowGarageStatus(){status.text="GARAGE ACCESS: visit Leyla's garage during Story Mode.";}
-        private void ShowSettingsStatus(){status.text="MOBILE SETTINGS ARE AVAILABLE FROM THE IN-GAME PHONE.";}
+        private void ShowSettingsStatus(){status.text="MOBILE CONTROLS AND GRAPHICS SETTINGS ARE AVAILABLE IN THE IN-GAME PAUSE MENU.";}
         private void ExitGame(){Application.Quit();}
         private void OnDestroy(){if(Instance==this)Instance=null;}
     }
