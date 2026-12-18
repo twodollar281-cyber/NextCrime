@@ -481,27 +481,28 @@ residential_shells = [o for o in list(bpy.data.objects)
                       if o.type == "MESH" and o.name == "Limestone facade mass"]
 for index, shell in enumerate(residential_shells):
     p = shell.matrix_world.translation
-    x, y, z = p.x, p.y, p.z
+    x, y = p.x, p.y
+    base_z = p.z - shell.dimensions.z * 0.5
     front = y - 6.12
     facade_mat = facade_variants[index % len(facade_variants)]
     # Sculpted corner pilasters and a subtle entrance-level stone belt.
     for side in (-1, 1):
         cube("Architecture 03 | residential stone pilaster",
-             (x + side*6.62, front-0.08, z+9.45),
+             (x + side*6.62, front-0.08, base_z+9.45),
              (0.34, 0.34, 18.9), white_concrete, 0.055)
     for floor in range(1, 6):
         cube("Architecture 03 | residential floor shadow reveal",
-             (x, front-0.16, z+floor*3.15),
+             (x, front-0.16, base_z+floor*3.15),
              (13.85, 0.12, 0.075), dark_concrete, 0.018)
     # Planter boxes make balconies feel occupied without adding heavy geometry.
     for floor in range(1, 6):
         for side in (-1, 1):
             bx = x + side*4.5
             cube("Architecture 03 | balcony planter",
-                 (bx, front-1.40, z+floor*3.15+0.18),
+                 (bx, front-1.40, base_z+floor*3.15+0.18),
                  (1.35, 0.34, 0.28), dark_concrete, 0.045)
             cube("Architecture 03 | balcony foliage",
-                 (bx, front-1.40, z+floor*3.15+0.39),
+                 (bx, front-1.40, base_z+floor*3.15+0.39),
                  (1.12, 0.22, 0.18), green, 0.07)
 
 # Tower crowns and curtain-wall fins create recognizable skyline silhouettes.
@@ -509,25 +510,26 @@ tower_shells = [o for o in list(bpy.data.objects)
                 if o.type == "MESH" and o.name == "Office tower core"]
 for index, shell in enumerate(tower_shells):
     p = shell.matrix_world.translation
-    x, y, z = p.x, p.y, p.z
+    x, y = p.x, p.y
+    base_z = p.z - shell.dimensions.z * 0.5
     front = y - 7.12
     for side in (-1, 1):
         cube("Architecture 03 | tower edge fin",
-             (x+side*8.32, front-0.12, z+19.5),
+             (x+side*8.32, front-0.12, base_z+19.5),
              (0.32, 0.34, 39.0), metal, 0.045)
     for col in range(5):
         xx = x - 7.0 + col*3.5
         cube("Architecture 03 | tower vertical mullion",
-             (xx, front-0.16, z+19.2),
+             (xx, front-0.16, base_z+19.2),
              (0.075, 0.16, 38.4), white_concrete, 0.012)
     # A stepped crown lip and a small mechanical screen add roofline variation.
     cube("Architecture 03 | tower crown cornice",
-         (x, y, z+39.15), (17.8, 14.8, 0.42), metal, 0.08)
+         (x, y, base_z+39.15), (17.8, 14.8, 0.42), metal, 0.08)
     cube("Architecture 03 | rooftop mechanical screen",
-         (x+3.2, y+1.2, z+40.0), (5.4, 4.2, 1.25), dark_concrete, 0.08)
+         (x+3.2, y+1.2, base_z+40.0), (5.4, 4.2, 1.25), dark_concrete, 0.08)
     for fin in range(5):
         cube("Architecture 03 | rooftop screen louvre",
-             (x+1.2+fin*0.82, y-0.94, z+40.0),
+             (x+1.2+fin*0.82, y-0.94, base_z+40.0),
              (0.10, 0.08, 1.0), metal, 0.015)
 
 # Retail corners receive layered canopies and a contrasting stone base trim.
