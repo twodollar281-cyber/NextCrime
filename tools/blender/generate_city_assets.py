@@ -741,13 +741,21 @@ def build_sector_export_meshes(sector_size=60.0):
             sy=math.floor(center.y/sector_size)
             transformed=[world @ v.co for v in mesh.vertices]
             slots=list(mesh.materials)
+            # Add each source object's vertices once per material bucket, not once
+            # per polygon. The previous per-face duplication multiplied city mesh
+            # memory by the polygon count on every source object.
+            local_bases={}
             for poly in mesh.polygons:
                 mat=slots[poly.material_index] if poly.material_index < len(slots) else None
                 mat_key=mat.name if mat else "__NC_DEFAULT__"
                 key=(sx,sy,mat_key)
-                bucket=buckets.setdefault(key,{"material":mat,"verts":[],"faces":[]})
-                base=len(bucket["verts"])
-                bucket["verts"].extend((v.x,v.y,v.z) for v in transformed)
+                if mat_key not in local_bases:
+                    bucket=buckets.setdefault(key,{"material":mat,"verts":[],"faces":[]})
+                    base=len(bucket["verts"])
+                    bucket["verts"].extend((v.x,v.y,v.z) for v in transformed)
+                    local_bases[mat_key]=base
+                bucket=buckets[key]
+                base=local_bases[mat_key]
                 bucket["faces"].append(tuple(base+i for i in poly.vertices))
         finally:
             evaluated.to_mesh_clear()
