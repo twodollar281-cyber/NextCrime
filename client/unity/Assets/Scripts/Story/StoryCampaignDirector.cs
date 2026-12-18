@@ -333,14 +333,19 @@ namespace NextCrime.Story
         [SerializeField] private bool oneShot = true;
         [SerializeField] private string requiredMissionId;
         private bool activated;
+        private Renderer[] cachedRenderers;
+        private Collider markerCollider;
+        private bool lastVisible;
+        private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();markerCollider=GetComponent<Collider>();}
         public void Configure(string missionId,int amount=1){requiredMissionId=missionId;progressAmount=Mathf.Max(1,amount);}
         private void Update()
         {
             var director=StoryCampaignDirector.Instance;
             bool current=StoryModeSession.Started && director!=null && director.CurrentMissionId==requiredMissionId && !activated;
-            var renderers=GetComponentsInChildren<Renderer>();
-            foreach(var renderer in renderers)renderer.enabled=current;
-            var collider=GetComponent<Collider>();if(collider!=null)collider.enabled=current;
+            if(current==lastVisible)return;
+            lastVisible=current;
+            foreach(var renderer in cachedRenderers)renderer.enabled=current;
+            if(markerCollider!=null)markerCollider.enabled=current;
         }
         private void OnTriggerEnter(Collider other)
         {
