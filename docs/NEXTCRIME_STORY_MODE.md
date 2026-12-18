@@ -81,7 +81,7 @@ The Unity editor script at client/unity/Assets/Editor/NextCrimeStoryBuild.cs cre
 ## Build
 Run the GitHub Actions workflow **Build NextCrime Story Mode Android APK**. It regenerates the city and vehicle FBX assets, invokes the Unity editor build method, and uploads NextCrime-Story.apk.
 
-The repository secret UNITY_LICENSE must contain a valid Unity license file for Unity 6000.0.23f1. Without it, the workflow intentionally stops before building. No Unity editor build, Android APK, device test, frame-rate test, voice recording or full campaign playthrough has yet been verified.
+The repository Actions secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD must contain the Unity Personal .ulf file contents and the associated Unity account credentials. Create the .ulf by activating a free Personal license in Unity Hub on a computer, then add all three values under Settings -> Secrets and variables -> Actions. Do not paste passwords or license contents into chat. Without these secrets, the workflow intentionally stops before building. No Unity editor build, Android APK, device test, frame-rate test, voice recording or full campaign playthrough has yet been verified.
 
 ## Remaining production work before calling Story Mode complete
 1. Replace fallback Rafi/Kamran bodies and procedural citizens with original detailed rigged character models, facial rigs and proper animation clips.
