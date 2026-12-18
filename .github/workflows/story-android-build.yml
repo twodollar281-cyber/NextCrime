@@ -13,6 +13,11 @@ on:
         required: true
         type: boolean
         default: false
+      builtin_minimal:
+        description: 'Build the isolated minimal APK with Built-in Render Pipeline (URP disabled only for this diagnostic)'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,8 +86,9 @@ jobs:
       - name: Validate diagnostic build selection
         shell: bash
         run: |
-          if [ "${{ inputs.diagnostic }}" = "true" ] && [ "${{ inputs.minimal }}" = "true" ]; then
-            echo "::error::Choose either Story diagnostic or minimal diagnostic, not both."
+          selected_modes=$((${{ inputs.diagnostic && 1 || 0 }} + ${{ inputs.minimal && 1 || 0 }} + ${{ inputs.builtin_minimal && 1 || 0 }}))
+          if [ "$selected_modes" -gt 1 ]; then
+            echo "::error::Choose only one build mode: Story diagnostic, URP minimal, or Built-in minimal."
             exit 1
           fi
 
@@ -92,6 +98,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          NEXTCRIME_MINIMAL_BUILTIN_DIAGNOSTIC: ${{ inputs.builtin_minimal && '1' || '' }}
         with:
           projectPath: client/unity
           unityVersion: 6000.6.12f1
@@ -105,7 +112,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="${{ inputs.minimal && 'client/unity/Build/NextCrime-Minimal-Diagnostic.apk' || 'client/unity/Build/NextCrime-Story.apk' }}"
+          APK="${{ (inputs.minimal || inputs.builtin_minimal) && 'client/unity/Build/NextCrime-Minimal-Diagnostic.apk' || 'client/unity/Build/NextCrime-Story.apk' }}"
           test -s "$APK"
           echo "APK_SIZE_BYTES=$(stat -c '%s' "$APK")"
           # A truncated/corrupt APK can still be uploaded as a workflow artifact.
@@ -126,7 +133,7 @@ jobs:
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.minimal && 'nextcrime-minimal-diagnostic-apk' || (inputs.diagnostic && 'nextcrime-story-android-diagnostic-apk' || 'nextcrime-story-android-apk') }}
+          name: ${{ (inputs.minimal || inputs.builtin_minimal) && 'nextcrime-minimal-diagnostic-apk' || (inputs.diagnostic && 'nextcrime-story-android-diagnostic-apk' || 'nextcrime-story-android-apk') }}
           path: ${{ inputs.minimal && 'client/unity/Build/NextCrime-Minimal-Diagnostic.apk' || 'client/unity/Build/NextCrime-Story.apk' }}
           if-no-files-found: error
           retention-days: 14
