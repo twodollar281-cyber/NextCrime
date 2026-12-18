@@ -110,6 +110,7 @@ integration_checks = {
         "ScenePreparedForCurrentEditorSession",
         "BuildAndroidMinimalDiagnostic", "MinimalDiagnosticBuildActive",
         "MinimalDiagnosticScenePath", "NC_MINIMAL_DIAG",
+        "PrepareMinimalDiagnosticSceneForCloudBuild",
     ),
     "Vehicles/ArcadeVehicleDriveController.cs": (
         "ForwardAxis => transform.right", "LateralAxis => transform.forward",
@@ -173,7 +174,8 @@ if missing_assets:
 
 cloud_setup = (ASSETS / "Editor/NextCrimeCloudBuildSceneSetup.cs").read_text()
 for token in ("IPreprocessBuildWithReport", "NextCrimeStoryBuild.BuildStoryScene()", "RequiredVehicles",
-              "NextCrimeStoryBuild.MinimalDiagnosticBuildActive", "Story scene preprocessor bypassed"):
+              "NextCrimeStoryBuild.MinimalDiagnosticBuildActive", "Story scene preprocessor bypassed",
+              "NEXTCRIME_MINIMAL_DIAGNOSTIC", "PrepareMinimalDiagnosticSceneForCloudBuild"):
     if token not in cloud_setup:
         raise SystemExit(f"Android Cloud Build scene preprocessor missing integration marker: {token}")
 
