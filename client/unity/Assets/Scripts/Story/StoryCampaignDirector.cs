@@ -50,6 +50,7 @@ namespace NextCrime.Story
         private string lastDialogueMissionId;
 
         public int CurrentMissionIndex => save != null ? save.missionIndex : 0;
+        public int CurrentObjectiveProgress => save != null ? save.objectiveProgress : 0;
         public bool IsMissionFailed => missionFailed;
         public bool IsCampaignComplete => save != null && save.campaignComplete;
         public string CurrentMissionId => save == null || save.campaignComplete ? string.Empty : CurrentMission.id;
@@ -248,9 +249,16 @@ namespace NextCrime.Story
         {
             if(androidHud==null)androidHud=FindObjectOfType<AndroidGameHUD>();
             if (objectiveText != null)
-                objectiveText.text = "OBJECTIVE  " +
-                    (CurrentMission.objectiveSteps != null && save.objectiveProgress < CurrentMission.objectiveSteps.Length
-                        ? CurrentMission.objectiveSteps[save.objectiveProgress] : CurrentMission.objective) +
+                string currentStep=CurrentMission.objectiveSteps != null && save.objectiveProgress < CurrentMission.objectiveSteps.Length
+                    ? CurrentMission.objectiveSteps[save.objectiveProgress] : CurrentMission.objective;
+                string currentKind=CurrentMission.objectiveKinds != null && save.objectiveProgress < CurrentMission.objectiveKinds.Length
+                    ? CurrentMission.objectiveKinds[save.objectiveProgress] : "REACH";
+                string instruction=currentKind=="INTERACT"?"  •  TAP INTERACT":
+                    currentKind=="ELIMINATE"?"  •  ELIMINATE HOSTILES":
+                    currentKind=="DEFEND"?"  •  HOLD POSITION":
+                    currentKind=="DRIVE"?"  •  USE A VEHICLE":
+                    currentKind=="ESCAPE"?"  •  ESCAPE IN A VEHICLE":"";
+                objectiveText.text = "OBJECTIVE  " + currentStep + instruction +
                     "  (" + save.objectiveProgress + "/" + CurrentMission.requiredObjectives + ")";
             if (objectiveProgressFill != null)
                 objectiveProgressFill.fillAmount = CurrentMission.requiredObjectives <= 0 ? 1f :
@@ -381,6 +389,7 @@ namespace NextCrime.Story
         [SerializeField] private bool oneShot = true;
         [SerializeField] private string requiredMissionId;
         [SerializeField] private string objectiveKind = "REACH";
+        [SerializeField] private int requiredObjectiveIndex;
         [SerializeField] private float holdSeconds = 12f;
         private bool activated;
         private bool playerInside;
@@ -391,9 +400,10 @@ namespace NextCrime.Story
         public bool IsActiveObjective => !activated && markerCollider != null && markerCollider.enabled;
         public Vector3 WorldPosition => transform.position;
         private void Awake(){cachedRenderers=GetComponentsInChildren<Renderer>();markerCollider=GetComponent<Collider>();}
-        public void Configure(string missionId,int amount=1,string kind="REACH")
+        public void Configure(string missionId,int objectiveIndex,int amount=1,string kind="REACH")
         {
             requiredMissionId=missionId;
+            requiredObjectiveIndex=Mathf.Max(0,objectiveIndex);
             progressAmount=Mathf.Max(1,amount);
             objectiveKind=string.IsNullOrEmpty(kind)?"REACH":kind.ToUpperInvariant();
         }
@@ -408,7 +418,7 @@ namespace NextCrime.Story
         {
             var director=StoryCampaignDirector.Instance;
             return StoryModeSession.Started && director!=null &&
-                director.CurrentMissionId==requiredMissionId && !activated;
+                director.CurrentMissionId==requiredMissionId && director.CurrentObjectiveProgress==requiredObjectiveIndex && !activated;
         }
         private void Update()
         {
@@ -468,18 +478,20 @@ namespace NextCrime.Story
     public sealed class StoryMissionTarget : MonoBehaviour
     {
         [SerializeField] private string requiredMissionId;
+        [SerializeField] private int requiredObjectiveIndex;
         private Renderer[] renderers;
         private Collider[] colliders;
         private bool defeated;
         private bool visible;
         public string RequiredMissionId=>requiredMissionId;
         public bool IsActiveTarget=>!defeated&&visible;
-        public void Configure(string missionId){requiredMissionId=missionId;}
+        public Vector3 WorldPosition=>transform.position;
+        public void Configure(string missionId,int objectiveIndex){requiredMissionId=missionId;requiredObjectiveIndex=Mathf.Max(0,objectiveIndex);}
         private void Awake(){renderers=GetComponentsInChildren<Renderer>(true);colliders=GetComponentsInChildren<Collider>(true);}
         private void Update()
         {
             var director=StoryCampaignDirector.Instance;
-            bool active=!defeated&&StoryModeSession.Started&&director!=null&&director.CurrentMissionId==requiredMissionId;
+            bool active=!defeated&&StoryModeSession.Started&&director!=null&&director.CurrentMissionId==requiredMissionId&&director.CurrentObjectiveProgress==requiredObjectiveIndex;
             if(active==visible)return;
             visible=active;
             foreach(var renderer in renderers)renderer.enabled=active;
@@ -489,7 +501,7 @@ namespace NextCrime.Story
         {
             if(defeated)return;
             var director=StoryCampaignDirector.Instance;
-            if(director==null||!StoryModeSession.Started||director.CurrentMissionId!=requiredMissionId)return;
+            if(director==null||!StoryModeSession.Started||director.CurrentMissionId!=requiredMissionId||director.CurrentObjectiveProgress!=requiredObjectiveIndex)return;
             defeated=true;
             foreach(var renderer in renderers)renderer.enabled=false;
             foreach(var collider in colliders)collider.enabled=false;
