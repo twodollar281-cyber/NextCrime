@@ -8,31 +8,110 @@ on:
       - ".github/workflows/city-assets.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: nextcrime-city-assets
+  cancel-in-progress: true
 
 jobs:
   export-city-assets:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Blender
+      - name: Cache pinned Blender LTS
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/blender-4.5.3-linux-x64
+          key: blender-4.5.3-linux-x64-${{ runner.os }}
+      - name: Install pinned Blender LTS
+        if: steps.blender-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y --no-install-recommends wget xz-utils
+          wget -q https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -O "$RUNNER_TEMP/blender.tar.xz"
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+      - name: Add Blender to PATH
+        run: echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
 
       - name: Generate original architectural asset pack
         run: |
-          mkdir -p build/city-assets
+          mkdir -p build/city-assets client/unity/Assets/Art/Environment/Generated
           NEXTCRIME_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.glb" \
+          NEXTCRIME_FBX_EXPORT="$GITHUB_WORKSPACE/client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx" \
+          NEXTCRIME_BLEND_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-assets.blend" \
             blender --background --factory-startup --python tools/blender/generate_city_assets.py
 
-      - name: Upload GLB asset pack
+      - name: Generate original vehicle catalogue for Unity
+        run: |
+          mkdir -p build/vehicles client/unity/Assets/Art/Vehicles/Generated
+          NEXTCRIME_VEHICLE_OUT="$GITHUB_WORKSPACE/build/vehicles" \
+            blender --background --factory-startup --python tools/blender/generate_vehicle_assets.py
+          cp build/vehicles/*.fbx client/unity/Assets/Art/Vehicles/Generated/
+
+      - name: Generate two rigged campaign protagonists
+        run: |
+          mkdir -p build/characters client/unity/Assets/Resources/Characters
+          NEXTCRIME_CHARACTER_OUT="$GITHUB_WORKSPACE/build/characters" \
+            blender --background --factory-startup --python tools/blender/generate_character_assets.py
+          cp build/characters/*.fbx client/unity/Assets/Resources/Characters/
+
+      - name: Render a visual preview without Unity
+        run: |
+          NEXTCRIME_PREVIEW_EXPORT="$GITHUB_WORKSPACE/build/city-assets/nextcrime-city-preview.png" \
+            blender --background build/city-assets/nextcrime-city-assets.blend \
+            --python tools/blender/render_city_preview.py
+
+      - name: Commit generated Unity FBX assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/nextcrime-generated/vehicles" "$RUNNER_TEMP/nextcrime-generated/characters"
+          cp client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx "$RUNNER_TEMP/nextcrime-generated/"
+          cp client/unity/Assets/Art/Vehicles/Generated/*.fbx "$RUNNER_TEMP/nextcrime-generated/vehicles/"
+          cp client/unity/Assets/Resources/Characters/*.fbx "$RUNNER_TEMP/nextcrime-generated/characters/"
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            mkdir -p client/unity/Assets/Art/Environment/Generated client/unity/Assets/Art/Vehicles/Generated client/unity/Assets/Resources/Characters
+            cp "$RUNNER_TEMP/nextcrime-generated/nextcrime-city-assets.fbx" client/unity/Assets/Art/Environment/Generated/
+            cp "$RUNNER_TEMP/nextcrime-generated/vehicles/"*.fbx client/unity/Assets/Art/Vehicles/Generated/
+            cp "$RUNNER_TEMP/nextcrime-generated/characters/"*.fbx client/unity/Assets/Resources/Characters/
+            git add client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx client/unity/Assets/Art/Vehicles/Generated/*.fbx client/unity/Assets/Resources/Characters/*.fbx
+            if git diff --cached --quiet; then
+              echo "Generated Unity FBX assets are already up to date."
+              exit 0
+            fi
+            git commit -m "chore: refresh generated NextCrime Unity city, vehicle and character assets"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "Branch moved during asset publication; retrying from latest head (attempt $attempt)."
+          done
+          echo "Could not publish generated assets after three branch-head retries."
+          exit 1
+
+      - name: Upload complete city asset pack
         uses: actions/upload-artifact@v4
         with:
           name: nextcrime-city-assets
-          path: build/city-assets/nextcrime-city-assets.glb
+          path: |
+            build/city-assets/nextcrime-city-assets.blend
+            build/city-assets/nextcrime-city-assets.glb
+            client/unity/Assets/Art/Environment/Generated/nextcrime-city-assets.fbx
+            client/unity/Assets/Art/Vehicles/Generated/*.fbx
+            client/unity/Assets/Resources/Characters/*.fbx
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload phone-viewable city preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcrime-city-preview
+          path: build/city-assets/nextcrime-city-preview.png
           if-no-files-found: error
           retention-days: 14

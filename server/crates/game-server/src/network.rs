@@ -1,18 +1,20 @@
+use crate::auth::{verify_account_ticket, AuthenticatedIdentity};
 use crate::{InputCommand, PlayerState, Vec3};
-use std::collections::{hash_map::Entry, HashMap};
+use std::collections::HashMap;
 use std::io;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
 use tokio::time;
 
 const MAGIC: &[u8; 4] = b"NCR1";
-const PROTOCOL_VERSION: u8 = 1;
+const PROTOCOL_VERSION: u8 = 2;
 const HEADER_BYTES: usize = 24;
 const MAX_DATAGRAM_BYTES: usize = 1200;
 const MAX_SESSIONS: usize = 256;
-const INPUT_BYTES: usize = 12;
-const SNAPSHOT_BYTES: usize = 20;
+const INPUT_BYTES: usize = 16;
+const SNAPSHOT_BYTES: usize = 24;
+const MAX_SNAPSHOT_RECORDS: usize = (MAX_DATAGRAM_BYTES - HEADER_BYTES) / SNAPSHOT_BYTES;
 const TICK_INTERVAL: Duration = Duration::from_millis(50);
 const INPUT_TIMEOUT: Duration = Duration::from_millis(250);
 const SESSION_TIMEOUT: Duration = Duration::from_secs(15);
@@ -24,6 +26,7 @@ const HEARTBEAT: u8 = 3;
 const DISCONNECT: u8 = 4;
 const WELCOME: u8 = 0x81;
 const SNAPSHOT: u8 = 0x82;
+const AUTH_FAILED: u8 = 0x83;
 
 #[derive(Debug, PartialEq, Eq)]
 struct Packet<'a> {
@@ -76,64 +79,81 @@ fn encode_packet(kind: u8, session_id: u64, sequence: u64, payload: &[u8]) -> Op
 #[derive(Debug)]
 struct Session {
     id: u64,
+    identity: AuthenticatedIdentity,
     player: PlayerState,
     latest_input: Vec3,
+    latest_yaw: f32,
     last_client_sequence: Option<u64>,
-    server_tick: u64,
     last_input_at: Instant,
     last_packet_at: Instant,
 }
 
 impl Session {
-    fn new(id: u64, now: Instant) -> Self {
+    fn new(id: u64, now: Instant, identity: AuthenticatedIdentity) -> Self {
         Self {
             id,
+            identity,
             player: PlayerState::default(),
             latest_input: Vec3::ZERO,
+            latest_yaw: 0.0,
             last_client_sequence: None,
-            server_tick: 0,
             last_input_at: now,
             last_packet_at: now,
         }
     }
 }
 
-fn decode_movement(payload: &[u8]) -> Option<Vec3> {
+fn decode_movement(payload: &[u8]) -> Option<(Vec3, f32)> {
     if payload.len() != INPUT_BYTES {
         return None;
     }
     let x = f32::from_le_bytes(payload[0..4].try_into().ok()?);
     let y = f32::from_le_bytes(payload[4..8].try_into().ok()?);
     let z = f32::from_le_bytes(payload[8..12].try_into().ok()?);
-    if !x.is_finite() || !y.is_finite() || !z.is_finite() {
+    let yaw = f32::from_le_bytes(payload[12..16].try_into().ok()?);
+    if !x.is_finite() || !y.is_finite() || !z.is_finite() || !yaw.is_finite() {
         return None;
     }
-    Some(Vec3 { x, y, z })
+    Some((Vec3 { x, y, z }, yaw))
 }
 
-fn encode_snapshot(player_id: u64, position: Vec3) -> [u8; SNAPSHOT_BYTES] {
+fn encode_snapshot(player_id: u64, position: Vec3, yaw: f32) -> [u8; SNAPSHOT_BYTES] {
     let mut payload = [0_u8; SNAPSHOT_BYTES];
     payload[..8].copy_from_slice(&player_id.to_le_bytes());
     payload[8..12].copy_from_slice(&position.x.to_le_bytes());
     payload[12..16].copy_from_slice(&position.y.to_le_bytes());
     payload[16..20].copy_from_slice(&position.z.to_le_bytes());
+    payload[20..24].copy_from_slice(&yaw.to_le_bytes());
     payload
 }
 
 pub async fn run_udp() -> io::Result<()> {
     let address =
         std::env::var("NEXTCRIME_UDP_BIND").unwrap_or_else(|_| "127.0.0.1:9000".to_string());
+    let secret = std::env::var("NEXTCRIME_AUTH_SECRET").map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "NEXTCRIME_AUTH_SECRET is required",
+        )
+    })?;
+    if secret.len() < 32 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "NEXTCRIME_AUTH_SECRET must contain at least 32 bytes",
+        ));
+    }
     let socket = UdpSocket::bind(&address).await?;
-    println!("NextCrime UDP development endpoint listening on {address}");
-    println!("Protocol v1: Hello, Input, Heartbeat, Disconnect, Welcome, Snapshot");
-    run_udp_socket(socket).await
+    println!("NextCrime authenticated UDP endpoint listening on {address}");
+    println!("Protocol v2: signed account ticket, movement and facing replication");
+    run_udp_socket(socket, secret.as_bytes()).await
 }
 
-async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
+async fn run_udp_socket(socket: UdpSocket, auth_secret: &[u8]) -> io::Result<()> {
     let mut sessions: HashMap<SocketAddr, Session> = HashMap::new();
     let mut next_session_id = 1_u64;
     let mut receive_buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
     let mut ticker = time::interval(TICK_INTERVAL);
+    let mut server_tick = 0_u64;
 
     loop {
         tokio::select! {
@@ -148,23 +168,46 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                 let now = Instant::now();
 
                 match packet.kind {
-                    HELLO if packet.session_id == 0 && packet.payload.is_empty() => {
-                        let at_capacity = sessions.len() >= MAX_SESSIONS;
-                        let session_id = match sessions.entry(peer) {
-                            Entry::Occupied(entry) => entry.get().id,
-                            Entry::Vacant(entry) => {
-                                if at_capacity {
-                                    continue;
-                                }
-                                let id = next_session_id;
-                                let Some(next_id) = next_session_id.checked_add(1) else {
-                                    eprintln!("session id space exhausted");
-                                    continue;
-                                };
-                                next_session_id = next_id;
-                                entry.insert(Session::new(id, now));
-                                id
+                    HELLO if packet.session_id == 0 && !packet.payload.is_empty() => {
+                        let Ok(ticket) = std::str::from_utf8(packet.payload) else {
+                            let denied = encode_packet(AUTH_FAILED, 0, 0, b"invalid_ticket");
+                            if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
+                            continue;
+                        };
+                        let now_unix = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs();
+                        let Some(identity) = verify_account_ticket(ticket, auth_secret, now_unix) else {
+                            let denied = encode_packet(AUTH_FAILED, 0, 0, b"invalid_or_expired_ticket");
+                            if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
+                            continue;
+                        };
+
+                        let existing_id = sessions.get(&peer)
+                            .filter(|session| session.identity.account_id == identity.account_id)
+                            .map(|session| session.id);
+                        let session_id = if let Some(id) = existing_id {
+                            id
+                        } else {
+                            // A device may hold only one active realtime session.
+                            sessions.retain(|address, session| {
+                                *address == peer || session.identity.account_id != identity.account_id
+                            });
+                            if sessions.len() >= MAX_SESSIONS {
+                                let denied = encode_packet(AUTH_FAILED, 0, 0, b"server_full");
+                                if let Some(response) = denied { let _ = socket.send_to(&response, peer).await; }
+                                continue;
                             }
+                            let id = next_session_id;
+                            let Some(next_id) = next_session_id.checked_add(1) else {
+                                eprintln!("session id space exhausted");
+                                continue;
+                            };
+                            next_session_id = next_id;
+                            println!("authenticated player {} ({})", identity.display_name, identity.account_id);
+                            sessions.insert(peer, Session::new(id, now, identity));
+                            id
                         };
                         if let Some(session) = sessions.get_mut(&peer) {
                             session.last_packet_at = now;
@@ -174,7 +217,7 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                         let _ = socket.send_to(&response, peer).await;
                     }
                     INPUT => {
-                        let Some(movement) = decode_movement(packet.payload) else {
+                        let Some((movement, yaw)) = decode_movement(packet.payload) else {
                             continue;
                         };
                         let Some(session) = sessions.get_mut(&peer) else {
@@ -191,6 +234,7 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                         }
                         session.last_client_sequence = Some(packet.sequence);
                         session.latest_input = movement;
+                        session.latest_yaw = yaw;
                         session.last_input_at = now;
                         session.last_packet_at = now;
                     }
@@ -212,6 +256,7 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
             }
             _ = ticker.tick() => {
                 let now = Instant::now();
+                server_tick = server_tick.wrapping_add(1);
                 sessions.retain(|_, session| now.duration_since(session.last_packet_at) <= SESSION_TIMEOUT);
 
                 let mut world_snapshot = Vec::with_capacity(sessions.len());
@@ -219,20 +264,28 @@ async fn run_udp_socket(socket: UdpSocket) -> io::Result<()> {
                     if now.duration_since(session.last_input_at) > INPUT_TIMEOUT {
                         session.latest_input = Vec3::ZERO;
                     }
-                    session.server_tick = session.server_tick.wrapping_add(1);
                     let command = InputCommand {
-                        sequence: session.server_tick,
+                        sequence: server_tick,
                         movement: session.latest_input,
+                        yaw: session.latest_yaw,
                     };
                     if session.player.apply_input(command).is_ok() {
-                        world_snapshot.push((session.id, session.player.position, session.server_tick));
+                        world_snapshot.push((session.id, session.player.position, session.player.yaw));
                     }
                 }
 
+                // Pack multiple player records into each UDP datagram. This keeps
+                // snapshots below the 1,200-byte protocol ceiling and avoids one
+                // packet per player per recipient.
                 for (recipient, recipient_session) in sessions.iter() {
-                    for (player_id, position, server_tick) in &world_snapshot {
-                        let payload = encode_snapshot(*player_id, *position);
-                        if let Some(packet) = encode_packet(SNAPSHOT, recipient_session.id, *server_tick, &payload) {
+                    for chunk in world_snapshot.chunks(MAX_SNAPSHOT_RECORDS) {
+                        let mut payload = Vec::with_capacity(chunk.len() * SNAPSHOT_BYTES);
+                        for (player_id, position, yaw) in chunk {
+                            payload.extend_from_slice(&encode_snapshot(*player_id, *position, *yaw));
+                        }
+                        if let Some(packet) =
+                            encode_packet(SNAPSHOT, recipient_session.id, server_tick, &payload)
+                        {
                             let _ = socket.send_to(&packet, recipient).await;
                         }
                     }
@@ -250,14 +303,20 @@ mod tests {
     async fn two_clients_receive_server_authoritative_snapshots() {
         let server_socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let server_address = server_socket.local_addr().unwrap();
-        let server_task = tokio::spawn(run_udp_socket(server_socket));
+        const TEST_SECRET: &[u8] = b"nextcrime-network-test-secret-32-bytes";
+        let server_task = tokio::spawn(run_udp_socket(server_socket, TEST_SECRET));
 
         let client_a = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let client_b = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let hello = encode_packet(HELLO, 0, 0, &[]).unwrap();
+        let ticket_a =
+            crate::auth::issue_account_ticket("0123456789abcdef", "PlayerA", TEST_SECRET).unwrap();
+        let ticket_b =
+            crate::auth::issue_account_ticket("fedcba9876543210", "PlayerB", TEST_SECRET).unwrap();
+        let hello_a = encode_packet(HELLO, 0, 0, ticket_a.as_bytes()).unwrap();
+        let hello_b = encode_packet(HELLO, 0, 0, ticket_b.as_bytes()).unwrap();
         let mut buffer = [0_u8; MAX_DATAGRAM_BYTES + 1];
 
-        client_a.send_to(&hello, server_address).await.unwrap();
+        client_a.send_to(&hello_a, server_address).await.unwrap();
         let (length, _) = time::timeout(Duration::from_secs(1), client_a.recv_from(&mut buffer))
             .await
             .unwrap()
@@ -266,7 +325,7 @@ mod tests {
         assert_eq!(welcome_a.kind, WELCOME);
         let player_a_id = welcome_a.session_id;
 
-        client_b.send_to(&hello, server_address).await.unwrap();
+        client_b.send_to(&hello_b, server_address).await.unwrap();
         let (length, _) = time::timeout(Duration::from_secs(1), client_b.recv_from(&mut buffer))
             .await
             .unwrap()
@@ -285,6 +344,7 @@ mod tests {
         payload.extend_from_slice(&movement.x.to_le_bytes());
         payload.extend_from_slice(&movement.y.to_le_bytes());
         payload.extend_from_slice(&movement.z.to_le_bytes());
+        payload.extend_from_slice(&0.0_f32.to_le_bytes());
         let input = encode_packet(INPUT, player_a_id, 1, &payload).unwrap();
         client_a.send_to(&input, server_address).await.unwrap();
 
@@ -299,13 +359,19 @@ mod tests {
             let Some(snapshot) = decode_packet(&buffer[..length]) else {
                 continue;
             };
-            if snapshot.kind != SNAPSHOT || snapshot.payload.len() != SNAPSHOT_BYTES {
+            let (records, remainder) = snapshot.payload.as_chunks::<SNAPSHOT_BYTES>();
+            if snapshot.kind != SNAPSHOT || records.is_empty() || !remainder.is_empty() {
                 continue;
             }
-            let player_id = u64::from_le_bytes(snapshot.payload[..8].try_into().unwrap());
-            let x = f32::from_le_bytes(snapshot.payload[8..12].try_into().unwrap());
-            if player_id == player_a_id && x > 0.0 {
-                observed_authoritative_movement = true;
+            for record in records {
+                let player_id = u64::from_le_bytes(record[..8].try_into().unwrap());
+                let x = f32::from_le_bytes(record[8..12].try_into().unwrap());
+                if player_id == player_a_id && x > 0.0 {
+                    observed_authoritative_movement = true;
+                    break;
+                }
+            }
+            if observed_authoritative_movement {
                 break;
             }
         }
@@ -356,9 +422,19 @@ mod tests {
             f32::NAN.to_le_bytes(),
             0.0_f32.to_le_bytes(),
             0.0_f32.to_le_bytes(),
+            0.0_f32.to_le_bytes(),
         ]
         .concat();
         assert!(decode_movement(&payload).is_none());
+    }
+
+    #[test]
+    fn snapshot_batch_respects_datagram_limit() {
+        assert_eq!(MAX_SNAPSHOT_RECORDS, 49);
+        let max_payload = vec![0_u8; MAX_SNAPSHOT_RECORDS * SNAPSHOT_BYTES];
+        let oversized_payload = vec![0_u8; (MAX_SNAPSHOT_RECORDS + 1) * SNAPSHOT_BYTES];
+        assert!(encode_packet(SNAPSHOT, 1, 1, &max_payload).is_some());
+        assert!(encode_packet(SNAPSHOT, 1, 1, &oversized_payload).is_none());
     }
 
     #[test]
@@ -370,10 +446,15 @@ mod tests {
                 y: 2.0,
                 z: 3.0,
             },
+            90.0,
         );
         assert_eq!(u64::from_le_bytes(payload[..8].try_into().unwrap()), 9);
         assert_eq!(f32::from_le_bytes(payload[8..12].try_into().unwrap()), 1.0);
         assert_eq!(f32::from_le_bytes(payload[12..16].try_into().unwrap()), 2.0);
         assert_eq!(f32::from_le_bytes(payload[16..20].try_into().unwrap()), 3.0);
+        assert_eq!(
+            f32::from_le_bytes(payload[20..24].try_into().unwrap()),
+            90.0
+        );
     }
 }

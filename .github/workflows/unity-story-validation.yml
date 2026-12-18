@@ -1,0 +1,31 @@
+name: Validate NextCrime Unity Story Source
+
+on:
+  push:
+    paths:
+      - "client/unity/Assets/**/*.cs"
+      - "tools/validation/**"
+      - ".github/workflows/unity-story-validation.yml"
+  pull_request:
+    paths:
+      - "client/unity/Assets/**/*.cs"
+      - "tools/validation/**"
+      - ".github/workflows/unity-story-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-unity-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install C# parser
+        run: python -m pip install tree-sitter==0.21.3 tree-sitter-languages==1.10.2
+      - name: Parse every Unity C# source file
+        run: python tools/validation/validate_unity_story.py

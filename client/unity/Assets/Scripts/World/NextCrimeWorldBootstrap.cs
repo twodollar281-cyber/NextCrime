@@ -6,7 +6,10 @@ namespace NextCrime
     /// <summary>Scene bootstrap for the first visual slice. The capsule is a temporary placeholder.</summary>
     public sealed class NextCrimeWorldBootstrap : MonoBehaviour
     {
-        [SerializeField] private bool createDistrictOnStart = true;
+        [Header("Optional greybox tools — disabled for the art-first scene")]
+        [SerializeField] private bool createDistrictOnStart = false;
+        [SerializeField] private bool createPrototypePlayerOnStart = false;
+        [SerializeField] private bool configurePrototypeLighting = true;
         [SerializeField] private Vector3 playerSpawn = new Vector3(0f, 1.2f, -18f);
 
         private void Start()
@@ -17,8 +20,11 @@ namespace NextCrime
                 district.AddComponent<NextCrimeCityBlock>();
             }
 
-            CreatePrototypePlayer();
-            ConfigureLighting();
+            if (createPrototypePlayerOnStart)
+                CreatePrototypePlayer();
+
+            if (configurePrototypeLighting)
+                ConfigureLighting();
         }
 
         private void CreatePrototypePlayer()

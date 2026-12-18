@@ -1,0 +1,41 @@
+name: Generate NextCrime vehicle catalogue
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/blender/generate_vehicle_assets.py"
+      - ".github/workflows/vehicle-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-vehicles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Blender LTS and exporter dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget xz-utils
+          wget -q https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -O "$RUNNER_TEMP/blender.tar.xz"
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+      - name: Install GLB exporter dependency into Blender Python
+        run: |
+          blender --background --python-expr "import sys,ensurepip,subprocess; ensurepip.bootstrap(); subprocess.check_call([sys.executable,'-m','pip','install','numpy'])"
+      - name: Generate modular vehicle models and catalogue render
+        run: |
+          mkdir -p build/vehicles
+          blender --version
+          NEXTCRIME_VEHICLE_OUT="$GITHUB_WORKSPACE/build/vehicles" \
+            blender --background --factory-startup --python tools/blender/generate_vehicle_assets.py
+      - name: Upload vehicle FBX, GLB, Blender source and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcrime-vehicle-catalog
+          path: build/vehicles/*
+          if-no-files-found: error
+          retention-days: 14

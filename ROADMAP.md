@@ -16,12 +16,12 @@
 - [ ] Integration tests for malformed, stale, and unauthorized input.
 
 ## M2 — Android playable block
-- [x] First non-voxel procedural city-block visual prototype.
+- [x] Retain the first procedural city-block only as an optional greybox tool (disabled by default).
 - [x] Third-person camera and keyboard movement prototype for editor testing.
 - [ ] Android touch controls and Input System integration.
 - [ ] Replace temporary player capsule with an original rigged character and animation controller.
-- [ ] Replace procedural greybox buildings with authored modular art assets and materials.
-- [ ] One optimized city block with streaming boundaries, LODs, and occlusion culling.
+- [x] Add a Blender-to-Unity asset export pipeline (editable BLEND + native FBX + GLB interchange).\n- [ ] Replace the initial procedural architectural pack with fully authored, texture-rich modular production assets.
+- [ ] Build the first art-directed city district with terrain, roads, modular facades, props, lighting, streaming boundaries, LODs, and occlusion culling.
 - [ ] Camera, animation, collision, and one drivable vehicle.
 - [ ] Device profiling and quality tiers.
 

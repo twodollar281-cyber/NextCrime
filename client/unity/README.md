@@ -1,25 +1,46 @@
-# NextCrime Unity client prototype
+# NextCrime Unity client
 
-This folder contains the first Unity-side visual slice.
+Unity **6000.6.12f1** project using URP 17.0.3. The Android client is an early playable-systems prototype, not a finished open-world release.
 
-## Implemented in source
+## Build the Android Story APK
 
-- Deterministic procedural district with road grid, broken lane markings, sidewalks, chamfered architectural building shells, window grids, roof details, trees, and street lighting.
-- Runtime bootstrap, third-person follow camera, basic outdoor lighting, and a temporary player controller.
-- The environment is not voxel-based. Building silhouettes are generated as architectural meshes; a few small street-furniture elements use primitives.
+The supported reproducible path is the GitHub Actions workflow **Build NextCrime Story Mode Android APK** (.github/workflows/story-android-build.yml). It:
 
-## Open in Unity
+1. Installs the pinned Blender 4.5.3 toolchain.
+2. Generates the original city FBX/GLB/BLEND assets into the Unity project.
+3. Generates the vehicle catalogue FBX/GLB/BLEND assets.
+4. Runs NextCrime.Editor.NextCrimeStoryBuild.BuildAndroid in Unity 6000.6.12f1.
+5. Publishes the installable NextCrime-Story.apk artifact.
 
-1. Install Unity 6.0.23f1 with Android Build Support (SDK/NDK and OpenJDK modules). The project uses URP 17.0.3 and UGUI 2.0.0.
-2. Open this folder as a Unity project.
-3. Create an empty scene and an empty GameObject named NextCrimeBootstrap.
-4. Attach NextCrimeWorldBootstrap and press Play.
-5. Switch Build Settings to Android after installing Android Build Support.
+The workflow requires valid UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD GitHub Actions secrets. A successful source-validation workflow is not an Android build and does not prove device gameplay.
 
-## Prototype limitations
+The Unity Dashboard Cloud Build target does not run the repository's Blender asset-generation steps. If the generated FBX files are absent, runtime startup now creates a procedural fallback district instead of leaving the player in an empty scene. That fallback is a development safety net, not the final art environment.
 
-- The player capsule is temporary; no final rigged character model is included.
-- Procedural buildings are visual greybox shells, not finished high-detail art assets.
-- The controller currently uses legacy Input Manager axes for editor testing. Android needs Input System touch controls.
-- No vehicle, missions, production UI, or multiplayer client integration exists yet.
-- Unity editor compilation and Android APK build have not been run in CI; Unity editor installation and licensing are required.
+## Art pipeline
+
+The city generator in tools/blender/generate_city_assets.py creates an original mixed-use district with road corridors, intersections, facades, storefronts, glass, sidewalks, plaza elements, trees, street lights and parked vehicles. The vehicle generator in tools/blender/generate_vehicle_assets.py exports eight original vehicle variants.
+
+These are procedural first-pass assets. They are not yet equivalent to bespoke AAA environment art: the project still needs authored texture atlases, richer unique architecture, detailed interiors, production character rigs, animation sets, decals, LODs, occlusion tuning and device profiling.
+
+## Runtime systems currently present
+
+- URP adaptive quality tiers, atmospheric lighting, post-processing and day/night lighting.
+- Runtime startup wiring for player, camera follow, story systems, Android HUD and vehicle interaction.
+- Landscape Android HUD with movement joystick, camera swipe, combat actions, vehicle controls, minimap, pause, settings and editable positions.
+- Prototype third-person movement, camera orbit and hitscan combat.
+- Two protagonist identity/switching framework.
+- Story campaign catalogue, dialogue, objective triggers, checkpoint/retry and side-mission framework.
+- Rigidbody arcade vehicle driving, entry/exit interaction, NPC driver seat evacuation and waypoint traffic.
+- Rust UDP authoritative movement prototype in ../../server.
+
+## Known production gaps
+
+- The player and pedestrians still use procedural primitive geometry; final rigged character models and animation clips are not integrated.
+- Story content and mission systems exist, but a complete 10-hour campaign has not been playtested or validated end-to-end.
+- Vehicle handling, traffic density, NPC behavior and combat are prototypes requiring device tuning.
+- Multiplayer is not ready for public play: authentication, secure sessions, reconnect, persistence, authoritative mission/economy systems and deployment remain incomplete.
+- Android performance, memory, thermal behavior, touch ergonomics and device compatibility still require physical-device QA.
+
+## Validation boundary
+
+unity-story-validation.yml parses all C# files and checks source-level integration markers. It is not a substitute for Unity Editor compilation, an Android APK build, or testing on a real Android device.
