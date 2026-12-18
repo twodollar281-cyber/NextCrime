@@ -235,7 +235,7 @@ namespace NextCrime.Editor
         private static void BuildTraffic(Transform parent)
         {
             var names=new[]{"police_suv.fbx","luxury_sports_coupe.fbx","performance_sedan.fbx","urban_suv.fbx"};
-            var routePositions=new[]{new Vector3(-72,0,-34),new Vector3(-34,0,-72),new Vector3(72,0,-34),new Vector3(34,0,72)};
+            var routePositions=new[]{new Vector3(-60,0,-60),new Vector3(-60,0,60),new Vector3(60,0,60),new Vector3(60,0,-60)};
             var waypoints=new Transform[routePositions.Length];
             for(int i=0;i<routePositions.Length;i++)
             {
@@ -251,7 +251,7 @@ namespace NextCrime.Editor
                 car.name="NextCrime Vehicle | "+Path.GetFileNameWithoutExtension(names[i]);
                 car.transform.SetParent(parent,false);
                 car.transform.position=routePositions[i]+Vector3.up*.1f;
-                car.transform.rotation=Quaternion.Euler(0,90,0);
+                car.transform.rotation=Quaternion.LookRotation(routePositions[(i+1)%routePositions.Length]-routePositions[i],Vector3.up);
                 car.transform.localScale=Vector3.one;
                 var body=car.GetComponent<Rigidbody>();if(body==null)body=car.AddComponent<Rigidbody>();
                 body.mass=1350;body.centerOfMass=new Vector3(0,-.35f,0);
@@ -272,7 +272,7 @@ namespace NextCrime.Editor
                 var enter=car.AddComponent<VehicleEnterExitController>();
                 enter.Configure(driverDoor,seat.transform,exit.transform,camera.transform);
                 var drive=car.AddComponent<ArcadeVehicleDriveController>();drive.enabled=false;
-                var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints);
+                var traffic=car.AddComponent<AmbientTrafficDriver>();traffic.SetWaypoints(waypoints,(i+1)%waypoints.Length);
                 var driver=CreateHumanoid("NPC Driver "+(i+1),car.transform.position,new Color(.12f,.16f,.2f),parent);
                 driver.transform.SetParent(seat.transform,false);driver.transform.localPosition=Vector3.zero;
                 var agent=driver.AddComponent<NavMeshAgent>();agent.speed=1.8f;agent.enabled=false;
