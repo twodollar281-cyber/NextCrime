@@ -26,6 +26,8 @@ namespace NextCrime.Story
         public int missionIndex;
         public int objectiveProgress;
         public int checkpointIndex;
+        public int checkpointMissionIndex;
+        public int checkpointObjectiveProgress;
         public Vector3 checkpointPosition;
         public Vector3 checkpointRotation;
         public bool hasCheckpoint;
@@ -303,6 +305,8 @@ namespace NextCrime.Story
             if (checkpoint == null) return;
             if (save.checkpointIndex == checkpointId && save.hasCheckpoint) return;
             save.checkpointIndex = checkpointId;
+            save.checkpointMissionIndex = save.missionIndex;
+            save.checkpointObjectiveProgress = save.objectiveProgress;
             save.checkpointPosition = checkpoint.position + Vector3.up * 1.15f;
             save.checkpointRotation = checkpoint.eulerAngles;
             save.hasCheckpoint = true;
@@ -334,6 +338,8 @@ namespace NextCrime.Story
             }
             if (save.hasCheckpoint)
             {
+                save.missionIndex=Mathf.Clamp(save.checkpointMissionIndex,0,campaign.Length-1);
+                save.objectiveProgress=Mathf.Clamp(save.checkpointObjectiveProgress,0,CurrentMission.requiredObjectives-1);
                 var player = GameObject.FindGameObjectWithTag("Player");
                 if (player != null)
                 {
@@ -343,7 +349,7 @@ namespace NextCrime.Story
                     if (controller != null) controller.enabled = true;
                 }
             }
-            save.objectiveProgress = 0;
+            if(!save.hasCheckpoint)save.objectiveProgress=0;
             StoryObjectiveTrigger.ResetMission(CurrentMissionId);
             SaveProgress();
             StartCurrentMission();
