@@ -83,7 +83,7 @@ namespace NextCrime.Diagnostics
 
                     int rawProtoStart = report.IndexOf("RAW_TOMBSTONE_PROTOBUF_BASE64_BEGIN", StringComparison.Ordinal);
                     string panelReport = rawProtoStart >= 0
-                        ? report.Substring(0, rawProtoStart) + "\\n[Raw tombstone protobuf is preserved in nextcrime_diagnostics.log.]"
+                        ? report.Substring(0, rawProtoStart) + "\n[Raw tombstone protobuf is preserved in nextcrime_diagnostics.log.]"
                         : report;
                     AddVisibleError(
                         "PREVIOUS ANDROID PROCESS CRASH",
