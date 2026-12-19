@@ -17,6 +17,7 @@ namespace NextCrime.Diagnostics
         private const string LogFileName = "nextcrime_diagnostics.log";
 
         private static readonly object QueueLock = new object();
+        private static readonly object FileLock = new object();
         private static readonly Queue<string> PendingLines = new Queue<string>();
         private static readonly List<DiagnosticEntry> VisibleErrors = new List<DiagnosticEntry>();
         private static string logPath;
@@ -123,8 +124,8 @@ namespace NextCrime.Diagnostics
             string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
             string message = condition ?? "(empty Unity error message)";
             AddVisibleError(type.ToString().ToUpperInvariant(), message, stackTrace);
-            Enqueue("[" + type.ToString().ToUpperInvariant() + "] " + timestamp + " " + message);
-            if (!string.IsNullOrEmpty(stackTrace)) Enqueue("[STACK] " + stackTrace);
+            WriteImmediately("[" + type.ToString().ToUpperInvariant() + "] " + timestamp + " " + message);
+            if (!string.IsNullOrEmpty(stackTrace)) WriteImmediately("[STACK] " + stackTrace);
         }
 
         private static void AddVisibleError(string type, string message, string stack)
@@ -146,6 +147,26 @@ namespace NextCrime.Diagnostics
         private static void Enqueue(string line)
         {
             lock (QueueLock) PendingLines.Enqueue(DateTime.UtcNow.ToString("O") + " " + line);
+        }
+
+        private static void WriteImmediately(string line)
+        {
+            if (string.IsNullOrEmpty(logPath)) return;
+            try
+            {
+                lock (FileLock)
+                {
+                    using (var writer = new StreamWriter(logPath, true, Encoding.UTF8))
+                    {
+                        writer.WriteLine(DateTime.UtcNow.ToString("O") + " " + line);
+                        writer.Flush();
+                    }
+                }
+            }
+            catch
+            {
+                // Never emit another Unity log from the logging failure path.
+            }
         }
 
         private void Update()
@@ -175,10 +196,13 @@ namespace NextCrime.Diagnostics
             if (batch.Count == 0 || string.IsNullOrEmpty(logPath)) return;
             try
             {
-                using (var writer = new StreamWriter(logPath, true, Encoding.UTF8))
+                lock (FileLock)
                 {
-                    foreach (string line in batch) writer.WriteLine(line);
-                    writer.Flush();
+                    using (var writer = new StreamWriter(logPath, true, Encoding.UTF8))
+                    {
+                        foreach (string line in batch) writer.WriteLine(line);
+                        writer.Flush();
+                    }
                 }
             }
             catch (Exception fileError)
