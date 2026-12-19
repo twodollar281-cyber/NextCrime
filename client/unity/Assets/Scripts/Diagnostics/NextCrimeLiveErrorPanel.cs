@@ -23,6 +23,7 @@ namespace NextCrime.Diagnostics
         private static string logPath;
         private static bool installed;
         private static bool expanded;
+        private static bool previousCrashReportFound;
         private static GUIStyle panelStyle;
         private static GUIStyle titleStyle;
         private static GUIStyle bodyStyle;
@@ -48,6 +49,7 @@ namespace NextCrime.Diagnostics
         private void Awake()
         {
             logPath = Path.Combine(Application.persistentDataPath, LogFileName);
+            CapturePreviousAndroidCrashReport();
             Application.logMessageReceivedThreaded += OnUnityLog;
             SceneManager.sceneLoaded += OnSceneLoaded;
 
@@ -60,6 +62,39 @@ namespace NextCrime.Diagnostics
             Enqueue("============================================================");
             Debug.Log("[NC_DIAG] Live diagnostics active. Log: " + logPath);
             ScanScene(SceneManager.GetActiveScene());
+        }
+
+
+        /// <summary>
+        /// Native termination bypasses managed Unity callbacks. Query Android's
+        /// OS-owned previous-process exit record at the next launch.
+        /// </summary>
+        private static void CapturePreviousAndroidCrashReport()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var bridge = new AndroidJavaClass("com.nextcrime.diagnostics.CrashHistory"))
+                {
+                    string report = bridge.CallStatic<string>("consumePreviousCrashReport");
+                    if (string.IsNullOrEmpty(report)) return;
+
+                    previousCrashReportFound = true;
+                    AddVisibleError(
+                        "PREVIOUS ANDROID PROCESS CRASH",
+                        "Android recorded an abnormal exit during the previous run. Open DETAILS for the OS report and native trace.",
+                        report);
+                    WriteImmediately("============================================================");
+                    WriteImmediately("[PREVIOUS_PROCESS_CRASH_REPORT]");
+                    WriteImmediately(report);
+                    WriteImmediately("============================================================");
+                }
+            }
+            catch (Exception bridgeError)
+            {
+                WriteImmediately("[NC_DIAG_BRIDGE_ERROR] " + bridgeError);
+            }
+#endif
         }
 
         private void OnDestroy()
@@ -241,7 +276,7 @@ namespace NextCrime.Diagnostics
 
             string text = latest.Time + "  " + latest.Type + "\n" + latest.Message;
             if (expanded && !string.IsNullOrEmpty(latest.Stack))
-                text += "\n\nSTACK TRACE\n" + latest.Stack;
+                text += "\n\nFULL CRASH REPORT / STACK TRACE\n" + latest.Stack;
             float buttonWidth = 105f * scale;
             GUI.Label(new Rect(area.x + 10, area.y + 32 * scale, area.width - buttonWidth - 30, height - 38 * scale), text, bodyStyle);
             if (GUI.Button(new Rect(area.xMax - buttonWidth - 8, area.yMax - 32 * scale, buttonWidth, 25 * scale),
