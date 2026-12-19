@@ -40,8 +40,15 @@ public final class CrashHistory {
                 manager.getHistoricalProcessExitReasons(activity.getPackageName(), 0, 8);
             if (exits == null || exits.isEmpty()) return "";
 
-            long lastReported = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getLong(LAST_REPORTED, 0L);
+            android.content.SharedPreferences preferences =
+                activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (!preferences.contains(LAST_REPORTED)) {
+                // Establish a baseline so the first instrumented launch never
+                // mistakes an old pre-diagnostics exit record for a new crash.
+                preferences.edit().putLong(LAST_REPORTED, System.currentTimeMillis()).apply();
+                return "";
+            }
+            long lastReported = preferences.getLong(LAST_REPORTED, 0L);
 
             for (ApplicationExitInfo info : exits) {
                 if (info == null || info.getTimestamp() <= lastReported) continue;
@@ -84,8 +91,7 @@ public final class CrashHistory {
                     if (trace != null) try { trace.close(); } catch (Exception ignored) {}
                 }
 
-                activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putLong(LAST_REPORTED, info.getTimestamp()).apply();
+                preferences.edit().putLong(LAST_REPORTED, info.getTimestamp()).apply();
                 return report.toString();
             }
         } catch (Throwable error) {
