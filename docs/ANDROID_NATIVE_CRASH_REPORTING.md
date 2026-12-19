@@ -13,7 +13,7 @@ on the next launch (Android 11 / API 30+). For native crashes, Android 12 / API
 `ApplicationExitInfo.getTraceInputStream()`. The included reader decodes the
 signal, abort message, causes, threads, backtrace frames, mappings, and log
 buffers. The raw protobuf is retained as Base64 in `nextcrime_diagnostics.log`.
-The report is shown only when a new abnormal process-exit record is found. It also attaches the most recent Unity session log (managed errors, stack traces, scene scans, and device/graphics context) from before the process died.
+The report is shown only when a new abnormal process-exit record is found. It also attaches up to the last 512 KiB of the most recent Unity session log (managed errors, stack traces, scene scans, and device/graphics context) from before the process died.
 
 ## What the report can contain
 
