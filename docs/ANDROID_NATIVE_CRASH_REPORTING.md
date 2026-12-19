@@ -16,7 +16,7 @@ diagnostics component to `nextcrime_diagnostics.log`.
 
 ## What the report can contain
 
-- OS exit classification (native crash, Java crash, ANR, initialization failure)
+- OS exit classification (native/Java crash, ANR, initialization failure, signal kill, low-memory kill, excessive resource use, freezer, package/permission changes, and other system terminations)
 - Process name, timestamp, status, description, importance, PSS/RSS
 - Android-provided trace/tombstone text, when the OS makes it available
 - Unity's own managed exception messages and stack traces captured before exit
@@ -31,7 +31,8 @@ diagnostics component to `nextcrime_diagnostics.log`.
   device. If no trace is supplied, collect `adb logcat -b crash -d` or the
   bug report from the device.
 - Android versions below API 30 cannot use `ApplicationExitInfo`; the
-  component reports that limitation rather than inventing a crash cause.
+  component silently skips OS exit-history reporting rather than showing a
+  false crash alert. Android 12 / API 31+ is required for native tombstone protobufs.
 - This is not a guarantee that every crash will be fully symbolicated. It is
   designed to preserve the strongest evidence the app is allowed to retrieve.
 
