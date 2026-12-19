@@ -81,10 +81,14 @@ namespace NextCrime.Diagnostics
                     string report = bridge.CallStatic<string>("consumePreviousCrashReport", activity);
                     if (string.IsNullOrEmpty(report)) return;
 
+                    int rawProtoStart = report.IndexOf("RAW_TOMBSTONE_PROTOBUF_BASE64_BEGIN", StringComparison.Ordinal);
+                    string panelReport = rawProtoStart >= 0
+                        ? report.Substring(0, rawProtoStart) + "\\n[Raw tombstone protobuf is preserved in nextcrime_diagnostics.log.]"
+                        : report;
                     AddVisibleError(
                         "PREVIOUS ANDROID PROCESS CRASH",
-                        "Android recorded an abnormal exit during the previous run. Open FULL REPORT for the OS trace.",
-                        report);
+                        "Android recorded an abnormal exit during the previous run. Open FULL REPORT for the decoded OS trace.",
+                        panelReport);
                     WriteImmediately("============================================================");
                     WriteImmediately("[PREVIOUS_PROCESS_CRASH_REPORT]");
                     WriteImmediately(report);
