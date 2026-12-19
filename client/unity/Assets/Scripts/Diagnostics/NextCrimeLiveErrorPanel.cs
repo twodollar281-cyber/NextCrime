@@ -23,10 +23,10 @@ namespace NextCrime.Diagnostics
         private static string logPath;
         private static bool installed;
         private static bool expanded;
-        private static bool previousCrashReportFound;
         private static GUIStyle panelStyle;
         private static GUIStyle titleStyle;
         private static GUIStyle bodyStyle;
+        private static Vector2 reportScroll;
 
         private sealed class DiagnosticEntry
         {
@@ -79,7 +79,6 @@ namespace NextCrime.Diagnostics
                     string report = bridge.CallStatic<string>("consumePreviousCrashReport");
                     if (string.IsNullOrEmpty(report)) return;
 
-                    previousCrashReportFound = true;
                     AddVisibleError(
                         "PREVIOUS ANDROID PROCESS CRASH",
                         "Android recorded an abnormal exit during the previous run. Open DETAILS for the OS report and native trace.",
@@ -251,7 +250,7 @@ namespace NextCrime.Diagnostics
             if (VisibleErrors.Count == 0) return;
 
             float scale = Mathf.Clamp(Screen.width / 900f, .75f, 1.25f);
-            float height = expanded ? Mathf.Min(Screen.height * .48f, 360f * scale) : 94f * scale;
+            float height = expanded ? Mathf.Min(Screen.height * .72f, 640f * scale) : 94f * scale;
             float margin = 12f * scale;
             Rect area = new Rect(margin, Screen.height - height - margin,
                 Screen.width - margin * 2f, height);
@@ -278,9 +277,25 @@ namespace NextCrime.Diagnostics
             if (expanded && !string.IsNullOrEmpty(latest.Stack))
                 text += "\n\nFULL CRASH REPORT / STACK TRACE\n" + latest.Stack;
             float buttonWidth = 105f * scale;
-            GUI.Label(new Rect(area.x + 10, area.y + 32 * scale, area.width - buttonWidth - 30, height - 38 * scale), text, bodyStyle);
+            Rect textArea = new Rect(area.x + 10, area.y + 32 * scale,
+                area.width - 20, height - 72 * scale);
+            if (expanded)
+            {
+                float contentWidth = textArea.width - 22f * scale;
+                float contentHeight = Mathf.Max(textArea.height,
+                    bodyStyle.CalcHeight(new GUIContent(text), contentWidth));
+                reportScroll = GUI.BeginScrollView(textArea, reportScroll,
+                    new Rect(0, 0, contentWidth, contentHeight));
+                GUI.Label(new Rect(0, 0, contentWidth, contentHeight), text, bodyStyle);
+                GUI.EndScrollView();
+            }
+            else
+            {
+                GUI.Label(textArea, text, bodyStyle);
+            }
+
             if (GUI.Button(new Rect(area.xMax - buttonWidth - 8, area.yMax - 32 * scale, buttonWidth, 25 * scale),
-                expanded ? "COLLAPSE" : "DETAILS"))
+                expanded ? "COLLAPSE" : "FULL REPORT"))
                 expanded = !expanded;
         }
     }
