@@ -85,13 +85,22 @@ namespace NextCrime.Diagnostics
                     string panelReport = rawProtoStart >= 0
                         ? report.Substring(0, rawProtoStart) + "\n[Raw tombstone protobuf is preserved in nextcrime_diagnostics.log.]"
                         : report;
+                    string previousSessionLog = ReadPreviousSessionLog();
+                    if (!string.IsNullOrEmpty(previousSessionLog))
+                        panelReport += "\n\n--- PREVIOUS UNITY SESSION LOG ---\n" + previousSessionLog;
+
                     AddVisibleError(
                         "PREVIOUS ANDROID PROCESS CRASH",
-                        "Android recorded an abnormal exit during the previous run. Open FULL REPORT for the decoded OS trace.",
+                        "Android recorded an abnormal exit during the previous run. Open FULL REPORT for the decoded OS trace and Unity logs.",
                         panelReport);
                     WriteImmediately("============================================================");
                     WriteImmediately("[PREVIOUS_PROCESS_CRASH_REPORT]");
                     WriteImmediately(report);
+                    if (!string.IsNullOrEmpty(previousSessionLog))
+                    {
+                        WriteImmediately("[PREVIOUS_UNITY_SESSION_LOG]");
+                        WriteImmediately(previousSessionLog);
+                    }
                     WriteImmediately("============================================================");
                 }
             }
@@ -100,6 +109,31 @@ namespace NextCrime.Diagnostics
                 WriteImmediately("[NC_DIAG_BRIDGE_ERROR] " + bridgeError);
             }
 #endif
+        }
+
+
+        private static string ReadPreviousSessionLog()
+        {
+            try
+            {
+                if (!File.Exists(logPath)) return "";
+                const int maxBytes = 512 * 1024;
+                using (var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    long start = Math.Max(0, stream.Length - maxBytes);
+                    stream.Seek(start, SeekOrigin.Begin);
+                    using (var reader = new StreamReader(stream, Encoding.UTF8))
+                    {
+                        string content = reader.ReadToEnd();
+                        int marker = content.LastIndexOf("NEXTCRIME DIAGNOSTICS SESSION", StringComparison.Ordinal);
+                        return marker >= 0 ? content.Substring(marker) : content;
+                    }
+                }
+            }
+            catch
+            {
+                return "";
+            }
         }
 
         private void OnDestroy()
