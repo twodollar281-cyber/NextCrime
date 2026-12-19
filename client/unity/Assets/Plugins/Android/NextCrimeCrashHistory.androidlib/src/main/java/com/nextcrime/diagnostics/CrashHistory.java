@@ -113,7 +113,8 @@ public final class CrashHistory {
                 context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 return;
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (manager == null || !manager.areNotificationsEnabled()) return;
+            if (manager == null) return;
+            if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return;
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
                     "NextCrime crash reports", NotificationManager.IMPORTANCE_HIGH);
