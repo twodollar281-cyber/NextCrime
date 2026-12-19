@@ -53,10 +53,10 @@ public final class CrashHistory {
                 report.append("ANDROID PROCESS EXIT REPORT\n");
                 report.append("Reason=").append(reasonName(reason)).append(" (").append(reason).append(")\n");
                 report.append("TimestampMs=").append(info.getTimestamp()).append("\n");
-                report.append("Process=").append(info.getProcessName()).append("\n");
+                report.append("Process=").append(info.getProcessName()).append(" PID=").append(info.getPid()).append("\n");
                 report.append("Description=").append(safe(info.getDescription())).append("\n");
                 report.append("Status=").append(info.getStatus());
-                if (reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                if (reason == ApplicationExitInfo.REASON_CRASH_NATIVE || reason == ApplicationExitInfo.REASON_SIGNALED) {
                     report.append(" (signal=").append(signalName(info.getStatus())).append(")");
                 }
                 report.append("\\n");
@@ -95,19 +95,41 @@ public final class CrashHistory {
     }
 
     private static boolean isCrashReason(int reason) {
-        return reason == ApplicationExitInfo.REASON_CRASH
+        // Include crashes and unexpected/system-initiated terminations, but not
+        // normal exits or an explicit user force-stop.
+        return reason == ApplicationExitInfo.REASON_UNKNOWN
+            || reason == ApplicationExitInfo.REASON_SIGNALED
+            || reason == ApplicationExitInfo.REASON_LOW_MEMORY
+            || reason == ApplicationExitInfo.REASON_CRASH
             || reason == ApplicationExitInfo.REASON_CRASH_NATIVE
             || reason == ApplicationExitInfo.REASON_ANR
-            || reason == ApplicationExitInfo.REASON_INITIALIZATION_FAILURE;
+            || reason == ApplicationExitInfo.REASON_INITIALIZATION_FAILURE
+            || reason == ApplicationExitInfo.REASON_PERMISSION_CHANGE
+            || reason == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE
+            || reason == ApplicationExitInfo.REASON_DEPENDENCY_DIED
+            || reason == ApplicationExitInfo.REASON_OTHER
+            || reason == ApplicationExitInfo.REASON_FREEZER
+            || reason == ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE
+            || reason == ApplicationExitInfo.REASON_PACKAGE_UPDATED;
     }
 
     private static String reasonName(int reason) {
         switch (reason) {
+            case ApplicationExitInfo.REASON_UNKNOWN: return "UNKNOWN";
+            case ApplicationExitInfo.REASON_SIGNALED: return "OS_SIGNAL";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "LOW_MEMORY_KILL";
             case ApplicationExitInfo.REASON_CRASH: return "JAVA_CRASH";
             case ApplicationExitInfo.REASON_CRASH_NATIVE: return "NATIVE_CRASH";
             case ApplicationExitInfo.REASON_ANR: return "ANR";
             case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "INITIALIZATION_FAILURE";
-            default: return "UNKNOWN";
+            case ApplicationExitInfo.REASON_PERMISSION_CHANGE: return "PERMISSION_CHANGE";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "EXCESSIVE_RESOURCE_USAGE";
+            case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "DEPENDENCY_DIED";
+            case ApplicationExitInfo.REASON_OTHER: return "SYSTEM_OTHER";
+            case ApplicationExitInfo.REASON_FREEZER: return "APP_FREEZER";
+            case ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE: return "PACKAGE_STATE_CHANGE";
+            case ApplicationExitInfo.REASON_PACKAGE_UPDATED: return "PACKAGE_UPDATED";
+            default: return "UNKNOWN(" + reason + ")";
         }
     }
 
@@ -135,7 +157,9 @@ public final class CrashHistory {
             case 6: return "SIGABRT";
             case 7: return "SIGBUS";
             case 8: return "SIGFPE";
+            case 9: return "SIGKILL";
             case 11: return "SIGSEGV";
+            case 15: return "SIGTERM";
             default: return "signal " + signal;
         }
     }
