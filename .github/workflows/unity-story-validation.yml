@@ -6,12 +6,12 @@ on:
       - "client/unity/Assets/**/*.cs"
       - "tools/validation/**"
       - "tools/android/**"
-      - "tools/android/**"
       - ".github/workflows/unity-story-validation.yml"
   pull_request:
     paths:
       - "client/unity/Assets/**/*.cs"
       - "tools/validation/**"
+      - "tools/android/**"
       - ".github/workflows/unity-story-validation.yml"
   workflow_dispatch:
 
