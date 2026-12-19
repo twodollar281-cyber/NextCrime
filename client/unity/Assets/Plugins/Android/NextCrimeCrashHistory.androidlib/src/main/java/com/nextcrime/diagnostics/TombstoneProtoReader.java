@@ -2,7 +2,6 @@ package com.nextcrime.diagnostics;
 
 import android.util.Base64;
 
-import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
