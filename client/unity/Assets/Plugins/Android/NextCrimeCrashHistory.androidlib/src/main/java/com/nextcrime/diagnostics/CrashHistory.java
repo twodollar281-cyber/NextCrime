@@ -5,7 +5,6 @@ import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Build;
-import android.os.Process;
 
 import com.unity3d.player.UnityPlayer;
 
@@ -28,10 +27,8 @@ public final class CrashHistory {
 
     public static String consumePreviousCrashReport() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return "OS_NATIVE_CRASH_REPORT_UNAVAILABLE\n"
-                + "Android API " + Build.VERSION.SDK_INT
-                + " does not expose ApplicationExitInfo (requires Android 11/API 30)."
-                + "\nUse adb logcat -b crash -d on this device.";
+            // No OS crash-history API: do not show a false crash panel on normal launch.
+            return "";
         }
 
         Activity activity = UnityPlayer.currentActivity;
