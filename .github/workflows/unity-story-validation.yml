@@ -5,6 +5,8 @@ on:
     paths:
       - "client/unity/Assets/**/*.cs"
       - "tools/validation/**"
+      - "tools/android/**"
+      - "tools/android/**"
       - ".github/workflows/unity-story-validation.yml"
   pull_request:
     paths:
@@ -29,3 +31,7 @@ jobs:
         run: python -m pip install tree-sitter==0.21.3 tree-sitter-languages==1.10.2
       - name: Parse every Unity C# source file
         run: python tools/validation/validate_unity_story.py
+      - name: Validate Android evidence utility syntax and CLI
+        run: |
+          python -m py_compile tools/android/nc_device_evidence.py
+          python tools/android/nc_device_evidence.py --help
