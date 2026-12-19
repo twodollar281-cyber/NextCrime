@@ -74,14 +74,16 @@ namespace NextCrime.Diagnostics
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
+                using (var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
                 using (var bridge = new AndroidJavaClass("com.nextcrime.diagnostics.CrashHistory"))
                 {
-                    string report = bridge.CallStatic<string>("consumePreviousCrashReport");
+                    string report = bridge.CallStatic<string>("consumePreviousCrashReport", activity);
                     if (string.IsNullOrEmpty(report)) return;
 
                     AddVisibleError(
                         "PREVIOUS ANDROID PROCESS CRASH",
-                        "Android recorded an abnormal exit during the previous run. Open DETAILS for the OS report and native trace.",
+                        "Android recorded an abnormal exit during the previous run. Open FULL REPORT for the OS trace.",
                         report);
                     WriteImmediately("============================================================");
                     WriteImmediately("[PREVIOUS_PROCESS_CRASH_REPORT]");
