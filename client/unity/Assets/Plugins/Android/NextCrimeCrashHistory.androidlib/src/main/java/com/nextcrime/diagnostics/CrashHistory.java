@@ -37,7 +37,8 @@ public final class CrashHistory {
                 prefs.edit().putLong(LAST_REPORTED, System.currentTimeMillis()).commit();
                 return;
             }
-            if (!prefs.getString(PENDING_REPORT, "").isEmpty()) return;
+            String pendingReport = prefs.getString(PENDING_REPORT, "");
+            if (pendingReport != null && !pendingReport.isEmpty()) return;
             ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
             if (manager == null) return;
             long lastReported = prefs.getLong(LAST_REPORTED, 0L);
@@ -62,7 +63,7 @@ public final class CrashHistory {
     }
 
     /** Unity consumes the persisted report only after its managed bootstrap runs. */
-    public static String consumePendingCrashReport(Activity activity) {
+    public static String consumePreviousCrashReport(Activity activity) {
         if (activity == null) return "";
         try {
             SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
