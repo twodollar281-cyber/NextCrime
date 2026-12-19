@@ -6,8 +6,6 @@ import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Build;
 
-import com.unity3d.player.UnityPlayer;
-
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -25,13 +23,12 @@ public final class CrashHistory {
 
     private CrashHistory() {}
 
-    public static String consumePreviousCrashReport() {
+    public static String consumePreviousCrashReport(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             // No OS crash-history API: do not show a false crash panel on normal launch.
             return "";
         }
 
-        Activity activity = UnityPlayer.currentActivity;
         if (activity == null) return "";
 
         try {
