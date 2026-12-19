@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace NextCrime.Diagnostics
+{
+    /// <summary>
+    /// On-device managed-error capture and a compact bottom-of-screen diagnostic panel.
+    /// Native process termination (for example SIGTRAP) cannot be intercepted here.
+    /// </summary>
+    public sealed class NextCrimeLiveErrorPanel : MonoBehaviour
+    {
+        private const int MaxVisibleErrors = 4;
+        private const string LogFileName = "nextcrime_diagnostics.log";
+
+        private static readonly object QueueLock = new object();
+        private static readonly object FileLock = new object();
+        private static readonly Queue<string> PendingLines = new Queue<string>();
+        private static readonly List<DiagnosticEntry> VisibleErrors = new List<DiagnosticEntry>();
+        private static string logPath;
+        private static bool installed;
+        private static bool expanded;
+        private static GUIStyle panelStyle;
+        private static GUIStyle titleStyle;
+        private static GUIStyle bodyStyle;
+
+        private sealed class DiagnosticEntry
+        {
+            public string Type;
+            public string Message;
+            public string Stack;
+            public string Time;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Install()
+        {
+            if (installed) return;
+            installed = true;
+            var host = new GameObject("NEXTCRIME | Live Error Diagnostics");
+            DontDestroyOnLoad(host);
+            host.AddComponent<NextCrimeLiveErrorPanel>();
+        }
+
+        private void Awake()
+        {
+            logPath = Path.Combine(Application.persistentDataPath, LogFileName);
+            Application.logMessageReceivedThreaded += OnUnityLog;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+
+            Enqueue("============================================================");
+            Enqueue("NEXTCRIME DIAGNOSTICS SESSION " + DateTime.UtcNow.ToString("O"));
+            Enqueue("Unity=" + Application.unityVersion + " Platform=" + Application.platform);
+            Enqueue("Device=" + SystemInfo.deviceModel + " OS=" + SystemInfo.operatingSystem);
+            Enqueue("GPU=" + SystemInfo.graphicsDeviceName + " API=" + SystemInfo.graphicsDeviceType);
+            Enqueue("LogPath=" + logPath);
+            Enqueue("============================================================");
+            Debug.Log("[NC_DIAG] Live diagnostics active. Log: " + logPath);
+            ScanScene(SceneManager.GetActiveScene());
+        }
+
+        private void OnDestroy()
+        {
+            Application.logMessageReceivedThreaded -= OnUnityLog;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            Enqueue("[SCENE] Loaded name=" + scene.name + " path=" + scene.path + " mode=" + mode);
+            ScanScene(scene);
+        }
+
+        private static void ScanScene(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded) return;
+            int missing = 0;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+                foreach (Transform item in transforms)
+                {
+                    Component[] components = item.GetComponents<Component>();
+                    for (int i = 0; i < components.Length; i++)
+                    {
+                        if (components[i] != null) continue;
+                        missing++;
+                        string message = "[MISSING_COMPONENT] Scene=" + scene.name
+                            + " GameObject=" + GetHierarchyPath(item)
+                            + " ComponentSlot=" + i
+                            + " Detail=Serialized MonoBehaviour reference is missing.";
+                        AddVisibleError("MISSING SCRIPT", message, "No managed stack trace is available for a missing serialized component.");
+                        Enqueue(message);
+                    }
+                }
+            }
+            Enqueue("[SCENE_SCAN] Scene=" + scene.name + " MissingComponents=" + missing);
+        }
+
+        private static string GetHierarchyPath(Transform item)
+        {
+            var path = new StringBuilder(item.name);
+            Transform parent = item.parent;
+            while (parent != null)
+            {
+                path.Insert(0, parent.name + "/");
+                parent = parent.parent;
+            }
+            return path.ToString();
+        }
+
+        private static void OnUnityLog(string condition, string stackTrace, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert)
+            {
+                if (type == LogType.Warning)
+                    Enqueue("[WARNING] " + condition);
+                return;
+            }
+
+            string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
+            string message = condition ?? "(empty Unity error message)";
+            AddVisibleError(type.ToString().ToUpperInvariant(), message, stackTrace);
+            WriteImmediately("[" + type.ToString().ToUpperInvariant() + "] " + timestamp + " " + message);
+            if (!string.IsNullOrEmpty(stackTrace)) WriteImmediately("[STACK] " + stackTrace);
+        }
+
+        private static void AddVisibleError(string type, string message, string stack)
+        {
+            lock (VisibleErrors)
+            {
+                VisibleErrors.Insert(0, new DiagnosticEntry
+                {
+                    Type = type,
+                    Message = message,
+                    Stack = stack ?? "",
+                    Time = DateTime.Now.ToString("HH:mm:ss")
+                });
+                while (VisibleErrors.Count > MaxVisibleErrors)
+                    VisibleErrors.RemoveAt(VisibleErrors.Count - 1);
+            }
+        }
+
+        private static void Enqueue(string line)
+        {
+            lock (QueueLock) PendingLines.Enqueue(DateTime.UtcNow.ToString("O") + " " + line);
+        }
+
+        private static void WriteImmediately(string line)
+        {
+            if (string.IsNullOrEmpty(logPath)) return;
+            try
+            {
+                lock (FileLock)
+                {
+                    using (var writer = new StreamWriter(logPath, true, Encoding.UTF8))
+                    {
+                        writer.WriteLine(DateTime.UtcNow.ToString("O") + " " + line);
+                        writer.Flush();
+                    }
+                }
+            }
+            catch
+            {
+                // Never emit another Unity log from the logging failure path.
+            }
+        }
+
+        private void Update()
+        {
+            FlushLog();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            Enqueue("[LIFECYCLE] ApplicationPause=" + paused);
+            FlushLog();
+        }
+
+        private void OnApplicationQuit()
+        {
+            Enqueue("[LIFECYCLE] ApplicationQuit");
+            FlushLog();
+        }
+
+        private static void FlushLog()
+        {
+            List<string> batch = new List<string>();
+            lock (QueueLock)
+            {
+                while (PendingLines.Count > 0) batch.Add(PendingLines.Dequeue());
+            }
+            if (batch.Count == 0 || string.IsNullOrEmpty(logPath)) return;
+            try
+            {
+                lock (FileLock)
+                {
+                    using (var writer = new StreamWriter(logPath, true, Encoding.UTF8))
+                    {
+                        foreach (string line in batch) writer.WriteLine(line);
+                        writer.Flush();
+                    }
+                }
+            }
+            catch (Exception fileError)
+            {
+                Debug.LogWarning("[NC_DIAG] Could not write diagnostics log: " + fileError.Message);
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (VisibleErrors.Count == 0) return;
+
+            float scale = Mathf.Clamp(Screen.width / 900f, .75f, 1.25f);
+            float height = expanded ? Mathf.Min(Screen.height * .48f, 360f * scale) : 94f * scale;
+            float margin = 12f * scale;
+            Rect area = new Rect(margin, Screen.height - height - margin,
+                Screen.width - margin * 2f, height);
+
+            if (panelStyle == null)
+            {
+                panelStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, padding = new RectOffset(12, 12, 9, 8) };
+                titleStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * scale), fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, .45f, .38f) } };
+                bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(12 * scale), wordWrap = true, normal = { textColor = Color.white } };
+            }
+
+            GUI.Box(area, GUIContent.none, panelStyle);
+            GUI.Label(new Rect(area.x + 10, area.y + 7, area.width - 20, 23 * scale),
+                "NEXTCRIME  |  DIAGNOSTIC ERROR", titleStyle);
+
+            DiagnosticEntry latest;
+            lock (VisibleErrors)
+            {
+                if (VisibleErrors.Count == 0) return;
+                latest = VisibleErrors[0];
+            }
+
+            string text = latest.Time + "  " + latest.Type + "\n" + latest.Message;
+            if (expanded && !string.IsNullOrEmpty(latest.Stack))
+                text += "\n\nSTACK TRACE\n" + latest.Stack;
+            float buttonWidth = 105f * scale;
+            GUI.Label(new Rect(area.x + 10, area.y + 32 * scale, area.width - buttonWidth - 30, height - 38 * scale), text, bodyStyle);
+            if (GUI.Button(new Rect(area.xMax - buttonWidth - 8, area.yMax - 32 * scale, buttonWidth, 25 * scale),
+                expanded ? "COLLAPSE" : "DETAILS"))
+                expanded = !expanded;
+        }
+    }
+}
