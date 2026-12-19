@@ -38,6 +38,8 @@ diagnostics component to `nextcrime_diagnostics.log`.
 ## Unity integration
 
 The `.androidlib` project is imported by Unity's Android Gradle build. The C#
-diagnostics bootstrap calls `CrashHistory.consumePreviousCrashReport()` on
-Android before the first scene and displays the report only if a new qualifying
-exit record exists. No custom Unity Activity or Application subclass is needed.
+diagnostics bootstrap obtains Unity's current Activity and passes it to
+`CrashHistory.consumePreviousCrashReport(Activity)` before the first scene.
+The Java library therefore does not need a compile-time dependency on UnityPlayer.
+The report is displayed only if a new qualifying exit record exists. No custom
+Unity Activity or Application subclass is needed.
