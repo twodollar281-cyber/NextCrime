@@ -132,7 +132,6 @@ namespace NextCrime.Diagnostics
                             + " GameObject=" + GetHierarchyPath(item)
                             + " ComponentSlot=" + i
                             + " Detail=Serialized MonoBehaviour reference is missing.";
-                        AddVisibleError("MISSING SCRIPT", message, "No managed stack trace is available for a missing serialized component.");
                         Enqueue(message);
                     }
                 }
@@ -163,7 +162,6 @@ namespace NextCrime.Diagnostics
 
             string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
             string message = condition ?? "(empty Unity error message)";
-            AddVisibleError(type.ToString().ToUpperInvariant(), message, stackTrace);
             WriteImmediately("[" + type.ToString().ToUpperInvariant() + "] " + timestamp + " " + message);
             if (!string.IsNullOrEmpty(stackTrace)) WriteImmediately("[STACK] " + stackTrace);
         }
@@ -270,7 +268,7 @@ namespace NextCrime.Diagnostics
 
             GUI.Box(area, GUIContent.none, panelStyle);
             GUI.Label(new Rect(area.x + 10, area.y + 7, area.width - 20, 23 * scale),
-                "NEXTCRIME  |  DIAGNOSTIC ERROR", titleStyle);
+                "NEXTCRIME  |  PREVIOUS CRASH REPORT", titleStyle);
 
             DiagnosticEntry latest;
             lock (VisibleErrors)
