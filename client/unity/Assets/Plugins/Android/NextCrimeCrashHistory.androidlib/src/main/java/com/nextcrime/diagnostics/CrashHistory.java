@@ -36,19 +36,21 @@ public final class CrashHistory {
                 (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
             if (manager == null) return "";
 
-            List<ApplicationExitInfo> exits =
-                manager.getHistoricalProcessExitReasons(activity.getPackageName(), 0, 8);
-            if (exits == null || exits.isEmpty()) return "";
-
             android.content.SharedPreferences preferences =
                 activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             if (!preferences.contains(LAST_REPORTED)) {
-                // Establish a baseline so the first instrumented launch never
-                // mistakes an old pre-diagnostics exit record for a new crash.
+                // Establish the baseline on the first instrumented launch even
+                // when Android has no historical exit records yet. Otherwise,
+                // the first crash would be discarded as the baseline on the
+                // second launch because the preference would still be absent.
                 preferences.edit().putLong(LAST_REPORTED, System.currentTimeMillis()).apply();
                 return "";
             }
             long lastReported = preferences.getLong(LAST_REPORTED, 0L);
+
+            List<ApplicationExitInfo> exits =
+                manager.getHistoricalProcessExitReasons(activity.getPackageName(), 0, 8);
+            if (exits == null || exits.isEmpty()) return "";
 
             for (ApplicationExitInfo info : exits) {
                 if (info == null || info.getTimestamp() <= lastReported) continue;
