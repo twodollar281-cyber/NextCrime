@@ -15,6 +15,7 @@ android {
     }
 
     defaultConfig {
+        consumerProguardFiles 'consumer-rules.pro'
         minSdk getProperty("unity.minSdkVersion") as int
         targetSdk getProperty("unity.targetSdkVersion") as int
     }
