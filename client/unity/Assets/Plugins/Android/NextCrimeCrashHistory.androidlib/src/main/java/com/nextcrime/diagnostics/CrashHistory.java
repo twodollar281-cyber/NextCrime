@@ -59,7 +59,7 @@ public final class CrashHistory {
                 if (reason == ApplicationExitInfo.REASON_CRASH_NATIVE || reason == ApplicationExitInfo.REASON_SIGNALED) {
                     report.append(" (signal=").append(signalName(info.getStatus())).append(")");
                 }
-                report.append("\\n");
+                report.append("\n");
                 report.append("Importance=").append(info.getImportance()).append("\n");
                 report.append("PssKb=").append(info.getPss()).append(" RssKb=").append(info.getRss()).append("\n");
 
