@@ -55,7 +55,11 @@ public final class CrashHistory {
                 report.append("TimestampMs=").append(info.getTimestamp()).append("\n");
                 report.append("Process=").append(info.getProcessName()).append("\n");
                 report.append("Description=").append(safe(info.getDescription())).append("\n");
-                report.append("Status=").append(info.getStatus()).append("\n");
+                report.append("Status=").append(info.getStatus());
+                if (reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                    report.append(" (signal=").append(signalName(info.getStatus())).append(")");
+                }
+                report.append("\\n");
                 report.append("Importance=").append(info.getImportance()).append("\n");
                 report.append("PssKb=").append(info.getPss()).append(" RssKb=").append(info.getRss()).append("\n");
 
@@ -64,7 +68,12 @@ public final class CrashHistory {
                     trace = info.getTraceInputStream();
                     if (trace != null) {
                         report.append("\n--- ANDROID NATIVE/JAVA TRACE ---\n");
-                        report.append(readLimited(trace));
+                        byte[] traceBytes = readLimited(trace);
+                        if (reason == ApplicationExitInfo.REASON_CRASH_NATIVE && Build.VERSION.SDK_INT >= 31) {
+                            report.append(TombstoneProtoReader.summarize(traceBytes));
+                        } else {
+                            report.append(new String(traceBytes, StandardCharsets.UTF_8));
+                        }
                         report.append("\n--- END TRACE ---\n");
                     } else {
                         report.append("\nOS did not provide a trace stream for this exit record.\n");
@@ -106,7 +115,7 @@ public final class CrashHistory {
         return value == null ? "(none)" : value;
     }
 
-    private static String readLimited(InputStream input) throws Exception {
+    private static byte[] readLimited(InputStream input) throws Exception {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int total = 0;
@@ -116,6 +125,18 @@ public final class CrashHistory {
             output.write(buffer, 0, allowed);
             total += allowed;
         }
-        return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        return output.toByteArray();
+    }
+
+    private static String signalName(int signal) {
+        switch (signal) {
+            case 4: return "SIGILL";
+            case 5: return "SIGTRAP";
+            case 6: return "SIGABRT";
+            case 7: return "SIGBUS";
+            case 8: return "SIGFPE";
+            case 11: return "SIGSEGV";
+            default: return "signal " + signal;
+        }
     }
 }
